@@ -47,7 +47,7 @@ export function wrongFirstAdmin(env: Settings): string | null {
 
 /**
  * A new password for an Admin who cannot sign in, or who lost the phone. Whoever can change the settings in Vercel can already
- * reach the whole database, so this gives nobody new rights. Each value works once, also when the setting is forgotten there.
+ * reach the whole database, so this gives nobody new rights. The only Admin also gets the username from FIRST_ADMIN_USERNAME. Each value works once, also when the setting is forgotten there.
  */
 async function resetAdmin(db: Db, env: Settings): Promise<string> {
   const value = env.RESET_ADMIN_PASSWORD!.trim(), wrong = wrongFirstAdmin({ FIRST_ADMIN_USERNAME: "any.admin", FIRST_ADMIN_PASSWORD: value });
@@ -59,14 +59,21 @@ async function resetAdmin(db: Db, env: Settings): Promise<string> {
   const admins = (await db.query<{ id: string; username: string }>("select u.id, u.username from users u join platform_admins a on a.user_id = u.id")).rows;
   const wanted = env.FIRST_ADMIN_USERNAME?.trim().toLowerCase(), admin = admins.length === 1 ? admins[0] : admins.find((a) => a.username === wanted);
   if (!admin) throw new Error("There are several Admins. Write the one for the new password into FIRST_ADMIN_USERNAME.");
+  const name = wanted ? username.safeParse(wanted) : { success: true as const, data: admin.username };
+  if (!name.success) throw new Error("FIRST_ADMIN_USERNAME does not fit. It needs 3 to 30 small letters or numbers, such as ana.admin.");
+  if (name.data === value.toLowerCase()) throw new Error("FIRST_ADMIN_USERNAME and RESET_ADMIN_PASSWORD are the same. Was the password written into the wrong field?");
+  if (name.data !== admin.username) {
+    if ((await db.query("select 1 from users where username = $1", [name.data])).rows.length) throw new Error("The username in FIRST_ADMIN_USERNAME belongs to somebody else. Choose another one.");
+    await db.query("update users set username = $2, display_username = $2, name = $2, email = $3 where id = $1", [admin.id, name.data, `${name.data}@accounts.invalid`]);
+  }
   const hash = await hashPassword(value);
   await db.query("update credentials set password = $2, updated_at = now() where user_id = $1 and provider_id = 'credential'", [admin.id, hash]);
   await db.query("update users set two_factor_enabled = false, disabled = false, updated_at = now() where id = $1", [admin.id]);
   for (const table of ["two_factors", "sessions"]) await db.query(`delete from ${table} where user_id = $1`, [admin.id]);
   await db.exec("delete from rate_limits"); // no waiting after too many tries
-  await db.query("insert into audit_log (user_id, action, details) values ($1, 'admin_reset', $2)", [admin.id, JSON.stringify({ username: admin.username })]);
+  await db.query("insert into audit_log (user_id, action, details) values ($1, 'admin_reset', $2)", [admin.id, JSON.stringify({ username: name.data })]);
   await db.query("insert into setup.used_resets values ($1)", [hash]);
-  return `New password set for the Admin "${admin.username}". Sign in, connect the app again, then delete RESET_ADMIN_PASSWORD in Vercel.`;
+  return `New password set for the Admin "${name.data}". Vercel may hide this name: it is the value of FIRST_ADMIN_USERNAME. Sign in, connect the app again, then delete RESET_ADMIN_PASSWORD in Vercel.`;
 }
 
 /** Tables, test shops and the first Admin. Safe to run again: it only adds what is missing. */

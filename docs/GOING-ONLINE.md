@@ -61,9 +61,9 @@ If Vercel does not accept a second `vercel.app` address, stop and ask. The other
 
 This also helps when the phone is lost.
 
-1. In Vercel add `RESET_ADMIN_PASSWORD` for Production, with a new password of at least 10 characters.
-2. **Deployments → three dots → Redeploy.** The log shows the username of the Admin.
-3. Sign in with that username and the new password, and connect the app again.
+1. In Vercel add `RESET_ADMIN_PASSWORD` for Production, with a new password of at least 10 characters. Check `FIRST_ADMIN_USERNAME` too: the Admin gets that username.
+2. **Deployments → three dots → Redeploy**, on the top line of the list. The log says that the new password is set.
+3. Sign in with the username from `FIRST_ADMIN_USERNAME` and the new password, and connect the app again.
 4. Delete `RESET_ADMIN_PASSWORD` in Vercel. Each value works only once.
 
 ## 5. Owners and staff

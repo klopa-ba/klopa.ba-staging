@@ -68,6 +68,14 @@ describe("the online database", () => {
     expect([await count("two_factors"), await count("sessions"), await count("rate_limits")]).toEqual([0, 0, 0]);
     expect((await db.query(others, [id])).rows).toEqual(before); // nobody else changed
 
+    // The username was wrong too.
+    const rename = { FIRST_ADMIN_USERNAME: "Ana.Admin", RESET_ADMIN_PASSWORD: "treca-admin-lozinka" };
+    await expect(prepareOnline(db, { ...rename, FIRST_ADMIN_USERNAME: "roma.vlasnik" })).rejects.toThrow("somebody else");
+    await expect(prepareOnline(db, { ...rename, FIRST_ADMIN_USERNAME: rename.RESET_ADMIN_PASSWORD })).rejects.toThrow("are the same");
+    await prepareOnline(db, rename);
+    expect((await db.query("select username, name, email from users where id = $1", [id])).rows).toEqual([{ username: "ana.admin", name: "ana.admin", email: "ana.admin@accounts.invalid" }]);
+    expect(await count("platform_admins")).toBe(1);
+
     // Admin chooses another password later. A forgotten setting must not bring the old one back.
     await db.query("update credentials set password = 'changed' where user_id = $1", [id]);
     expect((await prepareOnline(db, env)).at(-1)).toContain("already used");

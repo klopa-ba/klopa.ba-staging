@@ -126,6 +126,15 @@ export interface OpeningHours {
   closes: string;
 }
 
+export interface Photos {
+  id: Generated<string>;
+  branch_id: string;
+  dish_id: string | null;
+  small: Uint8Array;
+  large: Uint8Array;
+  created_at: GeneratedTimestamp;
+}
+
 export interface PlatformAdmins {
   user_id: string;
 }
@@ -194,6 +203,7 @@ export interface Database {
   memberships: Memberships;
   menu_categories: MenuCategories;
   opening_hours: OpeningHours;
+  photos: Photos;
   platform_admins: PlatformAdmins;
   rate_limits: RateLimits;
   sessions: Sessions;

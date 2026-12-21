@@ -47,7 +47,7 @@ async function generate() {
   await db.close();
 
   const TYPES: Record<string, string> = {
-    text: "string", uuid: "string", integer: "number", smallint: "number", boolean: "boolean", date: "string", "time without time zone": "string", "text[]": "string[]",
+    text: "string", uuid: "string", integer: "number", smallint: "number", boolean: "boolean", date: "string", "time without time zone": "string", "text[]": "string[]", bytea: "Uint8Array",
     "timestamp with time zone": "Timestamp", jsonb: "unknown",
   };
   const tables = [...new Set(rows.map((r) => r.table))];

@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Fotografije i pretraga", "Photos and search"],
+    items: [
+      { area: "web", bs: "Pretraga objekata i jela dok kucate, i bez kvačica: „cevapi” nalazi ćevape.", en: "Search for shops and dishes while typing, also without special letters." },
+      { area: "web", bs: "Izbor grada. Izbor se pamti.", en: "Choose a town. The choice is remembered." },
+      { area: "web", bs: "Filteri: otvoreno sada, vrsta objekta, usluga, vegetarijansko, vegansko i bez glutena.", en: "Filters: open now, business type, service, vegetarian, vegan and gluten-free." },
+      { area: "web", bs: "Fotografije jela i objekta. Dodir na fotografiju jela otvara veliku.", en: "Photos of dishes and shops. A tap on the photo of a dish opens the large one." },
+      { area: "business", bs: "Vlasnik i menadžer dodaju, mijenjaju i brišu fotografiju jela i naslovnu fotografiju objekta.", en: "The owner and manager add, change and delete the photo of a dish and the cover photo of the shop." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Digitalni meni, prvi dio", "Digital menu, first part"],
     items: [
       { area: "web", bs: "Testna verzija je na internetu, uz zajedničku lozinku.", en: "The test version is online, behind a shared password." },

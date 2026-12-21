@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatMoney, plain } from "@/core/menu";
 import { translator, type Lang } from "@/i18n/texts";
 import type { Dish, Menu } from "@/server/menu";
+import { Photo } from "./Photo";
 
 /** The menu for guests, with search in both languages. */
 export function MenuView({ lang, menu }: { lang: Lang; menu: Menu }) {
@@ -25,31 +26,50 @@ export function MenuView({ lang, menu }: { lang: Lang; menu: Menu }) {
 }
 
 function Part({ id, title, dishes, lang }: { id?: string; title: string; dishes: Dish[]; lang: Lang }) {
-  const t = translator(lang);
   return (
     <section id={id} className="box menu-part">
       <h2>{title}</h2>
-      <ul>
-        {dishes.map((d) => {
-          const description = lang === "en" ? d.description_en || d.description_bs : d.description_bs;
-          return (
-            <li key={d.id} className={d.available ? "dish" : "dish sold"}>
-              <div>
-                <h3>{lang === "en" ? d.name_en || d.name_bs : d.name_bs}</h3>
-                {description && <p>{description}</p>}
-                {(d.labels.length > 0 || !d.available) && (
-                  <ul className="pills">
-                    {!d.available && <li className="stop">{t("menu.sold")}</li>}
-                    {d.labels.map((l) => <li key={l}>{t(`label.${l}`)}</li>)}
-                  </ul>
-                )}
-                {d.allergens.length > 0 && <small>{t("menu.allergens")}: {d.allergens.map((a) => t(`allergen.${a}`).toLowerCase()).join(", ")}</small>}
-              </div>
-              <span className="price">{formatMoney(d.price)}</span>
-            </li>
-          );
-        })}
-      </ul>
+      {/* Only the real place of a dish gets an address, not its copy under "Recommended". */}
+      <ul>{dishes.map((d) => <DishRow key={d.id} id={id && `d-${d.id}`} dish={d} lang={lang} />)}</ul>
     </section>
+  );
+}
+
+function DishRow({ id, dish: d, lang }: { id?: string; dish: Dish; lang: Lang }) {
+  const t = translator(lang), big = useRef<HTMLDialogElement>(null), [opened, setOpened] = useState(false);
+  const name = lang === "en" ? d.name_en || d.name_bs : d.name_bs, description = lang === "en" ? d.description_en || d.description_bs : d.description_bs;
+  const about = (
+    <>
+      {description && <p>{description}</p>}
+      {(d.labels.length > 0 || !d.available) && (
+        <ul className="pills">
+          {!d.available && <li className="stop">{t("menu.sold")}</li>}
+          {d.labels.map((l) => <li key={l}>{t(`label.${l}`)}</li>)}
+        </ul>
+      )}
+      {d.allergens.length > 0 && <small>{t("menu.allergens")}: {d.allergens.map((a) => t(`allergen.${a}`).toLowerCase()).join(", ")}</small>}
+    </>
+  );
+  return (
+    <li id={id} className={d.available ? "dish" : "dish sold"}>
+      {d.photo && (
+        <button type="button" className="thumb" aria-label={`${t("photo.show")}: ${name}`} onClick={() => { setOpened(true); big.current?.showModal(); }}>
+          <Photo id={d.photo} size="small" alt="" />
+        </button>
+      )}
+      <div><h3>{name}</h3>{about}</div>
+      <span className="price">{formatMoney(d.price)}</span>
+      {d.photo && (
+        <dialog ref={big} className="dish-window" aria-label={name} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+          <div>
+            {opened && <Photo id={d.photo} size="large" alt={name} />}
+            <h3>{name}</h3>
+            {about}
+            <p className="price">{formatMoney(d.price)}</p>
+            <button type="button" className="button quiet" onClick={() => big.current?.close()}>{t("photo.close")}</button>
+          </div>
+        </dialog>
+      )}
+    </li>
   );
 }

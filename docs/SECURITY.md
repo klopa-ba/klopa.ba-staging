@@ -3,7 +3,7 @@
 ## Now
 
 - Online, the whole staging site needs one shared test password (`STAGING_PASSWORD`). Without it the site stays closed. The user name can be anything.
-- Visitors can only read active shops, with their menu and hours. They cannot see businesses or which shops have the same owner.
+- Visitors can only read active shops, with their menu, photos and hours. They cannot see businesses or which shops have the same owner.
 - Tests check every table, also future ones: row-level security is on, and visitors cannot change anything.
 
 ## Accounts
@@ -11,7 +11,7 @@
 | Role | Sees now | Later |
 |---|---|---|
 | Waiter, kitchen, driver | Own shops. Can mark a dish sold out | Only what the work needs |
-| Manager | Own shops. Can change the menu, details and hours | Tables, reports of the shop |
+| Manager | Own shops. Can change the menu, photos, details and hours | Tables, reports of the shop |
 | Owner | All own shops, accounts, activity. Can change the same as a manager | Reports, invoices |
 | Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
 | Customer | – | Own orders and data (phase 5) |
@@ -47,6 +47,9 @@
 
 - Staging: invented names and phone numbers only.
 - Before real guests: legal advice on the data protection law (Official Gazette of BiH 12/25), and a developer's review.
+
+- Photos are drawn again on the phone before sending. This removes the place where they were taken. The server refuses a photo that still has such data, and any file that is not a JPEG.
+- Use only photos that are ours or that the shop allows. The staging site is a test, but copyright still applies.
 
 ## Keys
 

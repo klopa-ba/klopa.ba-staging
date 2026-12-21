@@ -103,3 +103,42 @@ describe("shops", () => {
     expect((await as("klopa.admin", off, [ids["klopa.admin"]])).changed).toBe(0);
   });
 });
+
+describe("photos", () => {
+  const NEW = "insert into photos (branch_id, dish_id, small, large) values ($1, $2, '\\x01', '\\x01')";
+  test.each([["roma.vlasnik", PIZZERIA], ["roma.menadzer", PANONIKA], ["klopa.admin", SONI_HAN]])("%s adds a photo and a cover", async (who, shop) => {
+    expect((await as(who, NEW, [shop, dishOf[shop]])).changed).toBe(1);
+    expect((await as(who, NEW, [shop, null])).changed).toBe(1);
+  });
+  test.each([["roma.konobar", PIZZERIA], ["roma.vlasnik", SONI_HAN], ["roma.menadzer", SONI_HAN]])("%s cannot add one in shop …%s", (who, shop) =>
+    expect(as(who, NEW, [shop, null])).rejects.toThrow(/row-level security/));
+  test("a photo cannot hang on a dish of another shop", () => expect(as("roma.vlasnik", NEW, [PIZZERIA, dishOf[SONI_HAN]])).rejects.toThrow(/foreign key/));
+  test("visitors cannot add one", () => expect(as("visitor", NEW, [PIZZERIA, null])).rejects.toThrow(/permission denied/));
+  test("too large is refused", () =>
+    expect(as("roma.vlasnik", "insert into photos (branch_id, small, large) values ($1, '\\x01', convert_to(repeat('x', 400001), 'UTF8'))", [PIZZERIA])).rejects.toThrow(/check constraint/));
+
+  test("guests see it only while the shop is active and has a menu, and it goes with the dish", async () => {
+    const see = async (who: string) => (await as(who, "select dish_id is null as cover from photos where branch_id = $1 order by 1", [PIZZERIA])).rows.map((x) => x.cover);
+    const dish = (await db.query<{ id: string }>("insert into dishes (branch_id, category_id, name_bs, price) values ($1, $2, 'Proba', 100) returning id", [PIZZERIA, categoryOf[PIZZERIA]])).rows[0].id;
+    try {
+      await db.query(NEW, [PIZZERIA, dish]);
+      await db.query(NEW, [PIZZERIA, null]);
+      expect(await see("visitor")).toEqual([false, true]);
+      await db.query("delete from branch_services where branch_id = $1 and service = 'menu'", [PIZZERIA]);
+      expect(await see("visitor")).toEqual([true]);
+      await db.query("update branches set status = 'suspended' where id = $1", [PIZZERIA]);
+      expect(await see("visitor")).toEqual([]);
+      expect(await see("roma.konobar")).toEqual([false, true]);
+      expect(await see("sonihan.vlasnik")).toEqual([]);
+      expect((await as("sonihan.vlasnik", "delete from photos")).changed).toBe(0);
+      expect((await as("roma.konobar", "delete from photos")).changed).toBe(0);
+      await db.query("delete from dishes where id = $1", [dish]);
+      expect(await see("roma.konobar")).toEqual([true]);
+    } finally {
+      await db.query("delete from dishes where id = $1", [dish]);
+      await db.query("delete from photos");
+      await db.query("update branches set status = 'active' where id = $1", [PIZZERIA]);
+      await db.query("insert into branch_services (branch_id, service) values ($1, 'menu') on conflict do nothing", [PIZZERIA]);
+    }
+  });
+});

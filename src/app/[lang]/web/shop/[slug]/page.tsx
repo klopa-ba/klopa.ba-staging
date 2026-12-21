@@ -6,6 +6,7 @@ import { localTime, openUntil, WEEK } from "@/core/hours";
 import { translator, type Lang } from "@/i18n/texts";
 import { getPublicShop } from "@/server/menu";
 import { MenuView } from "@/ui/MenuView";
+import { Photo } from "@/ui/Photo";
 import { PortalFrame } from "@/ui/PortalFrame";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -31,6 +32,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
   return (
     <div className="guest">
       <title>{shop.name}</title>
+      {shop.cover && <Photo id={shop.cover} size="large" alt="" className="cover" />}
       <div className="row">
         <span className="shop-logo" style={{ background: shop.color }} aria-hidden="true">{shop.logo_text}</span>
         <h1>{shop.name}</h1>

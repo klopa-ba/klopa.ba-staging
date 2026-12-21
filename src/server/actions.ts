@@ -12,6 +12,7 @@ import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, setPassword, switchAccount } from "./accounts";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setServices, setStatus } from "./manage-shops";
 import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDish, setAvailable } from "./menu";
+import { deletePhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
 /* Everything here can be called by anybody from the internet. So each action checks the person and the input itself. */
@@ -67,7 +68,7 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
 const FIELD_ERRORS: Record<string, TextKey> = {
   name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
-  types: "error.choose", services: "error.choose", company: "error.name", owner: "error.name",
+  small: "error.photo", large: "error.photo", types: "error.choose", services: "error.choose", company: "error.name", owner: "error.name",
 };
 const LISTS = ["branches", "allergens", "labels", "types", "services"];
 
@@ -82,7 +83,7 @@ type Work<S extends z.ZodType> = (me: string, input: z.output<S>) => Promise<unk
 /** Checks the person and the input, does the work and turns known failures into a message. */
 async function run<S extends z.ZodType>(me: { id: string } | null, schema: S, data: FormData, work: Work<S>): Promise<ActionResult> {
   if (!me) return { go: "/" };
-  const input = schema.safeParse({ ...Object.fromEntries(data), ...Object.fromEntries(LISTS.map((k) => [k, data.getAll(k)])) });
+  const input = await schema.safeParseAsync({ ...Object.fromEntries(data), ...Object.fromEntries(LISTS.map((k) => [k, data.getAll(k)])) });
   if (!input.success) return { error: FIELD_ERRORS[wrongField(input.error.issues[0])] ?? "error.notAllowed" };
   let go: unknown;
   try {
@@ -126,6 +127,9 @@ export const saveHoursAction = async (_: ActionResult, data: FormData) => run(aw
 export const addClosedDayAction = async (_: ActionResult, data: FormData) => run(await getMember(), closedDay, data, addClosedDay);
 export const removeClosedDayAction = async (_: ActionResult, data: FormData) =>
   run(await getMember(), z.object({ branch: z.uuid(), day: z.iso.date() }), data, removeClosedDay);
+
+export const savePhotoAction = async (_: ActionResult, data: FormData) => run(await getMember(), newPhoto, data, savePhoto);
+export const deletePhotoAction = async (_: ActionResult, data: FormData) => run(await getMember(), photoPlace, data, deletePhoto);
 
 // Klopa
 export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);

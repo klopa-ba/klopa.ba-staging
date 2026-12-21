@@ -8,6 +8,7 @@ import { openShop } from "@/server/shop-page";
 import { ActionForm } from "@/ui/ActionForm";
 import { Checks } from "@/ui/Checks";
 import { Field, TextField } from "@/ui/Field";
+import { PhotoForm } from "@/ui/PhotoForm";
 
 export const instant = false; // private page: read fresh for each person
 
@@ -23,6 +24,8 @@ export default async function DishPage(props: Props) {
     <>
       <p><Link href={`/shop/${shop.slug}/menu`} className="link">{t("app.back")}</Link></p>
       <h1>{t(dish ? "menu.editDish" : "menu.newDish")}</h1>
+      {dish ? <section className="box"><h2>{t("photo.title")}</h2><PhotoForm lang={lang} branch={shop.id} dish={dish.id} photo={dish.photo} /></section>
+        : <p className="muted">{t("photo.later")}</p>}
       <div className="box">
         <ActionForm lang={lang} action={saveDishAction} button="menu.saveDish">
           {hidden}

@@ -5,6 +5,7 @@ All addresses start with `/api/v1`. The pages use the same functions in `src/ser
 | Address | What it does |
 |---|---|
 | `GET /api/v1/health` | `{"ok": true}` when the app and the database work, otherwise status 503 |
+| `GET /api/v1/photos/{id}?size=small` or `large` | One JPEG photo, or 404. Guests get it for active shops, staff and Admin also before that |
 | `POST /api/v1/language` | Saves the language in a cookie and goes back to the same page |
 
 ## Rules for new addresses

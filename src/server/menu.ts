@@ -12,9 +12,9 @@ type Tx = Transaction<Database>;
 /** Categories with their dishes, in the order that the shop chose. The caller decides with whose rights. */
 async function readMenu(db: Tx, branch: string) {
   const categories = await db.selectFrom("menu_categories").select(["id", "name_bs", "name_en"]).where("branch_id", "=", branch).orderBy("position").orderBy("id").execute();
-  const dishes = await db.selectFrom("dishes")
-    .select(["id", "category_id", "name_bs", "name_en", "description_bs", "description_en", "price", "available", "recommended", "allergens", "labels"])
-    .where("branch_id", "=", branch).orderBy("position").orderBy("created_at").execute();
+  const dishes = await db.selectFrom("dishes as d").leftJoin("photos as p", "p.dish_id", "d.id")
+    .select(["d.id", "d.category_id", "d.name_bs", "d.name_en", "d.description_bs", "d.description_en", "d.price", "d.available", "d.recommended", "d.allergens", "d.labels", "p.id as photo"])
+    .where("d.branch_id", "=", branch).orderBy("d.position").orderBy("d.created_at").execute();
   return categories.map((c) => ({
     ...c,
     dishes: dishes.filter((d) => d.category_id === c.id).map((d) => ({ ...d, allergens: d.allergens as Allergen[], labels: d.labels as Label[] })),
@@ -31,13 +31,17 @@ export async function readHours(db: Tx, branch: string) {
   return { hours, closedDays };
 }
 
+export const readCover = async (db: Tx, branch: string) =>
+  (await db.selectFrom("photos").select("id").where("branch_id", "=", branch).where("dish_id", "is", null).executeTakeFirst())?.id ?? null;
+export const getCover = (me: string, branch: string) => asMember(me, (db) => readCover(db, branch));
+
 /** Everything that a guest may see of one shop. Null when it is not active or does not exist. */
 export const getPublicShop = (slug: string) =>
   asVisitor(async (db) => {
     const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id")
       .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "c.name as city"])
       .where("b.slug", "=", slug).executeTakeFirst();
-    return shop ? { ...shop, ...(await readHours(db, shop.id)), menu: await readMenu(db, shop.id) } : null;
+    return shop ? { ...shop, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), menu: await readMenu(db, shop.id) } : null;
   });
 
 export const getMenu = (me: string, branch: string) => asMember(me, (db) => readMenu(db, branch));

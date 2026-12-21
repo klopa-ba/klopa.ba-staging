@@ -1,15 +1,16 @@
 import { localTime, WEEK } from "@/core/hours";
 import { addClosedDayAction, removeClosedDayAction, saveDetailsAction, saveHoursAction } from "@/server/actions";
-import { getHours } from "@/server/menu";
+import { getCover, getHours } from "@/server/menu";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionForm } from "@/ui/ActionForm";
 import { DetailFields, Field } from "@/ui/Field";
+import { PhotoForm } from "@/ui/PhotoForm";
 import { ShopTabs } from "@/ui/ShopTabs";
 
 export const instant = false; // private page: read fresh for each person
 
 export default async function SettingsPage(props: ShopProps) {
-  const { me, lang, t, shop } = await openShop(props, true), { hours, closedDays } = await getHours(me.id, shop.id);
+  const { me, lang, t, shop } = await openShop(props, true), { hours, closedDays } = await getHours(me.id, shop.id), cover = await getCover(me.id, shop.id);
   const branch = <input type="hidden" name="branch" value={shop.id} />;
   return (
     <>
@@ -18,6 +19,7 @@ export default async function SettingsPage(props: ShopProps) {
       <section className="box">
         <ActionForm lang={lang} action={saveDetailsAction} button="shop.save" keep>{branch}<DetailFields lang={lang} shop={shop} /></ActionForm>
       </section>
+      <section className="box"><h2>{t("photo.cover")}</h2><PhotoForm lang={lang} branch={shop.id} photo={cover} /></section>
       <section className="box">
         <h2>{t("hours.title")}</h2>
         <p className="muted">{t("hours.hint")}</p>

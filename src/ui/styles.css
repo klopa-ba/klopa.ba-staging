@@ -131,6 +131,27 @@ form:has(select[name="business"] option[value=""]:checked) .new-business { displ
 .dish h3 { margin: 0; font-size: var(--fs-md); color: var(--ink); }
 .dish small { color: var(--muted); font-size: var(--fs-sm); }
 .dish.sold h3, .dish.sold .price { color: var(--muted); text-decoration: line-through; }
+.cover { display: block; width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: var(--r-md); }
+.card.with-cover { flex-wrap: wrap; align-content: start; }
+.card.with-cover > div { flex: 1 1 180px; }
+.photo-now { display: block; max-width: min(100%, 360px); height: auto; border-radius: var(--r-sm); }
+.thumb { flex: none; width: 72px; height: 72px; }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-sm); }
+.dish > div { flex: 1; }
+.dish[id] { scroll-margin-top: 72px; }
+.dish:target { background: var(--mustard-soft); }
+.dish-window { width: min(100% - 32px, 480px); max-height: calc(100dvh - 32px); border: 0; border-radius: var(--r-md); padding: 0; color: inherit; }
+.dish-window::backdrop { background: #2a1a1fb3; }
+.dish-window > div { display: grid; gap: var(--s3); padding: var(--s4); }
+.dish-window img { display: block; width: 100%; max-height: 55dvh; object-fit: contain; border-radius: var(--r-sm); background: var(--bg); }
+.find[aria-busy="true"] { opacity: .75; }
+.find-row { display: grid; align-items: end; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.find details[open] summary { margin-bottom: var(--s3); }
+.find .find-row + .checks { margin-top: var(--s3); }
+.town { display: grid; gap: var(--s3); }
+.open { color: var(--herb); font-weight: 600; }
+.found li { overflow-wrap: anywhere; }
+
 .print-card { display: grid; justify-items: center; gap: var(--s2); text-align: center; }
 @media print {
   body * { visibility: hidden; }

@@ -26,17 +26,21 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 | B-HOME-2 Choose the shop | Done: the account decides |
 | B-HOME-3 Menu on a phone | Not needed yet. The few links fit on a phone |
 | New: sign-in, accounts made by the owner, activity | Done |
-| C-HOME-1 Home page | Started: list of shops only |
+| C-HOME-1 Home page | Started: search and shops town by town, without banners and paid rows |
+| C-HOME-2, 6 Search shops and dishes, clear filters | Done |
+| C-HOME-3 Choose a town | Started: from a list and remembered, without the visitor's address |
+| C-HOME-4 Business types | Started: a list without pictures. Only types that lead to a shop |
+| C-HOME-5 Filters | Started: open now, service, type, vegetarian, vegan, gluten-free on the same dish. The others need data that comes later |
 | C-HOME-11 Shop outside the marketplace | Done |
-| C-SHOP-1 Shop page | Started: without cover, rating, notice, zones and reviews |
+| C-SHOP-1 Shop page | Started: with cover photo, without rating, notice, zones and reviews |
 | C-SHOP-3, 4, 7 Menu only, search, recommended dishes | Done |
 | C-SHOP-5 Jump to a category | Started: the bar does not mark the category on the screen |
 | C-SHOP-10 Closed or paused | Started: hours and closed days, without pausing |
-| C-DISH-1 Dish | Started: in the list, without photo and old price |
+| C-DISH-1 Dish | Started: photo in a window, without old price |
 | B-SERVICES-4 Links and QR codes | Started: one for the shop |
 | B-MENU-1 Menu page | Started: without search for staff |
 | B-MENU-3, 5, 7, 10 Categories, sold out, allergens and labels, delete a dish | Done. All 14 allergens instead of 10 |
-| B-MENU-4 Dish | Started: without photo, food type and highlight text |
+| B-MENU-4 Dish | Started: with photo, without food type and highlight text |
 | B-SETTINGS-1 Shop details | Started: without preparation time |
 | B-SETTINGS-3, 4 Opening hours, holidays | Done |
 | A-SHOPS-1 List of shops | Started: search and status |
@@ -46,11 +50,10 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 ### Left in phase 2
 
-1. Check the menu and a QR code on a real phone.
-2. Photos, old price, highlight text, daily offer, drafts, German and Turkish.
-3. Home page: towns, search, filters, sorting. Sharing the shop.
-4. Registration form for new shops and requests for services.
-5. Admin: overview, notifications, company data, notes, reminders, lists, settings, opening as the shop.
+1. Old price, highlight text, daily offer, drafts, German and Turkish.
+2. Home page: sorting. Sharing the shop.
+3. Registration form for new shops and requests for services.
+4. Admin: overview, notifications, company data, notes, reminders, lists, settings, opening as the shop.
 
 ## Open decisions
 
@@ -70,4 +73,5 @@ All from 21 December 2026.
 - A phone number is blocked per shop. Shops can report it, and Admin decides on a block for all shops.
 - A shop can use one shared account or several. One owner can have several shops, with one overview.
 - Vercel's free plan for staging, on the personal account of one owner. The GitHub project stays public. Invented data only.
+- Photos are kept in the database, made small on the phone. One for each dish and one cover for each shop. They move to file storage before we have many shops.
 - We do not own `klopa.ba`. The name may change.

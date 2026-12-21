@@ -122,8 +122,8 @@ Who may do what: closed for everybody except the server.
 
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
-| `id` | uuid | no | PRIMARY KEY (id) |  |
-| `branch_id` | uuid | no | FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
 | `category_id` | uuid | no | FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
 | `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 80))) |  |
 | `name_en` | text | no |  |  |
@@ -175,6 +175,19 @@ Who may do what: everybody reads menus of active shops (SELECT, anon, authentica
 | `closes` | time without time zone | no | CHECK ((closes <> opens)) | Earlier than "opens" means the next day, for example 18:00 to 02:00. |
 
 Who may do what: everybody reads hours of active shops (SELECT, anon, authenticated); manager adds hours (INSERT, app_member); manager deletes hours (DELETE, app_member); staff read hours (SELECT, app_member).
+
+## photos
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) | Part of the web address. A new photo gets a new id, so browsers may keep the old one forever. |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (dish_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE CASCADE |  |
+| `dish_id` | uuid | yes | FOREIGN KEY (dish_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE CASCADE | Empty: the cover photo of the shop. |
+| `small` | bytea | no | CHECK ((octet_length(small) <= 130000)) |  |
+| `large` | bytea | no | CHECK ((octet_length(large) <= 400000)) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+
+Who may do what: everybody reads photos of active shops (SELECT, anon, authenticated); manager adds photos (INSERT, app_member); manager deletes photos (DELETE, app_member); staff read photos (SELECT, app_member).
 
 ## platform_admins
 

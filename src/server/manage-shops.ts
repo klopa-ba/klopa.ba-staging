@@ -10,6 +10,9 @@ import { asMember, asSystem } from "@/db";
 import { insertUser, NotAllowed, writeLog } from "./accounts";
 import { logForShop } from "./menu";
 
+/** Colours of the logo and the cover of a new shop, as in the prototype. */
+const COLORS = [["#1f6673", "#a8d5d3"], ["#7c1f1f", "#e8b48a"], ["#35603d", "#c5d6a4"], ["#6a4c8c", "#d6c6ea"]];
+
 /* PostgreSQL checks every change: details and hours need the owner or manager, everything else needs Admin. */
 
 /** Address of a shop for guests. It is printed in QR codes. Online, WEB_URL must be set. */
@@ -66,7 +69,11 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
     }
     const id = randomUUID(), slug = slugFor(s.name, (await tx.selectFrom("branches").select("slug").execute()).map((b) => b.slug));
     const logo = s.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+    const kinds = await tx.selectFrom("business_types").select(["id", "art", "foods"]).where("id", "in", s.types).orderBy("position").execute();
+    const foods = kinds.flatMap((k) => k.foods), arts = (await tx.selectFrom("food_types").select(["id", "art"]).orderBy("position").execute()).filter((f) => foods.includes(f.id)).map((f) => f.art);
+    const [color, cover_color] = COLORS[slug.length % COLORS.length];
     await tx.insertInto("branches").values({
+      color, cover_color, art: [...new Set([...kinds.map((k) => k.art), ...arts, "mixed"])].slice(0, 3),
       id, business_id: business!, city_id: s.city, slug, name: s.name, address: s.address, phone: s.phone,
       description_bs: s.description_bs, description_en: s.description_en, logo_text: logo, listed: s.listed,
     }).execute();

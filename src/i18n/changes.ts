@@ -4,6 +4,22 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Izgled kao u prototipu i lista napretka", "The look of the prototype and the list of progress"],
+    items: [
+      { area: "web", bs: "Početna stranica, stranica objekta, dnevna ponuda i registracija izgledaju kao u prototipu.", en: "The home page, the shop page, the daily offer and the registration look like in the prototype." },
+      { area: "web", bs: "Izbor vrste objekta i hrane sa slikama, i prozor s filterima. Pretraga radi dok kucate.", en: "Choosing the type of shop and food with pictures, and a window with filters. The search works while typing." },
+      { area: "web", bs: "Jelo bez fotografije ima crtež. Dodir na jelo otvara prozor s opisom i alergenima.", en: "A dish without a photo has a drawing. Touching a dish opens a window with the description and allergens." },
+      { area: "business", bs: "Bočni meni, izbor objekta na vrhu i nova početna stranica objekta.", en: "Side menu, choice of the shop at the top and a new home page of the shop." },
+      { area: "business", bs: "Meni: dodavanje, uređivanje i brisanje jela i kategorija otvara se u prozoru, bez odlaska sa stranice. Zvjezdica dodaje jelo u preporučena.", en: "Menu: adding, editing and deleting dishes and categories opens in a window, without leaving the page. The star adds a dish to the recommended ones." },
+      { area: "business", bs: "Za jelo se bira crtež i vrsta hrane po kojoj ga gosti nalaze na početnoj stranici.", en: "A dish has a drawing and a kind of food by which guests find it on the home page." },
+      { area: "business", bs: "Nova stranica „Usluge i QR kodovi”. Kartica se može štampati četiri puta na jednom papiru.", en: "New page “Services and QR codes”. The card can be printed four times on one sheet." },
+      { area: "admin", bs: "Lista objekata s filterima po usluzi, vidljivosti, gradu i statusu.", en: "List of shops with filters by service, visibility, town and status." },
+      { area: "admin", bs: "Nova stranica „Napredak”: sve funkcije prototipa, šta je gotovo i šta nedostaje.", en: "New page “Progress”: all functions of the prototype, what is finished and what is missing." },
+      { area: "admin", bs: "Stranica „Promjene” ima filter: gost, objekat, admin.", en: "The page “Changes” has a filter: guest, business, admin." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Akcije, dnevna ponuda i nacrt menija", "Reduced prices, daily offer and menu draft"],
     items: [
       { area: "web", bs: "Stara cijena je precrtana pored nove, a istaknuta napomena je ispod jela.", en: "The old price is crossed out beside the new one, and a highlighted note is below the dish." },

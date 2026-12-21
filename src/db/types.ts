@@ -57,6 +57,8 @@ export interface Branches {
   status: Generated<string>;
   listed: Generated<boolean>;
   created_at: GeneratedTimestamp;
+  cover_color: Generated<string>;
+  art: Generated<string[]>;
 }
 
 export interface BusinessTypes {
@@ -65,6 +67,10 @@ export interface BusinessTypes {
   name_en: string;
   position: Generated<number>;
   active: Generated<boolean>;
+  many_bs: Generated<string>;
+  many_en: Generated<string>;
+  art: Generated<string>;
+  foods: Generated<string[]>;
 }
 
 export interface Businesses {
@@ -132,6 +138,21 @@ export interface Dishes {
   old_price: number | null;
   draft: Generated<boolean>;
   original_id: string | null;
+  art: Generated<string>;
+  food_id: string | null;
+  food_auto: Generated<boolean>;
+}
+
+export interface FoodTypes {
+  id: string;
+  name_bs: string;
+  name_en: string;
+  hint_bs: Generated<string>;
+  hint_en: Generated<string>;
+  art: string;
+  arts: string[];
+  active: Generated<boolean>;
+  position: Generated<number>;
 }
 
 export interface Memberships {
@@ -247,6 +268,7 @@ export interface Database {
   credentials: Credentials;
   dish_prices: DishPrices;
   dishes: Dishes;
+  food_types: FoodTypes;
   memberships: Memberships;
   menu_categories: MenuCategories;
   menu_drafts: MenuDrafts;

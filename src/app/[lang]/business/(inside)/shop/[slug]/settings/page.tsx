@@ -1,60 +1,43 @@
-import { localTime, WEEK } from "@/core/hours";
-import { addClosedDayAction, removeClosedDayAction, saveDetailsAction, saveHoursAction } from "@/server/actions";
+import { localTime } from "@/core/hours";
+import { addClosedDayAction, removeClosedDayAction, saveDetailsAction } from "@/server/actions";
+import { guestLink } from "@/server/manage-shops";
 import { getCover, getHours } from "@/server/menu";
 import { openShop, type ShopProps } from "@/server/shop-page";
+import { ActionButton } from "@/ui/ActionButton";
 import { ActionForm } from "@/ui/ActionForm";
+import { CoverForm } from "@/ui/CoverForm";
 import { DetailFields, Field } from "@/ui/Field";
-import { PhotoForm } from "@/ui/PhotoForm";
-import { ShopTabs } from "@/ui/ShopTabs";
+import { HoursForm } from "@/ui/HoursForm";
+import { WorkTitle } from "@/ui/kit";
 
 export const instant = false; // private page: read fresh for each person
 
 export default async function SettingsPage(props: ShopProps) {
-  const { me, lang, t, shop } = await openShop(props, true), { hours, closedDays } = await getHours(me.id, shop.id), cover = await getCover(me.id, shop.id);
+  const { me, lang, t, shop } = await openShop(props, true), [{ hours, closedDays }, cover, link] = await Promise.all([getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug)]);
   const branch = <input type="hidden" name="branch" value={shop.id} />;
   return (
     <>
-      <ShopTabs lang={lang} shop={shop} manages active="/settings" />
-      <h1>{t("shop.settings")}</h1>
-      <section className="box">
-        <ActionForm lang={lang} action={saveDetailsAction} button="shop.save" keep>{branch}<DetailFields lang={lang} shop={shop} /></ActionForm>
-      </section>
-      <section className="box"><h2>{t("photo.cover")}</h2><PhotoForm lang={lang} branch={shop.id} photo={cover} /></section>
-      <section className="box">
-        <h2>{t("hours.title")}</h2>
-        <p className="muted">{t("hours.hint")}</p>
-        <ActionForm lang={lang} action={saveHoursAction} button="shop.save" keep>
-          {branch}
-          <div>
-            {WEEK.map((d) => {
-              const h = hours.find((x) => x.weekday === d);
-              return (
-                <div key={d} className="hours-row">
-                  <label className="check"><input type="checkbox" name={`on${d}`} defaultChecked={Boolean(h)} />{t(`day.${d}`)}</label>
-                  <Field label={t("hours.opens")} type="time" name={`opens${d}`} defaultValue={h?.opens} required={false} />
-                  <Field label={t("hours.closes")} type="time" name={`closes${d}`} defaultValue={h?.closes} required={false} />
-                </div>
-              );
-            })}
-          </div>
-        </ActionForm>
-      </section>
-      <section className="box">
-        <h2>{t("hours.closedDays")}</h2>
-        <ul className="rows">
-          {closedDays.map((c) => (
-            <li key={c.day}>
-              <div>{c.day.split("-").reverse().join(".")}.{c.label && ` ${c.label}`}</div>
-              <ActionForm lang={lang} action={removeClosedDayAction} button="hours.remove" quiet silent>{branch}<input type="hidden" name="day" value={c.day} /></ActionForm>
-            </li>
-          ))}
-        </ul>
-        <ActionForm lang={lang} action={addClosedDayAction} button="hours.add">
-          {branch}
-          <Field label={t("hours.day")} type="date" name="day" min={localTime(new Date()).day} />
-          <Field label={t("hours.label")} name="label" maxLength={60} required={false} />
-        </ActionForm>
-      </section>
+      <WorkTitle title={t("shop.settings")} sub={t("shop.settingsText")}>{shop.status === "active" && <a className="btn light small" href={link} target="_blank" rel="noopener">{t("services.open")}</a>}</WorkTitle>
+      <div className="grid-2">
+        <div className="stack">
+          <section className="panel stack"><h2>{t("shop.info")}</h2><ActionForm lang={lang} action={saveDetailsAction} button="shop.save" keep>{branch}<DetailFields lang={lang} shop={shop} /></ActionForm></section>
+          <section className="panel stack"><h2>{t("photo.cover")}</h2><CoverForm lang={lang} branch={shop.id} photo={cover} /></section>
+        </div>
+        <div className="stack">
+          <section className="panel stack"><h2>{t("hours.title")}</h2><HoursForm lang={lang} branch={shop.id} hours={hours} /></section>
+          <section className="panel stack">
+            <h2>{t("hours.closedDays")}</h2>
+            <div>
+              {closedDays.map((c) => <div key={c.day} className="list-line"><strong className="num">{c.day.split("-").reverse().join(".")}.</strong><span className="grow">{c.label}</span><ActionButton lang={lang} action={removeClosedDayAction} fields={{ branch: shop.id, day: c.day }} label="hours.remove" about={c.day} icon="trash" small /></div>)}
+              {!closedDays.length && <p className="muted sm">{t("hours.noDays")}</p>}
+            </div>
+            <ActionForm lang={lang} action={addClosedDayAction} button="hours.add" look="light">
+              {branch}
+              <div className="field-row"><Field label={t("hours.day")} type="date" name="day" min={localTime(new Date()).day} /><Field label={t("hours.label")} name="label" maxLength={60} required={false} /></div>
+            </ActionForm>
+          </section>
+        </div>
+      </div>
     </>
   );
 }

@@ -12,9 +12,9 @@ import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, setPassword, switchAccount } from "./accounts";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setServices, setStatus } from "./manage-shops";
-import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable } from "./menu";
+import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable, setRecommended } from "./menu";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
-import { deletePhoto, newPhoto, photoPlace, savePhoto } from "./photos";
+import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
 /* Everything here can be called by anybody from the internet. So each action checks the person and the input itself. */
@@ -70,7 +70,7 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
 const FIELD_ERRORS: Record<string, TextKey> = {
   name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", old_price: "error.oldPrice", highlight: "error.tooLong", highlight_en: "error.tooLong", weekdays: "error.choose", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
-  small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
+  food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
 };
 const LISTS = ["branches", "allergens", "labels", "types", "services", "weekdays"];
 
@@ -118,13 +118,16 @@ export const saveCategoryAction = async (_: ActionResult, data: FormData) => run
 export const moveCategoryAction = async (_: ActionResult, data: FormData) =>
   run(await getMember(), entry.extend({ step: z.enum(["-1", "1"]).transform(Number) }), data, moveCategory);
 export const deleteCategoryAction = async (_: ActionResult, data: FormData) => run(await getMember(), entry, data, deleteCategory);
-const slug = z.string().regex(/^[a-z0-9-]+$/);
+/** The photo comes with the dish, in two sizes that the browser made. */
+const withPhoto = <T extends z.output<typeof dishPhoto>>({ small, large, ...d }: T) => ({ ...d, photo: small && large ? { small, large } : undefined });
 export const saveDishAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), dish.and(z.object({ slug })), data, async (me, d) => { await saveDish(me, d); return `/shop/${d.slug}/menu`; });
+  run(await getMember(), dish.and(dishPhoto), data, (me, d) => saveDish(me, withPhoto(d)));
+export const setRecommendedAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), entry.extend({ recommended: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setRecommended);
 export const deleteDishAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), entry.extend({ slug, back: z.enum(["menu", "daily"]) }), data, async (me, d) => { await deleteDish(me, d); return `/shop/${d.slug}/${d.back}`; });
+  run(await getMember(), entry, data, deleteDish);
 export const saveDailyAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), dailyDish.and(z.object({ slug })), data, async (me, d) => { await saveDaily(me, d); return `/shop/${d.slug}/daily`; });
+  run(await getMember(), dailyDish.and(dishPhoto), data, (me, d) => saveDaily(me, withPhoto(d)));
 const shopOnly = z.object({ branch: z.uuid() });
 export const startDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, startDraft);
 export const restoreMenuAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, restoreMenu);

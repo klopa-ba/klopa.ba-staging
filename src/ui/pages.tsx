@@ -3,38 +3,38 @@ import type { readLog } from "@/server/accounts";
 import { changePasswordAction, confirmCodeAction, signInAction } from "@/server/actions";
 import { ActionForm } from "./ActionForm";
 import { Field } from "./Field";
-import { PortalFrame } from "./PortalFrame";
+import { SmallFrame } from "./frames";
+import { Empty, WorkTitle } from "./kit";
 
 /* Pages that Business and Admin share. */
 
 export function SignInPage({ lang, portal }: { lang: Lang; portal: "business" | "admin" }) {
   const t = translator(lang);
   return (
-    <PortalFrame lang={lang} label={t(`${portal}.name`)}>
-      <h1>{t("sign.in")}</h1>
-      <div className="box narrow">
+    <SmallFrame lang={lang} title={t(`${portal}.name`)}>
+      <section className="panel stack login-box">
+        <h2>{t("sign.in")}</h2>
         <ActionForm lang={lang} action={signInAction} button="sign.in">
           <Field label={t("sign.username")} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
           <Field label={t("sign.password")} name="password" type="password" autoComplete="current-password" />
         </ActionForm>
-        {portal === "business" && <p className="muted">{t("sign.help")}</p>}
-      </div>
-    </PortalFrame>
+        {portal === "business" && <p className="sm muted">{t("sign.help")}</p>}
+      </section>
+    </SmallFrame>
   );
 }
 
 export function CodePage({ lang }: { lang: Lang }) {
   const t = translator(lang);
   return (
-    <PortalFrame lang={lang} label={t("admin.name")}>
-      <h1>{t("code.title")}</h1>
-      <div className="box narrow">
+    <SmallFrame lang={lang} title={t("code.title")}>
+      <section className="panel stack login-box">
         <p>{t("code.text")}</p>
         <ActionForm lang={lang} action={confirmCodeAction} button="code.confirm">
           <Field label={t("code.code")} name="code" autoComplete="one-time-code" autoCapitalize="none" />
         </ActionForm>
-      </div>
-    </PortalFrame>
+      </section>
+    </SmallFrame>
   );
 }
 
@@ -42,13 +42,13 @@ export function PasswordBox({ lang }: { lang: Lang }) {
   const t = translator(lang);
   return (
     <>
-      <h1>{t("password.title")}</h1>
-      <div className="box narrow">
+      <WorkTitle title={t("password.title")} />
+      <section className="panel login-box">
         <ActionForm lang={lang} action={changePasswordAction} button="password.save">
           <Field label={t("password.current")} name="current" type="password" autoComplete="current-password" />
           <Field label={t("accounts.newPassword")} hint={t("accounts.passwordHint")} name="password" type="password" minLength={10} autoComplete="new-password" />
         </ActionForm>
-      </div>
+      </section>
     </>
   );
 }
@@ -58,21 +58,20 @@ export function LogBox({ lang, lines }: { lang: Lang; lines: Awaited<ReturnType<
   const time = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs-BA", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Sarajevo" });
   return (
     <>
-      <h1>{t("log.title")}</h1>
-      <div className="box">
-        {!lines.length && <p className="muted">{t("log.none")}</p>}
-        <ul className="log">
+      <WorkTitle title={t("log.title")} />
+      {!lines.length ? <Empty title={t("log.none")} text="" /> : (
+        <section className="panel">
           {lines.map((l) => {
             const key = `log.${l.action}`, d = l.details as { username?: string; about?: string }, about = d.about ?? d.username;
             return (
-              <li key={l.id}>
-                <strong>{key in TEXTS ? t(key as TextKey) : l.action}{about && `: ${about}`}</strong>
-                <span className="muted">{[time.format(l.at), l.who, l.business].filter(Boolean).join(" · ")}</span>
-              </li>
+              <div key={l.id} className="list-line wrap">
+                <span className="grow"><strong>{key in TEXTS ? t(key as TextKey) : l.action}</strong>{about && `: ${about}`}<br /><small>{[l.who, l.business].filter(Boolean).join(" · ")}</small></span>
+                <small className="num">{time.format(l.at)}</small>
+              </div>
             );
           })}
-        </ul>
-      </div>
+        </section>
+      )}
     </>
   );
 }

@@ -1,13 +1,8 @@
 import Link from "next/link";
-import { TEXTS } from "@/i18n/texts";
+import { TEXTS, type TextKey } from "@/i18n/texts";
+import { Empty } from "./kit";
 
 /** Next.js does not tell this page the language, so it shows both. */
-export default function NotFound() {
-  return (
-    <main className="page">
-      <h1>{TEXTS["app.notFound"][0]}</h1>
-      <p className="muted" lang="en">{TEXTS["app.notFound"][1]}</p>
-      <p><Link href="/" className="link">{TEXTS["app.home"].join(" / ")}</Link></p>
-    </main>
-  );
+export default function NotFound({ text = "app.notFound" }: { text?: TextKey }) {
+  return <main className="page narrow"><Empty title={TEXTS[text][0]} text={TEXTS[text][1]}><Link href="/" className="btn">{TEXTS["app.home"].join(" / ")}</Link></Empty></main>;
 }

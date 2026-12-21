@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { findShops, readFind, type FindShop } from "@/core/find";
+import { findShops, foodsOf, readFind, type FindShop } from "@/core/find";
 
 const NOW = new Date("2026-12-21T12:00Z"); // Monday, 13:00 in Sarajevo
 const shop = (id: string, city: string, type: string, services: string[], opens: string): FindShop & { id: string } => ({
@@ -16,6 +16,15 @@ describe("home search", () => {
     expect([names({ town: "tuzla" }), names({ type: "cafe" }), names({ service: "delivery" }), names({ open: "on" })]).toEqual([["A"], ["B"], ["B"], ["A"]]);
   });
   test("filters work together", () => expect(names({ service: "delivery", open: "on" })).toEqual([]));
+  test("one of the types, but every service", () => {
+    const found = (params: Record<string, string[]>) => findShops(SHOPS, [], readFind(params), NOW).map((s) => s.id);
+    expect(found({ type: ["grill", "cafe"] })).toEqual(["A", "B"]);
+    expect(found({ service: ["menu", "delivery"] })).toEqual(["B"]);
+  });
+  test("the drawing decides the food group, unless one is chosen", () => {
+    const foods = [{ id: "pizza", arts: ["pizza*"] }, { id: "soup", arts: ["soup"] }], of = (art: string, food_auto = true, food_id: string | null = null) => foodsOf({ art, food_auto, food_id }, foods);
+    expect([of("pizza"), of("pizza:veg"), of("soup"), of("bread"), of("pizza", false), of("bread", false, "soup")]).toEqual([["pizza"], ["pizza"], ["soup"], [], [], ["soup"]]);
+  });
   test("text without special letters finds the type", () => expect(names({ q: " CEVAB " })).toEqual(["A", "B"]));
   test("a fitting dish finds the shop and only that dish is shown", () => {
     const found = findShops(SHOPS, DISHES, readFind({ q: "burek" }), NOW);

@@ -15,8 +15,8 @@ export function ProtectForm({ lang }: { lang: Lang }) {
       <form action={send} className="form">
         <p>{t("protect.text")}</p>
         <Field label={t("sign.password")} name="password" type="password" autoComplete="current-password" />
-        {start.error && <p className="message error" role="alert">{t(start.error)}</p>}
-        <button className="button" disabled={busy}>{t("protect.start")}</button>
+        {start.error && <p className="form-error" role="alert">{t(start.error)}</p>}
+        <button className="btn" disabled={busy}>{t("protect.start")}</button>
       </form>
     );
   return (

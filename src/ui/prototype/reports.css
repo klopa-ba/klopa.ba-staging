@@ -1,0 +1,64 @@
+/* Copied from the prototype by `npm run look`. Change it there. */
+/* Business reports. The three channel colours are checked for colour blindness and contrast on white. */
+:root { --ch-delivery: #cf3a1f; --ch-dinein: #2a78b8; --ch-pickup: #c98500; }
+.key.delivery { background: var(--ch-delivery); }
+.key.dinein { background: var(--ch-dinein); }
+.key.pickup { background: var(--ch-pickup); }
+
+.rep-head { font: 700 1.25rem/1.35 var(--font-head); color: var(--ink); letter-spacing: -.01em; margin-bottom: var(--s4); max-width: 60ch; text-wrap: balance; }
+.spaced { margin-bottom: var(--s4); }
+.filter-bar > .grow { max-width: none; }
+.rep-kpi { position: relative; overflow: hidden; padding-bottom: 46px; }
+.kpis:not(:has(.spark)) .rep-kpi { padding-bottom: 16px; }
+.rep-kpi small span:last-child { font-size: var(--fs-xs); }
+.spark { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34px; }
+.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.spark polygon { fill: var(--accent-soft); }
+.delta { font-weight: 650; white-space: nowrap; color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.delta.good { color: #1d5b3c; }
+.delta.bad { color: var(--danger); }
+
+/* Stacked bars */
+.stacked-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.y-axis { align-self: start; display: flex; flex-direction: column; justify-content: space-between; height: 232px; margin: -8px 0; font-size: .7rem; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; line-height: 16px; }
+.stacked { display: flex; gap: 2px; position: relative; background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 108px / 100% 1px no-repeat; }
+.stack-col { flex: 1; min-width: 4px; position: relative; border-radius: 4px; }
+.stack-col:hover, .stack-col:focus-visible { background: #2a1a1f0d; }
+.plot { height: 216px; position: relative; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #d8cdc4; }
+.pile { width: 62%; max-width: 24px; position: relative; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.pile i { display: block; min-height: 1px; }
+.was { position: absolute; left: 50%; bottom: 0; translate: -50% 0; width: 100%; max-width: 40px; background: #e9dfd6; border-radius: 4px 4px 0 0; }
+.stacked .direct { position: absolute; font-size: .72rem; font-weight: 650; color: var(--ink); white-space: nowrap; margin-bottom: 5px; background: var(--paper); padding: 0 4px; border-radius: 4px; z-index: 1; }
+.stacked .axis { display: flex; justify-content: center; padding-top: 6px; height: 22px; font-size: .7rem; color: var(--muted); white-space: nowrap; width: 0; min-width: 100%; }
+.stacked .axis.weekend { font-weight: 700; color: var(--ink); }
+.stack-col[data-tip]::after { bottom: auto !important; top: 8px; text-align: left !important; line-height: 1.55; left: 100% !important; transform: none !important; z-index: 6; }
+.stack-col.flip[data-tip]::after { left: auto !important; right: 100%; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 14px; font-size: var(--fs-xs); color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .key { width: 11px; height: 11px; border-radius: 3px; }
+.legend .was-key { background: #dccfc3; }
+
+/* Channels */
+.channel-row { padding: 12px 0; border-bottom: 1px solid #f1ebe5; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.channel-row:first-of-type { padding-top: 0; }
+.channel-row:last-child { border: 0; padding-bottom: 0; }
+.channel-row .track { height: 12px; border-radius: 4px; background: var(--chart-track); }
+.channel-row .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.insight { background: var(--mustard-soft); border-color: #f0dcae; }
+.insight ul { display: grid; gap: 14px; margin-top: 14px; }
+.insight li { display: flex; gap: 12px; font-size: .92rem; line-height: 1.45; color: var(--ink); }
+.insight .icon { color: var(--mustard-ink); margin-top: 1px; }
+
+/* Heatmap: one hue, light to dark */
+.heat-scroll { overflow-x: auto; margin: -34px -4px 0; padding: 34px 4px 2px; }
+.heat { display: grid; grid-template-columns: 34px repeat(var(--cols), minmax(24px, 1fr)); gap: 3px; font-size: .7rem; color: var(--muted); align-items: center; text-align: center; min-width: 420px; }
+.heat .day { text-align: left; }
+.heat i { height: 25px; border-radius: 4px; position: relative; background: color-mix(in oklab, #a3230c var(--v), #f7ece5); }
+.heat i:hover { outline: 2px solid var(--ink); }
+.heat i[data-tip]:hover::after { bottom: calc(100% + 4px); font-style: normal; }
+.heat-scale { width: 110px; height: 10px; border-radius: 3px; background: linear-gradient(90deg in oklab, #f7ece5, #a3230c); }
+
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: var(--s4); margin-bottom: var(--s4); align-items: start; }
+.rep-table summary { cursor: pointer; font-weight: 650; color: var(--ink); }
+.rep-table[open] summary { margin-bottom: 12px; }
+@media (max-width: 760px) { .plot { height: 176px; } .y-axis { height: 192px; } .stacked { background-position: 0 0, 0 88px; } .filter-bar .segment { width: 100%; } .filter-bar .segment button { flex: 1; padding: 8px 6px; } .kpis .rep-kpi { padding-bottom: 42px; } }

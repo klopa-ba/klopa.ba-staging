@@ -12,6 +12,7 @@
 | `tests/menu-draft.test.ts` | Old price and the 30 days, draft, publishing, previous menu, daily offer |
 | `tests/photo.test.ts` | Only small, real JPEG pictures without camera data are accepted |
 | `tests/find.test.ts` | Home search: each filter, filters together, the remembered town |
+| `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |
 | `tests/applications.test.ts` | A new shop applies: wrong input, double tap, spam, only Admin sees and decides, one shop from one request |
 | `tests/menu-rules.test.ts` | Prices, labels against allergens, open and closed, also after midnight |
 | `tests/online.test.ts` | The online database, on an imitation of Supabase: first Admin, a second run changes nothing, wrong settings are explained |
@@ -24,11 +25,13 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - All three addresses open, and `localhost:3000/admin` shows "This page does not exist".
 - `roma.konobar` sees one shop, and `/shop/soni-han` shows "This page does not exist".
 - `klopa.admin` adds a shop with a new owner and approves it. The owner adds a dish and hours. The guest page shows them.
-- `roma.konobar` can mark a dish sold out, and cannot open the dish or the hours.
+- `roma.konobar` can mark a dish sold out, and has no buttons for adding or changing.
 - Send the form at `/register`. Admin sees it under **Zahtjevi**, accepts it, and the new owner signs in.
 - The owner starts a draft and changes a dish. The guest sees the old menu until it is published.
 - The owner adds a daily dish for today. The guest sees it at the top of the menu and on the page of the daily offer.
 - The owner adds a photo to a dish and a cover. The guest sees both, and a tap opens the large photo.
+- The owner adds a category and a dish in it, changes both, moves the category, gives the dish a star and deletes everything again.
+- The printed page of a QR code has four cards.
 - On the home page, typing a dish shows its shop. The chosen town stays after a refresh.
 - The language changes and stays after a refresh.
 - It is readable and usable at 375 px width.

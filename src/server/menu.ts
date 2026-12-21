@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
 import type { z } from "zod";
 import type { Allergen, Label } from "@/core/menu";
@@ -13,7 +14,7 @@ export type Tx = Transaction<Database>;
 const dishRows = (db: Tx, branch: string) =>
   db.selectFrom("dishes as d").leftJoin("dishes as o", "o.id", "d.original_id").leftJoin("photos as p", (j) => j.on(sql<boolean>`p.dish_id = coalesce(d.original_id, d.id)`))
     .select(["d.id", "d.original_id", "d.category_id", "d.name_bs", "d.name_en", "d.description_bs", "d.description_en", "d.price", "d.old_price", "d.recommended",
-      "d.highlight_bs", "d.highlight_en", "d.weekdays", "d.allergens", "d.labels", "p.id as photo", sql<boolean>`coalesce(o.available, d.available)`.as("available")])
+      "d.highlight_bs", "d.highlight_en", "d.weekdays", "d.allergens", "d.labels", "d.art", "d.food_id", "d.food_auto", "p.id as photo", sql<boolean>`coalesce(o.available, d.available)`.as("available")])
     .where("d.branch_id", "=", branch).orderBy("d.position").orderBy("d.created_at").orderBy("d.id");
 type Row = Awaited<ReturnType<ReturnType<typeof dishRows>["execute"]>>[number];
 const known = (d: Row) => ({ ...d, allergens: d.allergens as Allergen[], labels: d.labels as Label[] });
@@ -46,7 +47,7 @@ export const getCover = (me: string, branch: string) => asMember(me, (db) => rea
 export const getPublicShop = (slug: string) =>
   asVisitor(async (db) => {
     const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id")
-      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "c.name as city"])
+      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "c.name as city"])
       .where("b.slug", "=", slug).executeTakeFirst();
     return shop ? { ...shop, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), menu: await readMenu(db, shop.id), daily: await readDaily(db, shop.id) } : null;
   });
@@ -57,15 +58,16 @@ export const getDaily = (me: string, branch: string) => asMember(me, (db) => rea
 export const hasDraft = async (db: Tx, branch: string) => Boolean(await db.selectFrom("menu_drafts").select("branch_id").where("branch_id", "=", branch).executeTakeFirst());
 /** The menu that the owner or manager changes now: the draft while there is one, otherwise the one that guests see. */
 export const getEditedMenu = (me: string, branch: string) =>
-  asMember(me, async (db) => { const draft = await hasDraft(db, branch); 
+  asMember(me, async (db) => { const draft = await hasDraft(db, branch);
     const previous = await db.selectFrom("menu_versions").select("saved_at").where("branch_id", "=", branch).executeTakeFirst();
     return { draft, previous: previous?.saved_at ?? null, menu: await readMenu(db, branch, draft) };
   });
 
-/** The highest old price that this dish may show: its lowest regular price of the last 30 days. */
-export const oldPriceLimit = (me: string, dish: string) =>
-  asMember(me, async (db) => (await db.selectFrom("dish_prices").select((e) => e.fn.min("price").as("n")).where("dish_id", "=", dish)
-    .where((e) => e.or([e("until", "is", null), e("until", ">", sql<Date>`now() - interval '30 days'`)])).executeTakeFirst())?.n ?? null);
+/** The highest old price that each dish may show: its lowest regular price of the last 30 days. */
+export const oldPriceLimits = (me: string, branch: string) =>
+  asMember(me, async (db) => Object.fromEntries((await db.selectFrom("dish_prices as p").innerJoin("dishes as d", "d.id", "p.dish_id").where("d.branch_id", "=", branch)
+    .select((e) => ["p.dish_id", e.fn.min("p.price").as("n")]).where((e) => e.or([e("p.until", "is", null), e("p.until", ">", sql<Date>`now() - interval '30 days'`)]))
+    .groupBy("p.dish_id").execute()).map((r) => [r.dish_id, r.n])) as Record<string, number>);
 export const getHours = (me: string, branch: string) => asMember(me, (db) => readHours(db, branch));
 
 /** Writes a line in the activity of the shop's business. Fails for a shop that this person does not see. */
@@ -111,33 +113,43 @@ export const deleteCategory = (me: string, a: { branch: string; id: string }) =>
     if (!done.numDeletedRows) throw new NotAllowed();
   });
 
+/** A new photo that came with the form, or the wish to delete the present one. */
+export type DishPhoto = { photo?: { small: Buffer; large: Buffer }; no_photo?: boolean };
+
+/** Photos are not part of a draft: they belong to the dish that guests see now. */
+async function changePhoto(tx: Tx, branch: string, dish: string, { photo, no_photo }: DishPhoto) {
+  if (!photo && !no_photo) return;
+  await tx.deleteFrom("photos").where("branch_id", "=", branch).where("dish_id", "=", dish).execute();
+  if (photo) await tx.insertInto("photos").values({ id: randomUUID(), branch_id: branch, dish_id: dish, ...photo }).execute();
+}
+
 /** What dishes of the menu and of the daily offer have in common. */
 const common = (d: z.output<typeof dish> | z.output<typeof dailyDish>) => ({
   name_bs: d.name, name_en: d.name_en, description_bs: d.description_bs, description_en: d.description_en, price: d.price,
-  highlight_bs: d.highlight, highlight_en: d.highlight_en, allergens: d.allergens as string[], labels: d.labels as string[], updated_at: new Date(),
+  highlight_bs: d.highlight, highlight_en: d.highlight_en, allergens: d.allergens as string[], labels: d.labels as string[], art: d.art, updated_at: new Date(),
 });
 
-export const saveDish = (me: string, d: z.output<typeof dish>) =>
+export const saveDish = (me: string, d: z.output<typeof dish> & DishPhoto) =>
   asMember(me, async (tx) => {
-    const draft = await hasDraft(tx, d.branch), values = { ...common(d), category_id: d.category, old_price: d.old_price, recommended: d.recommended };
+    const draft = await hasDraft(tx, d.branch), values = { ...common(d), category_id: d.category, old_price: d.old_price, recommended: d.recommended, food_auto: d.food === "", food_id: d.food === "" || d.food === "-" ? null : d.food };
     if (!(await tx.selectFrom("menu_categories").select("id").where("id", "=", d.category).where("branch_id", "=", d.branch).where("draft", "=", draft).executeTakeFirst())) throw new NotAllowed();
-    if (!d.id) await tx.insertInto("dishes").values({ ...values, draft, branch_id: d.branch, position: await last(tx, "dishes", d.branch) }).execute();
-    else {
-      const done = await tx.updateTable("dishes").set(values).where("id", "=", d.id).where("branch_id", "=", d.branch).where("draft", "=", draft).where("weekdays", "is", null).executeTakeFirst();
-      if (!done.numUpdatedRows) throw new NotAllowed();
-    }
+    const saved = d.id
+      ? await tx.updateTable("dishes").set(values).where("id", "=", d.id).where("branch_id", "=", d.branch).where("draft", "=", draft).where("weekdays", "is", null).returning(["id", "original_id"]).executeTakeFirst()
+      : await tx.insertInto("dishes").values({ ...values, draft, branch_id: d.branch, position: await last(tx, "dishes", d.branch) }).returning(["id", "original_id"]).executeTakeFirst();
+    if (!saved) throw new NotAllowed();
+    await changePhoto(tx, d.branch, saved.original_id ?? saved.id, d);
     if (!draft) await logForShop(tx, me, d.branch, d.id ? "dish_changed" : "dish_added", d.name);
   });
 
 /** The daily offer is never part of a draft. Guests see changes at once. */
-export const saveDaily = (me: string, d: z.output<typeof dailyDish>) =>
+export const saveDaily = (me: string, d: z.output<typeof dailyDish> & DishPhoto) =>
   asMember(me, async (tx) => {
     const values = { ...common(d), weekdays: d.weekdays };
-    if (!d.id) await tx.insertInto("dishes").values({ ...values, branch_id: d.branch, position: await last(tx, "dishes", d.branch) }).execute();
-    else {
-      const done = await tx.updateTable("dishes").set(values).where("id", "=", d.id).where("branch_id", "=", d.branch).where("weekdays", "is not", null).executeTakeFirst();
-      if (!done.numUpdatedRows) throw new NotAllowed();
-    }
+    const saved = d.id
+      ? await tx.updateTable("dishes").set(values).where("id", "=", d.id).where("branch_id", "=", d.branch).where("weekdays", "is not", null).returning("id").executeTakeFirst()
+      : await tx.insertInto("dishes").values({ ...values, branch_id: d.branch, position: await last(tx, "dishes", d.branch) }).returning("id").executeTakeFirst();
+    if (!saved) throw new NotAllowed();
+    await changePhoto(tx, d.branch, saved.id, d);
     await logForShop(tx, me, d.branch, d.id ? "dish_changed" : "dish_added", d.name);
   });
 
@@ -149,6 +161,16 @@ export const deleteDish = (me: string, a: { branch: string; id: string }) =>
     if (!gone) throw new NotAllowed();
     if (!draft || gone.weekdays) await logForShop(tx, me, a.branch, "dish_deleted", gone.name_bs);
   });
+
+/** The star in the menu editor. */
+export const setRecommended = (me: string, a: { branch: string; id: string; recommended: boolean }) =>
+  asMember(me, async (tx) => {
+    const done = await tx.updateTable("dishes").set({ recommended: a.recommended }).where("id", "=", a.id).where("branch_id", "=", a.branch)
+      .where("draft", "=", await hasDraft(tx, a.branch)).where("weekdays", "is", null).executeTakeFirst();
+    if (!done.numUpdatedRows) throw new NotAllowed();
+  });
+
+export const listFoods = (me: string) => asMember(me, (db) => db.selectFrom("food_types").select(["id", "name_bs", "name_en"]).where("active", "=", true).orderBy("position").execute());
 
 /** Everybody who works in the shop may do this. */
 export const setAvailable = (me: string, a: { id: string; available: boolean }) =>

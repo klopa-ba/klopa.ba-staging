@@ -9,7 +9,9 @@ import { getApplication, suggestPassword } from "@/server/applications";
 import { newShopChoices } from "@/server/manage-shops";
 import { ActionForm } from "@/ui/ActionForm";
 import { Checks } from "@/ui/Checks";
-import { DetailFields, Field } from "@/ui/Field";
+import { DetailFields, Field, Select } from "@/ui/Field";
+import { Icon } from "@/ui/Icon";
+import { say, WorkTitle } from "@/ui/kit";
 
 export const instant = false; // private page: read fresh for each person
 
@@ -22,30 +24,30 @@ export default async function NewShopPage({ params, searchParams }: Props) {
   if (id && !a) notFound(); // unknown, or already decided
   return (
     <>
-      <p><Link href={a ? "/applications" : "/"} className="link">{t("app.back")}</Link></p>
-      <h1>{a ? `${t("apply.accept")}: ${a.name}` : t("admin.add")}</h1>
-      {a && <p>{t("apply.check")}</p>}
-      <div className="box">
+      <Link href={a ? "/applications" : "/"} className="back"><Icon name="back" />{t(a ? "apply.list" : "shops.objects")}</Link>
+      <WorkTitle title={a ? `${t("apply.accept")}: ${a.name}` : t("admin.add")} sub={a ? t("apply.check") : undefined} />
+      <section className="panel">
         <ActionForm lang={lang} action={createShopAction} button="admin.create">
           {a && <input type="hidden" name="application" value={a.id} />}
-          <label className="field">
-            <span>{t("admin.business")}</span>
-            <select name="business"><option value="">{t("admin.newBusiness")}</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
-          </label>
+          <Select label={t("admin.business")} name="business"><option value="">{t("admin.newBusiness")}</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>
           <div className="new-business">
-            <Field label={t("admin.company")} name="company" defaultValue={a ? a.company || a.name : undefined} maxLength={80} required={false} />
-            <Field label={t("admin.owner")} name="owner" defaultValue={a?.owner} maxLength={60} required={false} />
-            <Field label={t("sign.username")} hint={t("accounts.usernameHint")} name="username" defaultValue={a?.username} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} required={false} />
-            <Field label={t("sign.password")} hint={t("accounts.passwordHint")} name="password" defaultValue={suggestPassword()} maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false} required={false} />
-            <p className="muted">{t("admin.ownerHint")}</p>
+            <div className="field-row">
+              <Field label={t("admin.company")} name="company" defaultValue={a ? a.company || a.name : undefined} maxLength={80} required={false} />
+              <Field label={t("admin.owner")} name="owner" defaultValue={a?.owner} maxLength={60} required={false} />
+            </div>
+            <div className="field-row">
+              <Field label={t("sign.username")} hint={t("accounts.usernameHint")} name="username" defaultValue={a?.username} maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false} required={false} />
+              <Field label={t("sign.password")} hint={t("accounts.passwordHint")} name="password" defaultValue={suggestPassword()} maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false} required={false} />
+            </div>
+            <p className="notice amber">{t("admin.ownerHint")}</p>
           </div>
+          <Select label={t("admin.city")} name="city" defaultValue={a?.city_id}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           <DetailFields lang={lang} shop={a ? { ...a, description_bs: a.description, description_en: "" } : undefined} />
-          <label className="field"><span>{t("admin.city")}</span><select name="city" defaultValue={a?.city_id}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <Checks label={t("admin.types")} name="types" chosen={a?.types} options={types.map((x) => ({ id: x.id, text: lang === "en" ? x.name_en : x.name_bs }))} />
-          <Checks label={t("shops.services")} name="services" chosen={a?.services ?? ["menu"]} options={SERVICES.map((s) => ({ id: s, text: t(`service.${s}`) }))} />
+          <Checks label={t("admin.types")} name="types" look="grid" chosen={a?.types} options={types.map((x) => ({ id: x.id, text: say(lang, x) }))} />
+          <Checks label={t("shops.services")} name="services" look="tiles" chosen={a?.services ?? ["menu"]} options={SERVICES.map((s) => ({ id: s, text: t(`service.${s}`) }))} />
           <label className="check"><input type="checkbox" name="listed" defaultChecked={a?.listed} />{t("admin.listed")}</label>
         </ActionForm>
-      </div>
+      </section>
     </>
   );
 }

@@ -1,0 +1,75 @@
+/* Copied from the prototype by `npm run look`. Change it there. */
+/* Loyalty cards, activity log, PIN fields and the marketing pages of Admin */
+
+/* PIN and demo help */
+.pin-box { display: grid; gap: 6px; }
+.pin { max-width: 130px; letter-spacing: .4em; font-weight: 700; text-align: center; }
+input[name=pin], input[name=newPin] { -webkit-text-security: disc; }
+.demo-hint { font-size: var(--fs-xs); color: var(--mustard-ink); background: var(--mustard-soft); border-radius: var(--r-sm); padding: 6px 10px; justify-self: start; }
+.demo-hint b { letter-spacing: .04em; }
+
+/* Tables and lists */
+.keep { white-space: nowrap; }
+.push { margin-left: auto; }
+.more { margin-top: var(--s4); }
+td small.wrap-text { display: block; min-width: 150px; max-width: 300px; white-space: normal; }
+.undone > *:not(:last-child) { opacity: .55; }
+.undone strong { text-decoration: line-through; }
+td > button.link { text-align: left; }
+.log-d { min-width: 28px; text-align: right; }
+.loy-tabs { overflow-x: auto; scrollbar-width: none; }
+.loy-tabs .segment button { white-space: nowrap; }
+
+/* One card */
+.card-top { display: flex; gap: var(--s5); align-items: center; flex-wrap: wrap; }
+.card-top .detail-list { flex: 1 1 260px; }
+.card-qr { width: 132px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); }
+.card-qr svg { display: block; width: 100%; height: auto; }
+.card-qr.big { width: 210px; }
+.card-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+.card-log { margin: var(--s5) 0 6px; }
+
+/* The card on the guest's phone */
+.card-show { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: var(--r-sm); background: #ffffff24; color: #fff; font-size: var(--fs-sm); text-align: left; }
+.card-show:hover { background: #ffffff38; }
+.card-show .icon { width: 20px; height: 20px; flex: none; }
+.my-card { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.my-card > .num strong { font-size: 1.2rem; letter-spacing: .04em; color: var(--ink); }
+.card-code { font: 700 2.6rem/1.1 var(--font-head); letter-spacing: .18em; padding-left: .18em; color: var(--ink); }
+
+/* Admin marketing */
+.mkt-tabs { border: 0; padding: 0; margin-bottom: var(--s4); }
+.mkt-tabs > div:first-child .shop-tab { font-size: var(--fs-sm); min-height: 40px; font-weight: 600; }
+.mkt-tabs .icon { width: 17px; height: 17px; }
+.ad-tag { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.ad-tag .icon { width: 17px; height: 17px; color: var(--muted); flex: none; }
+.ad-set th, .ad-set td { white-space: nowrap; }
+.ad-set .input { min-width: 74px; max-width: 92px; padding-inline: 9px; min-height: 40px; }
+.ad-set th .input { min-width: 58px; max-width: 64px; }
+.ad-result strong { color: var(--ink); }
+
+/* Six week plan */
+.plan-scroll { overflow-x: auto; }
+.plan-grid { min-width: 760px; }
+.plan-head, .plan-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--s3); align-items: center; }
+.plan-head > div { position: relative; height: 22px; }
+.plan-head b { position: absolute; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); padding-left: 5px; }
+.plan-kind { display: flex; align-items: center; gap: 8px; margin: var(--s4) 0 6px; }
+.plan-kind .icon { width: 18px; height: 18px; color: var(--muted); }
+.plan-row { border-top: 1px solid var(--line); }
+.plan-row > span { font-size: var(--fs-sm); padding: 6px 0; overflow: hidden; }
+.plan-row > span strong, .plan-row > span small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-row > div { position: relative; height: 44px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 6)); }
+.plan-now { position: absolute; inset: 0 auto 0; border-left: 2px solid var(--ink); pointer-events: none; }
+.plan-bar { position: absolute; top: 9px; height: 26px; border-radius: 4px; padding: 0 8px; font-size: var(--fs-xs); font-weight: 650; text-align: left; overflow: hidden; white-space: nowrap; background: var(--herb-soft); color: #1d5b3c; box-shadow: inset 0 0 0 1px #2c735066, 1px 0 0 1px var(--paper); }
+.plan-bar.scheduled { background: var(--sky-soft); color: var(--sky-ink); box-shadow: inset 0 0 0 1px #2f527966; }
+.plan-bar.paused { background: var(--mustard-soft); color: var(--mustard-ink); box-shadow: inset 0 0 0 1px #7d520066; }
+.plan-bar.ended { background: var(--chart-track); color: var(--muted); box-shadow: none; cursor: default; }
+
+@media (max-width: 760px) {
+  .mkt-tabs > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .push { margin-left: 0; }
+  .card-top { justify-content: center; }
+  .card-acts .btn { flex: 1 1 140px; }
+  .plan-head, .plan-row { grid-template-columns: 120px minmax(0, 1fr); }
+}

@@ -4,70 +4,68 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { readFind } from "@/core/find";
 import { openUntil } from "@/core/hours";
-import { formatMoney } from "@/core/menu";
-import { translator, type Lang } from "@/i18n/texts";
+import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { searchShops } from "@/server/shops";
-import { HomeFilters } from "@/ui/HomeFilters";
-import { PortalFrame } from "@/ui/PortalFrame";
-import { ShopCard } from "@/ui/ShopCard";
+import { SiteFrame } from "@/ui/frames";
+import { HomeSearch } from "@/ui/HomeSearch";
+import { Icon } from "@/ui/Icon";
+import { Cover, Empty, Pill, say, SERVICE_ICON, VenueLogo } from "@/ui/kit";
 
 type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function HomePage({ params, searchParams }: Props) {
-  const { lang } = await params, t = translator(lang);
+  const { lang } = await params;
+  return <SiteFrame lang={lang}><div className="page"><Suspense fallback={<p className="muted" role="status">{translator(lang)("app.loading")}</p>}><Home lang={lang} searchParams={searchParams} /></Suspense></div></SiteFrame>;
+}
+
+const MAX = 6; // shops of one town, before a town is chosen
+
+async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["searchParams"] }) {
+  await connection(); // "open now" needs the time of this visit
+  const params = await searchParams, saved = (await cookies()).get("klopa_town")?.value, t = translator(lang), now = new Date();
+  let find = readFind(params, saved), result = await searchShops(find);
+  // The remembered town may not exist any more.
+  if (find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
+
+  const filtered = Boolean(find.q || find.types.length || find.foods.length || find.services.length || find.open || find.diets.length), town = result.towns.find((x) => x.id === find.town);
+  // Open shops first. Otherwise the order stays as it is.
+  const shops = result.shops.map((s) => ({ ...s, until: openUntil(s.hours, s.closedDays, now) })).sort((a, b) => Number(Boolean(b.until)) - Number(Boolean(a.until)));
+  const chosen = [...result.foods.filter((x) => x.on).map((x) => say(lang, x)), ...result.types.filter((x) => x.on).map((x) => (lang === "en" ? x.many_en : x.many_bs) || say(lang, x))].join(", ");
+  // A full load, so that the text field is empty too.
+  const clear = <a href={`/?town=${find.town || "all"}`} className="link">{t("home.clear")}</a>;
+  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <Card key={s.id} lang={lang} shop={s} />)}</div>;
   return (
-    <PortalFrame lang={lang}>
-      <h1>{t("web.title")}</h1>
-      <Suspense fallback={<p className="muted" role="status">{t("app.loading")}</p>}><Shops lang={lang} searchParams={searchParams} /></Suspense>
-      <p className="box row">{t("apply.question")} <Link href="/register" className="link">{t("apply.title")}</Link></p>
-    </PortalFrame>
+    <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} towns={result.towns} services={result.services}
+      types={result.types.map((x) => ({ id: x.id, art: x.art, text: (lang === "en" ? x.many_en : x.many_bs) || say(lang, x) }))}
+      foods={result.foods.map((x) => ({ id: x.id, art: x.art, text: say(lang, x), hint: lang === "en" ? x.hint_en : x.hint_bs }))}>
+      {!filtered && !town ? result.towns.map((x) => ({ ...x, shops: shops.filter((s) => s.city_id === x.id) })).filter((x) => x.shops.length).map((x) => (
+        <section key={x.id} className="section">
+          <div className="section-head"><h2>{fill(t("home.townShops"), { n: x.name })}</h2><Link className="link" href={`/?town=${x.id}`}>{x.shops.length > MAX ? fill(t("home.allOf"), { n: x.shops.length }) : t("home.onlyTown")}</Link></div>
+          {grid(x.shops.slice(0, MAX))}
+        </section>
+      )) : (
+        <section className="section">
+          <div className="section-head"><h2>{filtered ? `${chosen || t("home.results")} · ${plural(lang, shops.length, "shops")}` : fill(t("home.townShops"), { n: town!.name })}</h2>{filtered && clear}</div>
+          {shops.length ? grid(shops) : filtered ? <Empty title={t("home.nothing")} text={t("home.nothingText")}>{clear}</Empty> : <Empty title={fill(t("home.townSoon"), { n: town!.name })} text={t("home.townSoonText")}><Link className="btn light" href="/?town=all">{t("home.allTowns")}</Link></Empty>}
+        </section>
+      )}
+    </HomeSearch>
   );
 }
 
-async function Shops({ lang, searchParams }: { lang: Lang; searchParams: Props["searchParams"] }) {
-  await connection(); // "open now" needs the time of this visit
-  const params = await searchParams, saved = (await cookies()).get("klopa_town")?.value;
-  let find = readFind(params, saved), result = await searchShops(find);
-  // The remembered town may have no shops any more.
-  if (find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
-  const t = translator(lang), now = new Date(), say = (x: { name_bs: string; name_en: string }) => (lang === "en" ? x.name_en || x.name_bs : x.name_bs);
-  if (!result.towns.length) return <p className="muted">{t("web.none")}</p>;
+type Shop = Awaited<ReturnType<typeof searchShops>>["shops"][number] & { until: string | null };
 
-  const filtered = Boolean(find.q || find.type || find.service || find.open || find.diets.length);
-  const towns = result.towns.map((town) => ({ ...town, shops: result.shops.filter((s) => s.city_id === town.id) })).filter((x) => x.shops.length);
+function Card({ lang, shop: s }: { lang: Lang; shop: Shop }) {
+  const t = translator(lang);
   return (
-    <>
-      <HomeFilters lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} towns={result.towns.map((x) => ({ id: x.id, text: x.name }))}
-        types={result.types.map((x) => ({ id: x.id, text: say(x) }))} services={result.services.map((s) => ({ id: s, text: t(`service.${s}`) }))} />
-      <div className="row">
-        <p role="status" className="muted">{result.shops.length ? `${t("home.found")}: ${result.shops.length}` : t("home.nothing")}</p>
-        {/* A full load, so that the form is empty too. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        {filtered && <a href="/" className="link">{t("home.clear")}</a>}
+    <article className={`venue-card ${s.until ? "" : "closed"}`}>
+      <Cover shop={s} size="small" />
+      <div className="badges">{!s.until && <Pill tone="red">{t("venue.closed")}</Pill>}</div>
+      <div className="body">
+        <div className="row"><VenueLogo shop={s} small /><div className="grow"><h3><Link href={`/shop/${s.slug}`}>{s.name}</Link></h3><small>{s.types[0] ? `${say(lang, s.types[0])}, ` : ""}{s.city}</small></div></div>
+        <div className="meta">{s.until && <span><Icon name="clock" />{t("hours.openNow")} {s.until}</span>}{s.services.map((k) => <span key={k}><Icon name={SERVICE_ICON[k]} />{t(`service.${k as "menu"}`)}</span>)}</div>
+        {s.dishes.length > 0 && <p className="hit">{s.dishes.slice(0, 3).map((d) => say(lang, d)).join(", ")}{s.dishes.length > 3 && ` +${s.dishes.length - 3}`}</p>}
       </div>
-      {towns.map((town) => (
-        <section key={town.id} className="town">
-          <h2>{town.name}</h2>
-          <ul className="cards">
-            {town.shops.map((s) => {
-              const until = openUntil(s.hours, s.closedDays, now);
-              return (
-                <ShopCard key={s.id} shop={s} href={`/shop/${s.slug}`} cover={s.cover}>
-                  {s.hours.length > 0 && <p className={until ? "open" : "muted"}>{until ? `${t("hours.openNow")} ${until}` : t("hours.closedNow")}</p>}
-                  <p>{lang === "en" ? s.description_en || s.description_bs : s.description_bs}</p>
-                  {s.dishes.length > 0 && (
-                    <ul className="found">
-                      {s.dishes.slice(0, 3).map((d) => <li key={d.id}><a className="link" href={`/shop/${s.slug}#d-${d.id}`}>{say(d)}</a> <span className="price">{formatMoney(d.price)}</span></li>)}
-                      {s.dishes.length > 3 && <li className="muted">+ {s.dishes.length - 3}</li>}
-                    </ul>
-                  )}
-                  <ul className="pills">{s.services.map((k) => <li key={k}>{t(`service.${k as "menu"}`)}</li>)}</ul>
-                </ShopCard>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </>
+    </article>
   );
 }

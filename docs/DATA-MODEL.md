@@ -23,6 +23,8 @@ An owner has one membership for the whole business. Everybody else has one for e
 
 A dish has a name and description in Bosnian and English, a price, allergens and labels. When the English text is empty, guests see the Bosnian one. A day without opening hours is closed. Closing earlier than opening means after midnight.
 
+**Drawings and food.** Every dish has a drawing (`art`), shown while there is no photo. The drawing also decides the food group on the home page (`food_types`), unless the shop chose another one or none. A shop has a colour and one to three drawings for its cover. The lists of towns, business types and food are the ones of the prototype.
+
 **Old price.** `dish_prices` remembers every regular price of a dish. PostgreSQL refuses an old price above the lowest one of the last 30 days, and refuses one for a new dish.
 
 **Daily offer.** A dish with `weekdays` (0 = Sunday) and without a category. Guests see it only on those days, and on the page of the daily offer.

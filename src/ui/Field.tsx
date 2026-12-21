@@ -1,20 +1,22 @@
-import { useId, type ComponentProps } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { translator, type Lang } from "@/i18n/texts";
 
-export function Field({ label, hint, ...input }: { label: string; hint?: string } & ComponentProps<"input">) {
+type Common = { label: string; hint?: string };
+
+export function Field({ label, hint, ...input }: Common & ComponentProps<"input">) {
   const id = useId();
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <input required aria-describedby={hint && id} {...input} />
-      {hint && <small id={id}>{hint}</small>}
-    </label>
-  );
+  return <div className="field"><label htmlFor={id}>{label}</label><input id={id} required aria-describedby={hint && `${id}h`} {...input} />{hint && <small id={`${id}h`}>{hint}</small>}</div>;
 }
 
-export const TextField = ({ label, ...input }: { label: string } & ComponentProps<"textarea">) => (
-  <label className="field"><span>{label}</span><textarea rows={3} {...input} /></label>
-);
+export function TextField({ label, hint, ...input }: Common & ComponentProps<"textarea">) {
+  const id = useId();
+  return <div className="field"><label htmlFor={id}>{label}</label><textarea id={id} {...input} />{hint && <small>{hint}</small>}</div>;
+}
+
+export function Select({ label, hint, children, ...input }: Common & ComponentProps<"select"> & { children: ReactNode }) {
+  const id = useId();
+  return <div className="field"><label htmlFor={id}>{label}</label><select id={id} {...input}>{children}</select>{hint && <small>{hint}</small>}</div>;
+}
 
 type Details = { name: string; address: string; phone: string; description_bs: string; description_en: string };
 
@@ -23,9 +25,11 @@ export function DetailFields({ lang, shop }: { lang: Lang; shop?: Details }) {
   const t = translator(lang);
   return (
     <>
-      <Field label={t("shop.name")} name="name" defaultValue={shop?.name} minLength={2} maxLength={60} />
+      <div className="field-row">
+        <Field label={t("shop.name")} name="name" defaultValue={shop?.name} minLength={2} maxLength={60} />
+        <Field label={t("shop.phone")} name="phone" type="tel" defaultValue={shop?.phone} maxLength={20} />
+      </div>
       <Field label={t("shop.address")} name="address" defaultValue={shop?.address} minLength={4} maxLength={100} />
-      <Field label={t("shop.phone")} name="phone" type="tel" defaultValue={shop?.phone} maxLength={20} />
       <TextField label={t("shop.description_bs")} name="description_bs" defaultValue={shop?.description_bs} maxLength={300} />
       <TextField label={t("shop.description_en")} name="description_en" defaultValue={shop?.description_en} maxLength={300} />
     </>

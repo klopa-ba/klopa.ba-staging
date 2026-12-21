@@ -1,6 +1,6 @@
 # Klopa: everything the prototype can do
 
-Copied from the prototype on 21 December 2026. What is already built in staging is in [ROADMAP.md](../ROADMAP.md).
+Copied from the prototype on 21 December 2026. What is already built in staging is in [PROGRESS.md](../PROGRESS.md).
 
 State of the prototype on 21 December 2026 (commit `6285559`).
 

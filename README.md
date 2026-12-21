@@ -47,6 +47,8 @@ Everyone has their own database, in the folder `.local-db`. You cannot break any
 | `npm run dev` | Starts the app |
 | `npm run check` | Runs all checks. Do this before every publish |
 | `npm run db:reset` | Puts the test shops and accounts back. Stop the app first |
+| `npm run look` | Copies the styles and drawings from the prototype |
+| `npm run progress` | Writes the list of progress after a change |
 | `npm run db:generate` | Updates the list of tables after a new migration |
 
 ## Documents
@@ -55,8 +57,9 @@ Everyone has their own database, in the folder `.local-db`. You cannot break any
 |---|---|
 | [AGENTS.md](AGENTS.md) | Rules for Claude and other AI tools |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, open decisions |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | Every function: done, partly or not started, and what is missing |
 | [docs/PRD.md](docs/PRD.md) | What we build, for whom, and what not |
-| [docs/functions](docs/functions/README.md) | Every function of the prototype. Our checklist |
+| [docs/functions](docs/functions/README.md) | What every function of the prototype does |
 | [docs/DESIGN.md](docs/DESIGN.md) | How it should look |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit together |
 | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | What we store and the rules for it |

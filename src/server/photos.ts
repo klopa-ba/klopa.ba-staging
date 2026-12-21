@@ -19,6 +19,9 @@ const picture = (size: "small" | "large") =>
 export const photoPlace = z.object({ branch: z.uuid(), dish: z.uuid().optional() });
 export const newPhoto = photoPlace.extend({ small: picture("small"), large: picture("large") });
 
+/** In the form of a dish a photo is not needed. */
+export const dishPhoto = z.object({ small: picture("small").optional(), large: picture("large").optional(), no_photo: z.string().optional().transform(Boolean) });
+
 type Place = z.output<typeof photoPlace>;
 const remove = (tx: Transaction<Database>, p: Place) =>
   tx.deleteFrom("photos").where("branch_id", "=", p.branch).where("dish_id", p.dish ? "=" : "is", p.dish ?? null).executeTakeFirst();

@@ -1,0 +1,52 @@
+/* Copied from the prototype by `npm run look`. Change it there. */
+/* Modules page and table reservations */
+.module-group { margin-bottom: var(--s5); }
+.module-group > .row { margin-bottom: var(--s3); }
+.module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--s3); }
+.module { display: flex; align-items: flex-start; gap: var(--s3); margin: 0; }
+.module h3 { font-size: 1rem; }
+.module p { font-size: var(--fs-sm); color: var(--muted); margin: 3px 0 6px; }
+.module .link { font-size: var(--fs-sm); }
+.module.off { background: transparent; }
+.module.off h3 { color: var(--muted); }
+
+.book-box { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--s4); }
+.book-box .grow { flex: 1 1 240px; }
+.book-box h2 { font-size: 1.1rem; }
+.book-mine { margin-top: 8px; font-size: var(--fs-sm); }
+.book-past summary { cursor: pointer; width: max-content; margin-bottom: var(--s3); }
+.time-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; max-height: 232px; overflow-y: auto; padding: 3px; }
+.time-slots .chip { position: relative; display: grid; place-items: center; cursor: pointer; font-variant-numeric: tabular-nums; }
+.time-slots input { position: absolute; opacity: 0; }
+.time-slots .chip:has(input:checked) { background: var(--ink); color: #fff; box-shadow: none; }
+.time-slots .chip:has(input:focus-visible) { outline: 3px solid var(--mustard); outline-offset: 1px; }
+.time-slots .full { color: #75666a; background: transparent; text-decoration: line-through; cursor: not-allowed; }
+
+.book-list h3 { margin: var(--s4) 0 2px; font-size: var(--fs-sm); color: var(--muted); }
+.book-list h3 small { font-weight: 400; margin-left: 6px; }
+.book-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px var(--s3); padding: 12px 0; border-top: 1px solid var(--line); }
+.book-row .grow { flex: 1 1 220px; }
+.book-row .grow small { display: block; margin-top: 2px; }
+.book-row select { min-height: 38px; max-width: 150px; font-size: var(--fs-sm); padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); }
+.book-time { font: 700 1.15rem/1 var(--font-head); color: var(--ink); min-width: 54px; }
+.book-size { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: var(--fs-sm); font-weight: 600; }
+.book-size .icon { width: 16px; height: 16px; }
+.book-setup { max-width: 760px; }
+.table-book { display: flex; align-items: center; gap: 5px; color: var(--sky-ink); font-weight: 600; }
+.table-book .icon { width: 15px; height: 15px; flex: none; }
+.reservation-calendar .book-list h3 { margin-top: 0; margin-bottom: 8px; }
+.reservation-calendar .book-list .book-row:last-child { padding-bottom: 0; }
+.reservation-calendar input[type="date"] { min-height: 44px; }
+.reservation-calendar .btn, .book-list .btn, .book-box .btn, .book-mine button, .time-slots .chip { min-height: 44px; }
+@media (max-width: 600px) {
+  .reservation-calendar .book-row .grow, .book-list .book-row .grow { flex-basis: calc(100% - 80px); }
+  .reservation-calendar .book-row > .row, .book-list .book-row > .row { flex-basis: 100%; }
+}
+.reservation-table-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:8px; }
+.reservation-tile { display:grid; gap:5px; min-height:64px; text-align:start; padding:12px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--bg); color:var(--ink); }
+.reservation-tile.free { background:#edf7ee; border-color:#80a987; cursor:pointer; }
+.reservation-tile.booked { background:#fcf0eb; border-color:#d9ab99; }
+.reservation-tile span { font-size:var(--fs-sm); overflow-wrap:anywhere; }
+.reservation-seating { min-width:0; }
+.reservation-seating .mix-option { min-height:48px; }
+.reservation-seating legend { margin-bottom:8px; font-weight:600; }

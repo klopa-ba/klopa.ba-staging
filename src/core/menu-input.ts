@@ -18,6 +18,7 @@ const fields = {
   }),
   highlight: text(30),
   highlight_en: text(30),
+  art: z.string().regex(/^[a-z]+(:[a-z]+)?$/).default("mixed"),
   allergens: z.array(z.enum(ALLERGENS)),
   labels: z.array(z.enum(LABELS)),
 };
@@ -26,6 +27,8 @@ const labelsFit = (d: { labels: Label[]; allergens: Allergen[] }) => !contradict
 export const dish = z.object({
   ...fields,
   category: z.uuid(),
+  /** Food group on the home page: "" = the drawing decides, "-" = none. */
+  food: z.string().regex(/^([a-z_]*|-)$/).default(""),
   recommended: z.string().optional().transform(Boolean),
   /** Crossed out beside the price. PostgreSQL also checks it against the last 30 days. */
   old_price: z.string().transform((x, ctx) => {

@@ -1,14 +1,9 @@
 import Link from "next/link";
 import { translator, type Lang } from "@/i18n/texts";
-import { PortalFrame } from "@/ui/PortalFrame";
+import { SiteFrame } from "@/ui/frames";
+import { Empty } from "@/ui/kit";
 
 export default async function SentPage({ params }: { params: Promise<{ lang: Lang }> }) {
   const { lang } = await params, t = translator(lang);
-  return (
-    <PortalFrame lang={lang}>
-      <h1>{t("apply.sentTitle")}</h1>
-      <p>{t("apply.sentText")}</p>
-      <p><Link href="/" className="button">{t("apply.home")}</Link></p>
-    </PortalFrame>
-  );
+  return <SiteFrame lang={lang} elsewhere><div className="page narrow"><Empty title={t("apply.sentTitle")} text={t("apply.sentText")} pic="wrap"><Link href="/" className="btn">{t("apply.home")}</Link></Empty></div></SiteFrame>;
 }

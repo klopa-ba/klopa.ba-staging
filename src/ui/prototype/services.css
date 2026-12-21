@@ -1,0 +1,44 @@
+/* Copied from the prototype by `npm run look`. Change it there. */
+.demo-examples { background:var(--mustard); color:var(--ink); font-weight:750; border-radius:16px; padding:5px 12px; text-decoration:none }
+.demo-examples:hover { color:var(--ink); background:var(--mustard-soft) }
+.mix-grid,.mix-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr)); gap:16px; align-items:start }
+.mix-columns { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) }
+.mix-grid .panel { height:100%; min-width:0; overflow-wrap:anywhere }
+.mix-grid .panel > :last-child { margin-top:auto }
+.mix-grid ul { padding-left:20px }
+.mix-grid li { margin-bottom:12px }
+.mix-grid li small { display:block }
+.mix-links:not(:empty),.mix-summary,.mix-service { margin-bottom:18px }
+.mix-links:empty { display:none }
+.mix-summary { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap }
+.mix-summary .row { margin:8px 0 }
+.mix-options { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); gap:9px }
+.mix-option { display:flex; align-items:center; gap:10px; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:12px; font-size:var(--fs-sm); font-weight:650; cursor:pointer }
+.mix-option:has(:checked) { color:var(--herb); background:var(--herb-soft); border-color:var(--herb) }
+.mix-option:has(:disabled) { opacity:.55; cursor:default }
+.mix-option input { width:18px; height:18px; flex:none; accent-color:var(--herb) }
+.mix-preview { background:var(--bg); padding:18px; border-radius:14px }
+.mix-preview .num { font-size:1.15rem }
+.mix-catalog { max-width:960px; margin:auto }
+.mix-service { display:flex; justify-content:center; margin-top:16px }
+.mix-columns .stack { min-width:0 }
+.mix-columns .list-line { flex-wrap:wrap }
+@media(max-width:850px) { .mix-columns { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:600px) {
+ .demo-bar { flex-wrap:wrap; justify-content:center; gap:4px 14px }
+ .demo-bar .role-switch { justify-content:center; width:100% }
+ .demo-examples { padding:3px 12px }
+ .mix-grid { grid-template-columns:1fr }
+}
+.profile-nav { margin-bottom: var(--s4); }
+[id^="profile-"] { scroll-margin-top: 115px; }
+.venue-card .card-reserve { position: relative; z-index: 1; justify-self: start; margin-top: 4px; }
+#setup-staff summary, .shop-tabs summary { cursor:pointer; font-weight:600; padding:8px 0; }
+#setup-staff[open] summary, .shop-tabs details[open] summary { margin-bottom:8px; }
+
+
+.order-timing { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+.order-timing > div { display:grid; gap:3px; }
+.order-timing span { color:var(--muted); font-size:var(--fs-sm); }
+.order-timing strong { font-variant-numeric:tabular-nums; }
+.street-reference { width:100%; height:310px; border:1px solid var(--line); border-radius:var(--r-sm); }

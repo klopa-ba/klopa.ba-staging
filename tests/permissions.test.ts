@@ -31,6 +31,10 @@ describe("rules for every table, also future ones", () => {
 
 describe.each(["anon", "authenticated"] as const)("shops, seen by %s", (role) => {
   test("the five test shops are visible", async () => expect(await as(role, "select id from branches")).toHaveLength(5));
+  test("food groups can be read but not changed", async () => {
+    expect((await as(role, "select id from food_types")).length).toBeGreaterThan(10);
+    await expect(as(role, "update food_types set active = false")).rejects.toThrow(/permission denied/);
+  });
   test("businesses are closed", () => expect(as(role, "select * from businesses")).rejects.toThrow(/permission denied/));
   test("the owner's business is hidden", () => expect(as(role, "select business_id from branches")).rejects.toThrow(/permission denied/));
   test("no writing", () => expect(as(role, "update branches set name = 'X y'")).rejects.toThrow(/permission denied/));

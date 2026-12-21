@@ -2,9 +2,7 @@
 insert into cities (id, name, position) values
   ('tuzla', 'Tuzla', 1), ('sarajevo', 'Sarajevo', 2), ('mostar', 'Mostar', 3), ('banjaluka', 'Banja Luka', 4), ('zenica', 'Zenica', 5);
 
-insert into business_types (id, name_bs, name_en, position) values
-  ('restaurant', 'Restoran', 'Restaurant', 1), ('pizzeria', 'Pizzerija', 'Pizzeria', 2), ('cevapi_shop', 'Ćevabdžinica', 'Cevapi Shop', 3),
-  ('traditional_cookhouse', 'Aščinica', 'Traditional Cookhouse', 4), ('cafe', 'Kafić', 'Café', 5), ('bistro', 'Bistro', 'Bistro', 6);
+-- Business types and food groups come from the migration "look".
 
 -- The first business owns two shops, to test one owner with several shops.
 insert into businesses (id, name) values

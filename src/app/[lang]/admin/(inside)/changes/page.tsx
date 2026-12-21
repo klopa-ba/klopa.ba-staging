@@ -1,24 +1,31 @@
+import Link from "next/link";
 import { CHANGES } from "@/i18n/changes";
 import { translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
+import { Pill, WorkTitle } from "@/ui/kit";
 
 export const instant = false; // private page: read fresh for each person
 
-export default async function ChangesPage({ params }: { params: Promise<{ lang: Lang }> }) {
+const AREAS = ["web", "business", "admin"] as const;
+
+export default async function ChangesPage({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ area?: string }> }) {
   await requireAdmin();
-  const { lang } = await params, t = translator(lang);
+  const chosen = (await searchParams).area, { lang } = await params, t = translator(lang), en = lang === "en", area = AREAS.find((a) => a === chosen);
   return (
     <>
-      <h1>{t("changes.title")}</h1>
-      {CHANGES.map((c) => (
-        <section key={c.title[1]} className="box">
-          <h2>{c.title[lang === "en" ? 1 : 0]}</h2>
-          <p className="muted">{c.date.split("-").reverse().join(".")}.</p>
-          <ul className="log">
-            {c.items.map((i) => <li key={i.en}><strong>{t(`${i.area}.name`)}</strong>{i[lang]}</li>)}
-          </ul>
-        </section>
-      ))}
+      <WorkTitle title={t("changes.title")} sub={t("changes.text")} />
+      <nav className="row wrap log-filter" aria-label={t("changes.title")}>{[undefined, ...AREAS].map((a) => <Link key={a ?? "all"} className={`chip ${a === area ? "active" : ""}`} aria-current={a === area ? "true" : undefined} href={a ? `/changes?area=${a}` : "/changes"}>{t(a ? `area.${a}` : "changes.all")}</Link>)}</nav>
+      <ol className="log-line">
+        {CHANGES.map((c, i) => ({ c, i, items: c.items.filter((x) => !area || x.area === area) })).filter((x) => x.items.length).map(({ c, i, items }) => (
+          <li key={c.title[1]} className={i ? "" : "fresh"}>
+            <div className="log-when"><time dateTime={c.date}>{c.date.split("-").reverse().join(".")}.</time><small>{en ? "No." : "Br."} {CHANGES.length - i}</small></div>
+            <section className="panel">
+              <h2>{c.title[en ? 1 : 0]}</h2>
+              <ul className="log-items">{items.map((x) => <li key={x.en}><span className="log-tags"><Pill tone={x.area === "web" ? "blue" : x.area === "admin" ? "amber" : "green"}>{t(`area.${x.area}`)}</Pill></span><p>{x[lang]}</p></li>)}</ul>
+            </section>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

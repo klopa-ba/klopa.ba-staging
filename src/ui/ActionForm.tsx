@@ -2,34 +2,45 @@
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { ActionResult } from "@/core/accounts";
 import { translator, type Lang, type TextKey } from "@/i18n/texts";
+import { toast } from "./toast";
 
-type Props = { lang: Lang; action: (before: ActionResult, data: FormData) => Promise<ActionResult>; button: TextKey; quiet?: boolean; children?: ReactNode;
+export type Action = (before: ActionResult, data: FormData) => Promise<ActionResult>;
+type Props = { lang: Lang; action: Action; button: TextKey; look?: string; children?: ReactNode; className?: string;
   /** Keep what is written after saving. For forms that show saved values. */
   keep?: boolean;
-  /** No "Saved" for small buttons, where the change itself is visible. */
-  silent?: boolean;
-  /** A question before something that cannot be undone. */
-  ask?: string };
+  /** Changes the data before it is sent, for example makes a photo smaller. An error key stops the sending. */
+  prepare?: (data: FormData) => Promise<TextKey | void>;
+  /** After success, for example to close a window. */
+  onDone?: () => void;
+  /** Shown beside the button at the end of a window. */
+  beside?: ReactNode };
 
 /** A form that shows the answer of the server. After a mistake everything typed stays; after success the form is empty again. */
-export function ActionForm({ lang, action, button, quiet, children, keep, silent, ask }: Props) {
-  const t = translator(lang), form = useRef<HTMLFormElement>(null);
-  const [result, send, busy] = useActionState(action, {});
+export function ActionForm({ lang, action, button, look = "", children, className = "form", keep, prepare, onDone, beside }: Props) {
+  const t = translator(lang), form = useRef<HTMLFormElement>(null), done = useRef(onDone);
+  const [result, send, busy] = useActionState(async (before: ActionResult, data: FormData): Promise<ActionResult> => {
+    const wrong = await prepare?.(data);
+    return wrong ? { error: wrong } : action(before, data);
+  }, {});
+  useEffect(() => { done.current = onDone; });
   useEffect(() => {
-    if (result.done && !keep) form.current?.reset();
+    if (result.done) {
+      if (!keep) form.current?.reset();
+      toast(translator(lang)("done.saved"));
+      done.current?.();
+    }
     if (result.go) location.assign(result.go); // a full load, so nothing of the person before stays on a shared tablet
-  }, [result, keep]);
+  }, [result, keep, lang]);
+  const submit = <button type="submit" className={`btn ${look}`} disabled={busy || Boolean(result.go)}>{t(button)}</button>;
   return (
-    <form ref={form} className="form" action={send} onSubmit={(e) => {
+    <form ref={form} className={className} onSubmit={(e) => {
       e.preventDefault();
-      if (ask && !confirm(ask)) return;
       const data = new FormData(e.currentTarget);
       startTransition(() => send(data));
     }}>
       {children}
-      {result.error && <p className="message error" role="alert">{t(result.error)}</p>}
-      {result.done && !silent && <p className="message" role="status">{t("done.saved")}</p>}
-      <button className={quiet ? "button quiet" : "button"} disabled={busy || Boolean(result.go)}>{t(button)}</button>
+      {result.error && !busy && <p className="form-error" role="alert">{t(result.error)}</p>}
+      {beside ? <div className="modal-foot">{beside}{submit}</div> : <div>{submit}</div>}
     </form>
   );
 }

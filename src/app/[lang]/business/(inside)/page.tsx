@@ -1,32 +1,35 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { roleIn } from "@/core/accounts";
-import { translator, type Lang, type TextKey } from "@/i18n/texts";
+import { plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireMember } from "@/server/access";
 import { listMyShops } from "@/server/my-shops";
-import { ShopCard } from "@/ui/ShopCard";
+import { Pill, STATUS_TONE, VenueLogo, WorkTitle } from "@/ui/kit";
 
 export const instant = false; // private page: read fresh for each person
 
-/** All shops of this person in one place. An owner sees every own shop, a waiter only the shop where they work. */
+/** All shops of this person in one place. A person with one shop goes straight into it. */
 export default async function BusinessPage({ params }: { params: Promise<{ lang: Lang }> }) {
-  const me = await requireMember(), t = translator((await params).lang), shops = await listMyShops(me.id);
+  const me = await requireMember(), { lang } = await params, t = translator(lang), shops = await listMyShops(me.id);
+  if (shops.length === 1) redirect(`/shop/${shops[0].slug}`);
   return (
     <>
-      <h1>{t("shops.mine")}</h1>
-      <p className="muted">{me.name}</p>
-      <ul className="cards">
+      <WorkTitle title={t("shops.mine")} sub={`${plural(lang, shops.length, "shops")}. ${t("shops.mineText")}`} />
+      <section className="panel">
         {shops.map((s) => {
           const role = roleIn(me.roles, s);
           return (
-            <ShopCard key={s.id} shop={s} href={`/shop/${s.slug}`}>
-              <ul className="pills">
-                {role && <li>{t(`role.${role}`)}</li>}
-                {s.status !== "active" && <li className="warn">{t(`status.${s.status}` as TextKey)}</li>}
-                {!s.listed && <li className="warn">{t("shops.link")}</li>}
-              </ul>
-            </ShopCard>
+            <div key={s.id} className="list-line wrap">
+              <VenueLogo shop={s} small />
+              <div className="grow" style={{ minWidth: 190 }}><Link className="link strong" href={`/shop/${s.slug}`}>{s.name}</Link><br /><small>{s.address}, {s.city}{role && `. ${t(`role.${role}`)}`}</small></div>
+              <Pill tone={STATUS_TONE[s.status]}>{t(`status.${s.status}` as TextKey)}</Pill>
+              {!s.listed && <Pill>{t("shops.link")}</Pill>}
+              <Link className="btn light small" href={`/shop/${s.slug}/menu`}>{t("shop.menu")}</Link>
+              <Link className="btn small" href={`/shop/${s.slug}`}>{t("nav.overview")}</Link>
+            </div>
           );
         })}
-      </ul>
+      </section>
     </>
   );
 }

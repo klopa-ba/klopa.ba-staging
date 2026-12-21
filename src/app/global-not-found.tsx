@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/config/brand";
 import NotFound from "@/ui/NotFound";
-import "@/ui/styles.css";
+import "@/ui/look";
 
 export const metadata: Metadata = { title: BRAND.name };
 

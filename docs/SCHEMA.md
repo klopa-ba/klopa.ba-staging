@@ -74,6 +74,8 @@ Who may do what: admin adds types (INSERT, app_member); admin removes types (DEL
 | `status` | text | no | CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'suspended'::text, 'rejected'::text]))) |  |
 | `listed` | boolean | no |  | False: opens only by its link or QR code, and is not on the marketplace. |
 | `created_at` | timestamp with time zone | no |  |  |
+| `cover_color` | text | no | CHECK ((cover_color ~ '^#[0-9a-f]{6}$'::text)) |  |
+| `art` | text[] | no | CHECK (((cardinality(art) >= 1) AND (cardinality(art) <= 3))) | Drawings on the cover while there is no cover photo. |
 
 Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 
@@ -86,6 +88,10 @@ Who may do what: admin adds shops (INSERT, app_member); everybody reads active s
 | `name_en` | text | no |  |  |
 | `position` | integer | no |  |  |
 | `active` | boolean | no |  |  |
+| `many_bs` | text | no |  | Name on the home page, such as "Pizzerije". |
+| `many_en` | text | no |  |  |
+| `art` | text | no | CHECK ((art ~ '^[a-z]+(:[a-z]+)?$'::text)) |  |
+| `foods` | text[] | no |  | Food groups that such a shop usually has. "*" means all. |
 
 Who may do what: everybody reads active types (SELECT, anon, authenticated); members read types (SELECT, app_member).
 
@@ -177,8 +183,27 @@ Who may do what: staff read prices (SELECT, app_member).
 | `old_price` | integer | yes | CHECK (((old_price > price) AND (old_price < 100000))); CHECK (((old_price IS NULL) OR (weekdays IS NULL))) | Shown crossed out. Never higher than the lowest regular price of the last 30 days. |
 | `draft` | boolean | no | CHECK (((original_id IS NULL) OR draft)); CHECK ((NOT (draft AND (weekdays IS NOT NULL)))) |  |
 | `original_id` | uuid | yes | UNIQUE (original_id); FOREIGN KEY (original_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE CASCADE; CHECK (((original_id IS NULL) OR draft)) | In a draft: the dish that guests see now. Empty: new in the draft. |
+| `art` | text | no | CHECK ((art ~ '^[a-z]+(:[a-z]+)?$'::text)) | Drawing that is shown while there is no photo. |
+| `food_id` | text | yes | FOREIGN KEY (food_id) REFERENCES food_types(id); CHECK ((NOT (food_auto AND (food_id IS NOT NULL)))) |  |
+| `food_auto` | boolean | no | CHECK ((NOT (food_auto AND (food_id IS NOT NULL)))) | True: the drawing decides the food group. False: food_id, or no group when it is empty. |
 
 Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
+
+## food_types
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | text | no | PRIMARY KEY (id) |  |
+| `name_bs` | text | no |  |  |
+| `name_en` | text | no |  |  |
+| `hint_bs` | text | no |  |  |
+| `hint_en` | text | no |  |  |
+| `art` | text | no | CHECK ((art ~ '^[a-z]+(:[a-z]+)?$'::text)) |  |
+| `arts` | text[] | no |  | Drawings of the dishes that belong here. "pizza*" means all kinds of pizza. |
+| `active` | boolean | no |  |  |
+| `position` | integer | no |  |  |
+
+Who may do what: everybody reads active food types (SELECT, anon, authenticated); members read food types (SELECT, app_member).
 
 ## memberships
 

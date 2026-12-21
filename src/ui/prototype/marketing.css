@@ -1,0 +1,95 @@
+/* Copied from the prototype by `npm run look`. Change it there. */
+/* Paid places: sliding rows on the home page, the marketing pages of the venue and Admin. */
+
+/* Home page rows */
+.nowrap { flex-wrap: nowrap; }
+.ad-row .section-head { align-items: center; margin-bottom: var(--s3); }
+.ad-row h2 { display: flex; align-items: center; gap: 10px; }
+.ad-row h2 .icon { width: 22px; height: 22px; color: var(--accent); }
+.ad-row small { color: var(--muted); }
+.slide-arrows { display: none; gap: 6px; }
+.slide-arrows .icon-btn { font-size: 1.35rem; line-height: 1; }
+.slides { display: grid; grid-auto-flow: column; grid-auto-columns: min(66vw, 236px); gap: var(--s3); overflow-x: auto; scroll-snap-type: x proximity; margin: 0 calc(var(--s4) * -1); padding: 2px var(--s4) 10px; scroll-padding: 0 var(--s4); justify-content: start; scrollbar-width: thin; scrollbar-color: #d8cdc4 transparent; }
+.slide { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; scroll-snap-align: start; display: flex; flex-direction: column; transition: box-shadow .2s; }
+.slide:hover { box-shadow: var(--shadow); }
+.slide .cover { height: 84px; }
+.slide.closed .cover { filter: grayscale(.85); }
+.slide-body { padding: 10px 12px 12px; display: grid; gap: 2px; align-content: start; flex: 1; }
+.slide-body strong { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-body .muted { display: none; }
+.slide-offer { font-size: var(--fs-sm); margin-top: 5px; color: #1d5b3c; font-weight: 600; }
+.deals .slide-offer { color: var(--accent-dark); }
+.featured .slide-offer { color: var(--text); font-weight: 400; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.slide-offer s { color: var(--muted); font-weight: 400; }
+@media (min-width: 700px) { .slide-arrows { display: flex; } }
+@media (min-width: 961px) { .slides { margin: 0; padding: 2px 0 10px; scroll-padding: 0; } }
+
+/* Venue and Admin */
+.ad-kind { display: grid; gap: var(--s3); }
+.ad-kind .panel-head { margin: 0; }
+.rules { display: grid; gap: 9px; padding-left: 18px; list-style: disc; font-size: var(--fs-sm); }
+.bad { color: var(--danger); font-weight: 600; }
+.price-grid { display: grid; grid-template-columns: minmax(110px, 1.6fr) repeat(3, minmax(58px, 1fr)); gap: var(--s2); align-items: center; font-size: var(--fs-sm); }
+.price-grid.two { grid-template-columns: 1fr 1fr; }
+.price-list { border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.price-list button { display: flex; justify-content: space-between; width: 100%; padding: 9px 14px; font-size: var(--fs-sm); text-align: left; }
+.price-list button + button { border-top: 1px solid var(--line); }
+.price-list button:hover { background: #faf6f2; }
+.price-list .active { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.buy-total { font: 700 1.4rem/1.2 var(--font-head); color: var(--ink); }
+.price-grid b { font-size: var(--fs-xs); color: var(--muted); }
+.price-grid .input { min-width: 0; width: 100%; padding-inline: 8px; }
+
+/* Choosing a position */
+.pos-pick { display: grid; gap: var(--s2); min-width: 0; }
+.pos-pick legend { padding: 0; margin-bottom: 6px; }
+.pos-cards { display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); margin-bottom: var(--s2); }
+.pos-card { position: relative; display: grid; gap: 1px; align-content: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #faf6f2; cursor: pointer; min-width: 0; font-size: var(--fs-xs); color: var(--muted); }
+.pos-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pos-card b { font: 700 1.15rem/1.2 var(--font-head); color: var(--ink); }
+.pos-card small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-card.free { background: var(--paper); }
+.pos-card.free span { color: #1d5b3c; font-weight: 650; }
+.pos-card:hover { border-color: var(--ink); }
+.pos-card:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.pos-card:has(input:focus-visible) { outline: 3px solid var(--mustard); outline-offset: 1px; }
+.pos-more { margin-top: var(--s2); }
+.pos-more .chip { color: var(--ink); }
+
+/* Admin: the rows of one town */
+.pos-lane { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); padding: 0; list-style: none; }
+.pos-slot { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; min-height: 168px; }
+.pos-slot strong { color: var(--ink); line-height: 1.25; overflow-wrap: anywhere; }
+.pos-no { font: 700 1.3rem/1 var(--font-head); color: var(--accent); }
+.pos-do { margin-top: auto; }
+.pos-do .icon-btn { font-size: 1.25rem; line-height: 1; }
+.pos-do .icon-btn:disabled { opacity: .35; cursor: default; }
+.empty-slot { border-style: dashed; background: #faf6f2; }
+.empty-slot > strong { color: #1d5b3c; }
+
+/* Banners */
+.banner-ad { position: absolute; left: 18px; top: 9px; font-size: .68rem; color: #2b1a1fb8; }
+.banner:has(.banner-ad) { padding-top: 30px; }
+.banner .shot { position: absolute; right: 0; top: 0; width: 118px; height: 100%; object-fit: cover; }
+.banner-form .banner, .banner-mine .banner, .banner-ask .banner { max-width: 440px; }
+.banner-ask { flex-basis: 100%; }
+.banner.mini { min-height: 74px; padding: 8px 58px 8px 10px; border-radius: var(--r-sm); }
+.banner.mini strong { font-size: .84rem; }
+.banner.mini span { display: none; }
+.banner.mini .art { width: 70px; height: 70px; right: -8px; bottom: -8px; }
+.banner.mini .shot { width: 52px; }
+.pos-lane.banner { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+button.pos-card { text-align: left; font-family: inherit; }
+button.pos-card:disabled { cursor: default; opacity: .6; }
+.spaced-top { margin-top: var(--s4); }
+
+/* Brands and the town of a visitor */
+.brands { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; justify-content: start; gap: var(--s3); overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; scrollbar-color: #d8cdc4 transparent; }
+.brand-tile { display: grid; justify-items: center; align-content: start; gap: 6px; font-size: var(--fs-xs); font-weight: 600; text-align: center; color: var(--ink); min-width: 0; }
+.brand-tile .venue-logo { width: 72px; height: 72px; border-radius: var(--r-md); font-size: 1.5rem; transition: box-shadow .2s; }
+.brand-tile:hover .venue-logo { box-shadow: var(--shadow); }
+.brand-tile span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+.town-lead { margin: var(--s4) 0 var(--s3); display: grid; gap: var(--s2); min-width: 0; }
+.town-lead .filters { margin-bottom: 0; }
+.row-no { margin: 0; color: var(--ink); }
+.row-no small { color: var(--muted); }

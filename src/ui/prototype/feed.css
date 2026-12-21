@@ -1,0 +1,47 @@
+/* Copied from the prototype by `npm run look`. Change it there. */
+/* Notifications, messages to customers and the account picture. */
+.bell { position: relative; flex: none; }
+.bell.active { background: var(--accent-soft); color: var(--accent-dark); }
+.bell .count { position: absolute; top: -4px; right: -5px; height: 19px; min-width: 19px; padding: 0 5px; box-shadow: 0 0 0 2px var(--paper); }
+
+.feed ul, ul.feed { list-style: none; margin: 0; padding: 0; }
+.feed h2 { font-size: var(--fs-sm); color: var(--muted); margin: var(--s4) 0 var(--s1); }
+.feed h2:first-child { margin-top: 0; }
+.feed li { border-bottom: 1px solid var(--line); }
+.feed li:last-child { border-bottom: 0; }
+.feed li.new { background: #fdf6f2; border-radius: var(--r-sm); }
+.feed-main { display: flex; align-items: flex-start; gap: var(--s3); width: 100%; padding: 12px 10px; text-align: left; border-radius: var(--r-sm); }
+a.feed-main:hover, button.feed-main:hover { background: var(--accent-soft); }
+.feed-main .grow { min-width: 0; overflow-wrap: anywhere; }
+.feed-main strong { color: var(--ink); }
+.feed-text { display: block; font-size: var(--fs-sm); color: var(--text); margin: 2px 0; }
+.feed-main time { color: var(--muted); font-size: var(--fs-sm); flex: none; }
+.feed-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #efe9e4; color: var(--text); }
+.feed-ic .icon { width: 19px; height: 19px; }
+.feed-ic .venue-logo { width: 38px; height: 38px; font-size: .78rem; border-radius: 50%; border: 0; margin: 0; }
+.feed-ic.green { background: var(--herb-soft); color: #1d5b3c; }
+.feed-ic.red { background: var(--danger-soft); color: var(--danger); }
+.feed-ic.amber { background: var(--mustard-soft); color: var(--mustard-ink); }
+.feed-ic.blue { background: var(--sky-soft); color: var(--sky-ink); }
+.feed-mute { margin: -4px 0 12px 60px; font-size: var(--fs-xs); }
+
+.avatar { width: 38px; height: 38px; border-radius: 50%; color: #fff; display: inline-grid; place-items: center; font-size: .82rem; font-weight: 700; position: relative; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.avatar.on::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: #2f9a62; border: 2px solid var(--paper); box-sizing: content-box; }
+.avatar.big { width: 72px; height: 72px; font-size: 1.4rem; }
+.account { position: relative; flex: none; }
+.account summary { list-style: none; cursor: pointer; border-radius: 50%; display: grid; }
+.account summary::-webkit-details-marker { display: none; }
+.account[open] summary { box-shadow: 0 0 0 3px var(--accent-soft); }
+.account-box { position: absolute; right: 0; top: calc(100% + 8px); width: 270px; max-width: calc(100vw - 24px); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-lg); padding: var(--s2); z-index: 60; font-size: var(--fs-sm); }
+.account-box > .row { padding: 8px 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: var(--s1); flex-wrap: nowrap; }
+.account-box > .row > div { min-width: 0; overflow-wrap: anywhere; }
+.account-box > a, .account-box > button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 10px; border-radius: var(--r-sm); font-weight: 550; text-align: left; }
+.account-box > a:hover, .account-box > button:hover { background: var(--accent-soft); }
+.account-box .icon { width: 18px; height: 18px; color: var(--muted); }
+.signed { color: #1d5b3c; font-weight: 650; }
+.head-tools { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+@media (max-width: 1280px) { .work-head > .link { display: none; } }
+/* On a phone the menu hangs from the whole header, so it never leaves the screen. */
+@media (max-width: 760px) { .work-head { position: relative; } .work-head > .grow { display: none; } .work-head .account { position: static; } .work-head .account-box { right: 12px; } }
+@media (max-width: 600px) { .site-head .inner { gap: 10px; } .sign-in .icon { display: none; } }

@@ -11,6 +11,8 @@
     "predev": "npm run -s db",
     "db": "tsx scripts/db.ts setup",
     "db:reset": "tsx scripts/db.ts reset",
+    "look": "tsx scripts/look.ts",
+    "progress": "tsx scripts/progress.ts",
     "db:generate": "tsx scripts/db.ts generate",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",

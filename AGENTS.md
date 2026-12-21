@@ -5,7 +5,7 @@ The owners are two people without development experience. Explain in simple word
 ## Before you write code
 
 - This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` first.
-- Find the function in `docs/functions`. The prototype in `../klopa.ba-prototype` shows how it must look and behave. Do not copy its rules without checking them: there, the browser decides everything.
+- Find the function in `docs/functions`. The prototype in `../klopa.ba-prototype` shows how it must look and behave. **Copy its functions, arrangement and look**, and read `docs/DESIGN.md`. Do not copy its rules without checking them: there, the browser decides everything.
 - Work only on the current phase in `docs/ROADMAP.md`.
 
 ## Where things go
@@ -19,7 +19,8 @@ The owners are two people without development experience. Explain in simple word
 | `src/db` | Connection and generated types |
 | `src/ui` | Shared components and styles |
 | `src/i18n/texts.ts` | All texts, in Bosnian and English |
-| `src/config` | Name and addresses. The name Klopa may change |
+| `src/ui/prototype` | Styles and drawings copied from the prototype with `npm run look`. Never change them here |
+| `src/config` | Name and addresses, and the list of progress. The name Klopa may change |
 | `supabase/migrations` | Changes of the database |
 
 ## Rules that must not be broken
@@ -40,7 +41,7 @@ The owners are two people without development experience. Explain in simple word
 2. After a migration run `npm run db:generate`.
 3. Run `npm run check` and `npm run build`. Then open the page and try it, also at phone width.
 4. Add what people can see or use to `src/i18n/changes.ts`, for colleagues who do not read code.
-5. In the same change, update the documents that became wrong and mark the function numbers as done in `docs/ROADMAP.md`.
+5. In the same change, update the documents that became wrong and the state of each function in `src/config/progress.ts` (then `npm run progress`). Say honestly what is missing.
 
 ## When something fails
 

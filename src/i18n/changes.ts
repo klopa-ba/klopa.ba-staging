@@ -6,6 +6,7 @@ export const CHANGES: { date: string; title: [string, string]; items: Change[] }
     date: "2026-12-21",
     title: ["Digitalni meni, prvi dio", "Digital menu, first part"],
     items: [
+      { area: "web", bs: "Testna verzija je na internetu, uz zajedničku lozinku.", en: "The test version is online, behind a shared password." },
       { area: "web", bs: "Stranica objekta: meni, cijene, alergeni, oznake, radno vrijeme i pretraga jela.", en: "Shop page: menu, prices, allergens, labels, opening hours and dish search." },
       { area: "business", bs: "Vlasnik i menadžer uređuju kategorije i jela. Gosti vide promjene odmah.", en: "The owner and manager edit categories and dishes. Guests see changes at once." },
       { area: "business", bs: "Svo osoblje može označiti jelo kao rasprodano.", en: "All staff can mark a dish as sold out." },

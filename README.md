@@ -15,6 +15,16 @@ The test version of Klopa: digital menus, reservations and orders for restaurant
 
 Close the black window to stop the app.
 
+## Online staging
+
+| Portal | Address |
+|---|---|
+| Marketplace | https://klopa-ba-staging.vercel.app |
+| Business | https://klopa-ba-staging-business.vercel.app |
+| Admin | https://klopa-ba-staging-admin.vercel.app |
+
+First comes the shared site password (any user name), then your own account. The test password below does not work online. Every push to `main` updates the site.
+
 ## Test accounts
 
 All have the same password. It is in `scripts/seed-accounts.ts` (`LOCAL_PASSWORD`), together with all 10 staff accounts and Admin. They exist only on your computer.

@@ -6,7 +6,7 @@ One phase at a time. A phase is finished when each of its functions in [docs/fun
 |---|---|---|---|
 | 0. Preparation | Project, documents, test shops | Both owners can start the app and see the test shops | Works on the first computer. The second is still to do |
 | 1. Foundation | Sign-in, shop accounts and roles | Staff of shop A cannot open anything from shop B, proven by tests | Works |
-| 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | First part works on our computers. Not online yet |
+| 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | First part works and is online |
 | 3. Reservations | Name and phone, rules, calendar, block list, floor plan | Two guests cannot take the same table | – |
 | 4. Table orders | Orders from the table, live board, calls | A phone and a tablet complete a table order | – |
 | 5. Pickup | Customer accounts, cart, times, cash | A double tap creates only one order | – |
@@ -46,7 +46,7 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 ### Left in phase 2
 
-1. Going online. The program is ready, the steps are in [GOING-ONLINE.md](GOING-ONLINE.md).
+1. Check the menu and a QR code on a real phone.
 2. Photos, old price, highlight text, daily offer, drafts, German and Turkish.
 3. Home page: towns, search, filters, sorting. Sharing the shop.
 4. Registration form for new shops and requests for services.

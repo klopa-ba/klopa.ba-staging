@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { localTime } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { isAllergy, orderNo } from "@/core/orders";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
-import { timeLabel } from "@/i18n/when";
+import { timeLabel, whenLabel } from "@/i18n/when";
 import type { OrderView } from "@/server/orders";
 import { Icon } from "./Icon";
 import { orderDate } from "./order-text";
@@ -13,9 +14,10 @@ import { Pill, say, type Tone } from "./kit";
 /* Parts of an order that the board, the kitchen, the history and Admin share. */
 
 type Item = OrderView["items"][number];
-const STATUS_TONES: Record<string, Tone> = { new: "red", accepted: "blue", preparing: "amber", ready: "green", completed: "", rejected: "red" };
+const STATUS_TONES: Record<string, Tone> = { new: "red", accepted: "blue", preparing: "amber", ready: "green", completed: "", rejected: "red", cancelled: "", noshow: "red" };
 export const OrderStatus = ({ lang, order: o }: { lang: Lang; order: { status: string } }) => <Pill tone={STATUS_TONES[o.status]}>{translator(lang)(`col.${o.status}` as TextKey)}</Pill>;
-export const AtTable = ({ lang, order: o, wide }: { lang: Lang; order: { table: string; area?: string }; wide?: boolean }) => <span className={`channel dinein ${wide ? "wide" : ""}`}><Icon name="table" />{fill(translator(lang)("table.n"), { n: o.table })}{wide && o.area ? `, ${o.area}` : ""}</span>;
+/** Where the order goes: a table, or the customer picks it up, perhaps at a chosen time. */
+export const AtTable = ({ lang, order: o, wide }: { lang: Lang; order: { channel?: string; table: string; area?: string; scheduledAt?: number | null }; wide?: boolean }) => o.channel === "pickup" ? <span className={`channel pickup ${wide ? "wide" : ""}`}><Icon name="bag" />{translator(lang)("type.pickup")}{wide && o.scheduledAt ? `, ${fill(translator(lang)("order.for"), { n: whenLabel(lang, o.scheduledAt, localTime(new Date()).day) })}` : ""}</span> : <span className={`channel dinein ${wide ? "wide" : ""}`}><Icon name="table" />{fill(translator(lang)("table.n"), { n: o.table })}{wide && o.area ? `, ${o.area}` : ""}</span>;
 /** What differs from the menu: size, what to add (green), what to leave out (red) and the note (yellow). */
 export function Changes({ lang, item: i }: { lang: Lang; item: Pick<Item, "without" | "note"> & { options: { name_bs: string; name_en: string; extra?: boolean }[] } }) {
   const sizes = i.options.filter((o) => !o.extra);
@@ -77,7 +79,7 @@ export function Slip({ lang, order: o }: { lang: Lang; order: OrderView }) {
   const t = translator(lang), allergy = hasAllergy(o);
   return (
     <div className="order-slip">
-      <h2>{fill(t("table.n"), { n: o.table })}</h2><p><strong>{orderNo(o.number)}</strong>, {timeLabel(o.createdAt)}{o.name && <><br />{o.name}</>}</p>
+      <h2>{o.channel === "pickup" ? t("type.pickup") : fill(t("table.n"), { n: o.table })}</h2>{o.scheduledAt && <p><strong>{fill(t("order.for"), { n: orderDate(o.scheduledAt) })}</strong></p>}<p><strong>{orderNo(o.number)}</strong>, {timeLabel(o.createdAt)}{o.name && <><br />{o.name}</>}</p>
       {o.note && <p className="slip-note">{o.note}</p>}
       {o.items.map((i, n) => <div key={n} className="slip-item"><b>{i.qty} × {say(lang, i)}</b><Changes lang={lang} item={i} />{allergy && <Allergens lang={lang} item={i} />}</div>)}
     </div>
@@ -85,5 +87,5 @@ export function Slip({ lang, order: o }: { lang: Lang; order: OrderView }) {
 }
 export function PrintedReceipt({ lang, order: o, shop }: { lang: Lang; order: OrderView; shop: string }) {
   const t = translator(lang);
-  return <><Receipt lang={lang} order={o} shop={shop} /><p>{fill(t("table.n"), { n: o.table })}<br />{o.name}{o.note && <><br />„{o.note}“</>}</p><p>{t("hist.notFiscal")}</p></>;
+  return <><Receipt lang={lang} order={o} shop={shop} /><p>{o.channel === "pickup" ? t("type.pickup") : fill(t("table.n"), { n: o.table })}<br />{o.name}{o.phone && `, ${o.phone}`}{o.note && <><br />„{o.note}“</>}</p><p>{t("hist.notFiscal")}</p></>;
 }

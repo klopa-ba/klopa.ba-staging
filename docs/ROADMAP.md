@@ -9,7 +9,7 @@ One phase at a time. A phase is finished when each of its functions in [docs/fun
 | 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | Built. A test on a real phone is still to do |
 | 3. Reservations | Name and phone, rules, calendar, block list, floor plan | Two guests cannot take the same table | Built. The owners still have to try it |
 | 4. Table orders | Orders from the table, live board, calls | A phone and a tablet complete a table order | Built. The owners still have to try it |
-| 5. Pickup | Customer accounts, cart, times, cash | A double tap creates only one order | – |
+| 5. Pickup | Customer accounts, cart, times, cash | A double tap creates only one order | Built. The owners still have to try it |
 | 6. Delivery | Zones, addresses, driver screen | Right price inside a zone, refusal outside | – |
 | 7. Klopa billing | Packages, free months, invoices | An invoice matches a manual calculation | – |
 | 8. Growth | Loyalty, codes, reviews, messages, marketing, reports | One at a time, by demand from shops | – |
@@ -20,9 +20,13 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 Every function, with what is missing, is in [PROGRESS.md](PROGRESS.md) and in the Admin portal under "Napredak". Change it only in `src/config/progress.ts`, then run `npm run progress`.
 
+### Left in phase 5
+
+Real emails with the code (needs our own domain and an email service), and sign-in with Google if the owners want it. What is marked "partly" waits for delivery, messages or codes.
+
 ### Left in phase 4
 
-A test with a real phone and a printed QR code of a table. What is marked "partly" waits for pickup, delivery or customer accounts.
+A test with a real phone and a printed QR code of a table.
 
 ### Left in phase 3
 

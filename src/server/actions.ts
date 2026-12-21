@@ -8,15 +8,20 @@ import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove
 import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
-import { accepting, changedTable, guestCall, guestOrder, lateLimit, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, qrRules, screens, sound, staffOrder, tableRef, workflow } from "@/core/order-input";
+import { askCode, checkCode, details, firstDetails, heart, myOffers, myPhoto } from "@/core/customer";
+import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, pickupOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
+import type { Line } from "@/core/orders";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
-import { getAdmin, getAdminPassword, getMember } from "./access";
+import { getAdmin, getAdminPassword, getCustomer, getMember, getReadyCustomer } from "./access";
 import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { addByStaff, blockPhone, blockTime, chooseTables, freeTime, pauseService, refuseBooking, reportPhone, saveApproval, saveRules as saveBookingRules, unblockPhone, visitStep } from "./bookings";
+import { closeCashDay, openCashDay } from "./cash";
+import { askForCode, markMySeen, saveFirstDetails, saveMyDetails, saveMyOffers, saveMyPhoto, setHeart, signInWithCode } from "./customer";
+import { cancelMyOrder, orderPickup, sameAgain } from "./customer-orders";
 import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, saveKinds, setStatus } from "./manage-shops";
 import { decideCustomer } from "./customers";
@@ -26,7 +31,7 @@ import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, deleteGroup, moveCategory, saveCategory, saveDaily, saveDish, saveGroup, setAvailable, setRecommended } from "./menu";
 import { allowed, visitorAddress } from "./limits";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
-import { acceptOrder, addOrderNote, fixOrder, moreTime, orderByStaff, rejectOrder, saveLate, saveQrRules, saveScreens, saveSound, setAccepting, setWorkflow, stepOrder } from "./orders";
+import { acceptOrder, addOrderNote, collectCash, fixOrder, fixOutcome, missedOrder, moreTime, orderByStaff, rejectOrder, saveLate, saveQrRules, saveScreens, saveSound, saveTimed, setAccepting, setWorkflow, stepOrder, uncollectCash } from "./orders";
 import { markSeen } from "./overview";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { markShopSeen } from "./shop-news";
@@ -91,7 +96,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   agreed: "setup.agreeFirst", state: "setup.stale", logo: "error.logo", email: "error.email", jib: "error.jib", vat_no: "error.vatNo", text: "error.note", radius_km: "error.numbers", late_minutes: "error.numbers", no_show_limit: "error.numbers",
   at: "book.needTime", guests: "book.badGuests", tables: "book.fitTables", seats: "error.booking", max_guests: "error.booking", from: "book.badBlock", until: "book.badBlock", note: "error.tooLong", blockNote: "error.tooLong",
   choices: "error.choices", parts: "error.parts", lines: "error.cart", table: "error.choose", number: "error.tableName", area: "error.tableName", first: "error.numbers", count: "error.numbers", minutes: "error.numbers",
-  reason: "error.choose", reason_text: "error.reason", missing: "error.missing", late_order: "error.late",
+  reason: "error.choose", reason_text: "error.reason", missing: "error.missing", late_order: "error.late", late_pickup: "error.late", total: "error.cart", change: "error.changeFrom", counted: "error.counted", cashNote: "error.tooLong", photo: "error.photo", code: "login.badCode",
   session_minutes: "error.numbers", call_pause: "error.numbers", order_pause: "error.numbers", remind_minutes: "error.numbers", escalate_minutes: "error.numbers", close_minutes: "error.limits",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
 };
@@ -218,13 +223,56 @@ const guestLimit = async () => (await allowed(`table:${await visitorAddress()}`,
 export async function orderFromTableAction(_: ActionResult, data: FormData): Promise<Sent> {
   if (!(await guestLimit())) return { error: "error.tooMany" };
   let more = {};
-  const result = await run({ id: "" }, guestOrder, data, async (_me, d) => { more = await orderFromTable(d); });
+  const result = await run({ id: "" }, guestOrder, data, async (_me, d) => { more = await orderFromTable(d, (await getReadyCustomer()) ?? undefined); });
   return { ...result, ...more };
 }
 export async function callFromTableAction(_: ActionResult, data: FormData): Promise<Sent> {
   if (!(await guestLimit())) return { error: "error.tooMany" };
   let more = {};
   const result = await run({ id: "" }, guestCall, data, async (_me, d) => { more = await callFromTable(d); });
+  return { ...result, ...more };
+}
+
+// Customers with an account. Only on the guest website: Business and Admin have their own sign-in.
+type Code = ActionResult & { code?: string };
+export async function askCodeAction(_: ActionResult, data: FormData): Promise<Code> {
+  if ((await portal()) !== "web") return { error: "error.notAllowed" };
+  let more = {};
+  const result = await run({ id: "" }, askCode, data, async (_me, d) => { more = { code: await askForCode(d.email) }; });
+  return { ...result, ...more };
+}
+type SignedIn = ActionResult & { person?: { id: string; name: string; ready: boolean } };
+export async function checkCodeAction(_: ActionResult, data: FormData): Promise<SignedIn> {
+  if ((await portal()) !== "web") return { error: "error.notAllowed" };
+  let more = {};
+  const result = await run({ id: "" }, checkCode, data, async (_me, d) => { more = { person: await signInWithCode(d) }; });
+  return { ...result, ...more };
+}
+const customer = getReadyCustomer;
+export const firstDetailsAction = async (_: ActionResult, data: FormData) => run(await getCustomer(), firstDetails, data, saveFirstDetails);
+export const saveMyDetailsAction = async (_: ActionResult, data: FormData) => run(await customer(), details, data, saveMyDetails);
+export const saveMyPhotoAction = async (_: ActionResult, data: FormData) => run(await customer(), myPhoto, data, saveMyPhoto);
+export const saveMyOffersAction = async (_: ActionResult, data: FormData) => run(await customer(), myOffers, data, saveMyOffers);
+export const heartAction = async (_: ActionResult, data: FormData) => run(await customer(), heart, data, setHeart);
+export async function signOutCustomerAction(): Promise<ActionResult> {
+  await signOut();
+  return { go: "/?out=1" };
+}
+/** Without refresh(), so the marks "new" stay until the page is left. */
+export async function markMySeenAction(): Promise<void> {
+  const me = await customer();
+  if (me) await markMySeen(me.id);
+}
+export async function orderPickupAction(_: ActionResult, data: FormData): Promise<ActionResult & { order?: string }> {
+  const me = await customer();
+  let more = {};
+  const result = await run(me, pickupOrder, data, async (_me, d) => { more = { order: await orderPickup(me!, d) }; });
+  return { ...result, ...more };
+}
+export const cancelMyOrderAction = async (_: ActionResult, data: FormData) => run(await customer(), myOrder, data, cancelMyOrder);
+export async function sameAgainAction(_: ActionResult, data: FormData): Promise<ActionResult & { cart?: { slug: string; shop: string; lines: Line[]; dropped: boolean } }> {
+  let more = {};
+  const result = await run(await customer(), myOrder, data, async (me, d) => { more = { cart: await sameAgain(me, d.id) }; });
   return { ...result, ...more };
 }
 export const leaveTableAction = async (_: ActionResult, data: FormData) => run({ id: "" }, z.object({}), data, endVisit);
@@ -235,6 +283,13 @@ export const stepOrderAction = async (_: ActionResult, data: FormData) => run(aw
 export const moreTimeAction = async (_: ActionResult, data: FormData) => run(await worker(), orderRef, data, moreTime);
 export const rejectOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderReject, data, rejectOrder);
 export const fixOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderFix, data, fixOrder);
+export const fixOutcomeAction = async (_: ActionResult, data: FormData) => run(await worker(), outcomeFix, data, fixOutcome);
+export const missedOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderRef, data, missedOrder);
+export const collectCashAction = async (_: ActionResult, data: FormData) => run(await worker(), orderRef, data, collectCash);
+export const uncollectCashAction = async (_: ActionResult, data: FormData) => run(await worker(), unpaid, data, uncollectCash);
+export const timedAction = async (_: ActionResult, data: FormData) => run(await worker(), timedSwitch, data, saveTimed);
+export const closeCashDayAction = async (_: ActionResult, data: FormData) => run(await worker(), cashClose, data, closeCashDay);
+export const openCashDayAction = async (_: ActionResult, data: FormData) => run(await worker(), cashDay, data, openCashDay);
 export const orderNoteAction = async (_: ActionResult, data: FormData) => run(await worker(), orderNote, data, addOrderNote);
 export async function staffOrderAction(_: ActionResult, data: FormData): Promise<ActionResult & { number?: number }> {
   let more = {};

@@ -10,7 +10,7 @@ PostgreSQL: Supabase online, PGlite in the folder `.local-db` on our computers. 
 |---|---|---|
 | `anon` | `asVisitor` | Guests. Only active shops, and only listed columns |
 | `app_member` | `asMember` | Staff, owners and Admin. The policies ask `app.user_id` |
-| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications, reservations and orders of guests |
+| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications, reservations and orders of guests, and everything of customers |
 
 Helper functions for the policies are in the schema `private`, such as `private.manages_branch(id)`.
 
@@ -112,6 +112,19 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 **Time.** `private.close_by_time` completes orders whose time is over, and calls that nobody closed. It runs before every reading.
 
 `branches.accepting = false` stops all orders of a shop. `branches.paused` stops one service.
+
+## Customers, pickup and cash
+
+| Table | What | Who sees it |
+|---|---|---|
+| `customers` | Phone, consent and picture of a person who signs in with a code. The name and email are in `users` | Admin, without the picture |
+| `favourites` | Shops with a heart | Only the customer |
+| `orders` | A pickup order has `channel = 'pickup'`, a name and phone, perhaps `scheduled_at` and `change_from`, and `customer_id` when the customer has an account | As above |
+| `cash_days` | The counted money of a closed day | Everybody who works with orders reads, owner and manager close and reopen |
+
+**Payment.** `paid_at` and `paid_by` are apart from the status. The cash of a day counts what was paid on that day. While a day is closed, its payments cannot change.
+
+**What happened later.** `issue_type` and `issue` say why a completed order was corrected. `order_log` keeps every step, payment and correction.
 
 ## Rules for everything we add
 

@@ -9,7 +9,7 @@ type Props = { lang: Lang; slug: string; name: string; label: TextKey; look?: st
 
 /** Loads the free times of the shop only when a guest wants to reserve, so they are always fresh. */
 export function BookButton({ lang, slug, name, label, look = "", edit }: Props) {
-  const t = translator(lang), [data, setData] = useState<GuestBookingData | null>(null), [busy, setBusy] = useState(false);
+  const t = translator(lang), [data, setData] = useState<(GuestBookingData & { me?: { name: string; phone: string } }) | null>(null), [busy, setBusy] = useState(false);
   async function load() {
     setBusy(true);
     try {
@@ -24,7 +24,7 @@ export function BookButton({ lang, slug, name, label, look = "", edit }: Props) 
   return (
     <>
       <button type="button" className={`btn ${look}`} disabled={busy} onClick={load}>{t(label)}</button>
-      {data && <BookForm lang={lang} name={name} slug={slug} phone={data.phone} floors={data.floors} now={data.now} shop={data.shop} old={data.old} onClose={() => setData(null)} onRefused={load} />}
+      {data && <BookForm lang={lang} name={name} slug={slug} phone={data.phone} floors={data.floors} now={data.now} shop={data.shop} old={data.old} me={data.me} onClose={() => setData(null)} onRefused={load} />}
     </>
   );
 }

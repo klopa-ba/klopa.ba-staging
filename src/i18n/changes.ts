@@ -4,6 +4,23 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Preuzimanje, profil kupca i kasa", "Pickup, customer profile and cash"],
+    items: [
+      { area: "web", bs: "Kupac se prijavljuje emailom i kodom, a prvi put upiše ime i telefon. Na testnoj stranici se kod vidi na ekranu, jer emailove još ne šaljemo.", en: "Customers sign in with an email and a code, and enter their name and phone the first time. On the test site the code is shown on the screen, because we send no emails yet." },
+      { area: "web", bs: "Hrana se može naručiti za preuzimanje: što prije ili u izabrano vrijeme do dva dana unaprijed. Plaća se gotovinom, a kupac može reći s kojom novčanicom dolazi.", en: "Food can be ordered for pickup: as soon as possible or at a chosen time up to two days ahead. Payment is in cash, and customers can say which banknote they bring." },
+      { area: "web", bs: "Kupac prati narudžbu korak po korak, može je otkazati dok je objekat ne prihvati, i jednim dodirom naručiti isto ponovo.", en: "Customers follow the order step by step, can cancel it until the shop accepts it, and order the same again with one tap." },
+      { area: "web", bs: "Nove stranice: Moje narudžbe, Omiljeni, Profil sa slikom i Obavještenja. Na telefonu su u traci na dnu.", en: "New pages: My orders, Favourites, Profile with a picture, and Notifications. On a phone they are in the bar at the bottom." },
+      { area: "business", bs: "Narudžbe za preuzimanje stižu na „Narudžbe uživo” s imenom, telefonom, vremenom i kusurom. Tabla se može filtrirati po vrsti narudžbe.", en: "Pickup orders arrive under “Live orders” with name, phone, time and change. The board can be filtered by kind of order." },
+      { area: "business", bs: "Nakon preuzimanja se posebno potvrđuje naplata. Greška se može ispraviti, a u narudžbi ostaje ko je i zašto to uradio.", en: "After pickup the payment is confirmed separately. A mistake can be corrected, and the order keeps who did it and why." },
+      { area: "business", bs: "Dugme sa zastavicom označava da kupac nije došao. Završena narudžba se može vratiti u pripremu.", en: "The button with a flag marks that the customer did not come. A completed order can go back to preparation." },
+      { area: "business", bs: "Nova stranica „Kasa” za vlasnika i menadžera: očekivana gotovina za zadnjih 14 dana, izbrojani novac, razlika i zaključivanje dana. Broji samo preuzimanje.", en: "New page “Cash” for owners and managers: expected cash of the last 14 days, counted money, the difference and closing the day. It counts only pickup." },
+      { area: "business", bs: "„Nova narudžba” prima i preuzimanje preko telefona. „Sve narudžbe” se traže i po telefonu i vrsti, i pokazuju ranije narudžbe istog kupca.", en: "“New order” also takes pickup by phone. “All orders” can be searched by phone and kind, and shows earlier orders of the same customer." },
+      { area: "business", bs: "Preuzimanje ima svoju pauzu, svoj rok čekanja i, ko želi, završetak po vremenu.", en: "Pickup has its own pause, its own waiting limit and, if you want, completion by time." },
+      { area: "admin", bs: "„Kupci” pokazuju narudžbe, potrošeno, otkazano i nepreuzeto. Kupac je sada rizičan od 3 nepreuzete narudžbe, a ne više od 3 propuštene rezervacije.", en: "“Customers” shows orders, money spent, cancelled and not picked up. A customer is now risky from 3 orders that were not picked up, no longer from 3 missed reservations." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Svi nalozi u Adminu", "All accounts in Admin"],
     items: [
       { area: "admin", bs: "Nova stranica „Nalozi”: svi vlasnici i osoblje svih objekata, s pretragom. Admin im može postaviti novu lozinku ili isključiti nalog.", en: "New page “Accounts”: all owners and staff of all shops, with a search. Admin can set a new password for them or turn the account off." },

@@ -17,7 +17,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 export default async function RegisterPage({ params }: Props) {
   const { lang } = await params, t = translator(lang);
   return (
-    <SiteFrame lang={lang} elsewhere>
+    <SiteFrame lang={lang}>
       <div className="page narrow">
         <header className="page-title"><h1>{t("apply.title")}</h1><p className="muted">{t("apply.how")}</p></header>
         <p className="notice amber" style={{ marginBottom: 16 }}>{t("apply.test")}</p>

@@ -53,12 +53,13 @@ export const getCover = (me: string, branch: string) => asMember(me, (db) => rea
 export const getPublicShop = (slug: string, chosen?: string) =>
   asVisitor(async (db) => {
     const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id")
-      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "b.languages", "b.accepting", "b.paused", "c.name as city"])
+      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "b.languages", "b.accepting", "b.paused", "b.prep_minutes", "c.name as city"])
       .where("b.slug", "=", slug).executeTakeFirst();
     if (!shop) return null;
     const languages = shop.languages.filter(isMenuLang), menuLang = languages.find((l) => l === chosen) ?? null, words = (d: Dish) => ({ ...inMenuLang(d, menuLang), parts: d.parts.map((p) => inMenuLang(p, menuLang)) });
     const menu = (await readMenu(db, shop.id)).map((c) => ({ ...inMenuLang(c, menuLang), dishes: c.dishes.map(words) })), daily = (await readDaily(db, shop.id)).map(words), groups = (await readGroups(db, shop.id)).map((g) => ({ ...inMenuLang(g, menuLang), choices: g.choices.map((c) => inMenuLang(c, menuLang)) }));
-    return { ...shop, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), languages, menuLang, menu, daily, groups };
+    const services = (await db.selectFrom("branch_services").select("service").where("branch_id", "=", shop.id).execute()).map((s) => s.service);
+    return { ...shop, services, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), languages, menuLang, menu, daily, groups };
   });
 
 export const getMenu = (me: string, branch: string) => asMember(me, (db) => readMenu(db, branch));

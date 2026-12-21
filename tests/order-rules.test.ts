@@ -44,8 +44,8 @@ test("steps with a few and with all steps", () => {
 test("colours of waiting", () => {
   const o = { status: "new", createdAt: 0 };
   expect([1, 2, 4].map((m) => unanswered(o, DEFAULT_ORDER_RULES, m * MIN))).toEqual(["", "warn", "late"]);
-  expect([14, 15, 20].map((m) => waiting({ ...o, status: "preparing" }, 20, m * MIN))).toEqual(["", "warn", "late"]);
-  expect(waiting({ ...o, status: "completed" }, 20, 99 * MIN)).toBe("");
+  expect([14, 15, 20].map((m) => waiting({ ...o, status: "preparing" }, DEFAULT_ORDER_RULES, m * MIN))).toEqual(["", "warn", "late"]);
+  expect(waiting({ ...o, status: "completed" }, DEFAULT_ORDER_RULES, 99 * MIN)).toBe("");
 });
 test("allergies in both languages", () => expect([isAllergy("Alergija na orahe"), isAllergy("", "ALLERGIC to nuts"), isAllergy("bez luka")]).toEqual([true, true, false]));
 test("a cookie that somebody changed is not a visit", () => {
@@ -60,5 +60,5 @@ test("wrong input from outside", () => {
   const times = { branch: id(1), session_minutes: "180", call_pause: "60", order_pause: "30", remind_minutes: "2", escalate_minutes: "4", close_minutes: "30" };
   expect(qrRules.safeParse(times).success).toBe(true);
   expect(qrRules.safeParse({ ...times, escalate_minutes: "1" }).success).toBe(false);
-  expect(orderSearch.parse({ page: "-4", days: "99", status: "x", from: "yesterday" })).toEqual({ q: "", days: 30, from: "", to: "", status: "", city: "", shop: "", page: 1 });
+  expect(orderSearch.parse({ page: "-4", days: "99", status: "x", from: "yesterday" })).toEqual({ q: "", days: 30, from: "", to: "", status: "", type: "", city: "", shop: "", page: 1 });
 });

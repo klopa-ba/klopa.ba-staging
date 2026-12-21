@@ -11,7 +11,7 @@ export const instant = false; // private page: read fresh for each person
 export default async function MyReservationsPage({ params }: { params: Promise<{ lang: string }> }) {
   const lang = (await params).lang as Lang, t = translator(lang);
   return (
-    <SiteFrame lang={lang} elsewhere="reservations">
+    <SiteFrame lang={lang} at="orders">
       <title>{t("book.mine")}</title>
       <div className="page narrow"><header className="page-title"><h1>{t("book.mine")}</h1></header><Suspense fallback={<p className="muted" role="status">{t("app.loading")}</p>}><Mine lang={lang} /></Suspense></div>
     </SiteFrame>

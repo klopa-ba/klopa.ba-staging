@@ -52,15 +52,20 @@ export const SOUND_NAMES = ["chime", "bell", "knock", "marimba", "horn"] as cons
 export type SoundName = (typeof SOUND_NAMES)[number];
 export const DEFAULT_ORDER_RULES = {
   workflow: "simple", screens: [] as string[], late_minutes: 20, session_minutes: 180, call_pause: 60, order_pause: 30, remind_minutes: 2, escalate_minutes: 4, close_minutes: 30,
-  sound_online: "chime", sound_table: "bell", sound_call: "knock",
+  pickup_minutes: 20, timed: false, sound_online: "chime", sound_table: "bell", sound_call: "knock",
 };
 export type OrderRules = typeof DEFAULT_ORDER_RULES;
 
 // ---------- Steps ----------
-export type Status = "new" | "accepted" | "preparing" | "ready" | "completed" | "rejected";
+export type Status = "new" | "accepted" | "preparing" | "ready" | "completed" | "rejected" | "cancelled" | "noshow";
 export type Kind = "order" | "waiter" | "bill";
-export const STATUS_IDS = ["new", "accepted", "preparing", "ready", "completed", "rejected"] as const;
-export const isOpen = (s: string) => s !== "completed" && s !== "rejected";
+export const STATUS_IDS = ["new", "accepted", "preparing", "ready", "completed", "rejected", "cancelled", "noshow"] as const;
+/** Nothing happens with these any more. The index "orders_open" in the database knows the same list. */
+export const CLOSED: Status[] = ["completed", "rejected", "cancelled", "noshow"];
+export const isOpen = (s: string) => !(CLOSED as string[]).includes(s);
+/** How an order reaches the guest. Delivery comes in phase 6. */
+export const CHANNELS = ["tables", "pickup"] as const;
+export type Channel = (typeof CHANNELS)[number];
 export const canReject = (o: { kind: string; status: string }) => (o.kind === "order" ? ["new", "accepted", "preparing"].includes(o.status) : o.status === "new");
 /** The step after this one. A new order needs a time first, so it is accepted in its own way. */
 export function nextStep(o: { kind: string; status: string }, workflow: string): Status | null {
@@ -71,17 +76,17 @@ export function nextStep(o: { kind: string; status: string }, workflow: string):
 export const PREP_TIMES = [5, 10, 15, 20, 30, 45, 60, 90];
 /** '' = fine, 'warn' = soon too late, 'late' = too late. */
 export type Wait = "" | "warn" | "late";
-type Waiting = { status: string; createdAt: number };
+type Waiting = { status: string; createdAt: number; channel?: string; scheduledAt?: number | null };
 /** Nobody answered yet: first a reminder, then the stronger alert. */
 export function unanswered(o: Waiting, rules: Pick<OrderRules, "remind_minutes" | "escalate_minutes">, now: number): Wait {
   if (o.status !== "new") return "";
   const waited = (now - o.createdAt) / MIN;
   return waited >= rules.escalate_minutes ? "late" : waited >= rules.remind_minutes ? "warn" : "";
 }
-/** An accepted order that takes longer than the shop allows. */
-export function waiting(o: Waiting, limit: number, now: number): Wait {
-  if (!isOpen(o.status)) return "";
-  const left = limit - Math.floor((now - o.createdAt) / MIN);
+/** An accepted order that takes longer than the shop allows. An order for a chosen time is not waiting. */
+export function waiting(o: Waiting, rules: Pick<OrderRules, "late_minutes" | "pickup_minutes">, now: number): Wait {
+  if (!isOpen(o.status) || o.scheduledAt) return "";
+  const left = (o.channel === "pickup" ? rules.pickup_minutes : rules.late_minutes) - Math.floor((now - o.createdAt) / MIN);
   return left <= 0 ? "late" : left <= 5 ? "warn" : "";
 }
 
@@ -99,5 +104,5 @@ export const REASONS = ["missing", "busy", "closing", "other"] as const;
 export const DAYS = [1, 7, 30, 0] as const;
 /** Orders on one page of the history. */
 export const PAGE = 25;
-export type OrderSearch = { q: string; days: number; from: string; to: string; status: string; city: string; shop: string; page: number };
+export type OrderSearch = { q: string; days: number; from: string; to: string; status: string; type: string; city: string; shop: string; page: number };
 export const orderNo = (n: number | null) => (n === null ? "" : `K-${n}`);

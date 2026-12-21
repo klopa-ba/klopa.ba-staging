@@ -19,11 +19,13 @@ export const readNews = (me: string) =>
     const asked = await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).execute();
     const reminders = await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text", morning.as("at")])
       .where(morning, ">", since).where(morning, "<=", sql<Date>`now()`).execute();
+    const customers = await db.selectFrom("customers as c").innerJoin("users as u", "u.id", "c.user_id").select(["u.id", "u.name", "c.phone", "c.created_at"]).where("c.created_at", ">", since).execute();
     const seen = (await db.selectFrom("admin_seen").select("seen_at").where("user_id", "=", me).executeTakeFirst())?.seen_at ?? new Date(0);
     const news: News[] = [
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
       ...shops.map((s): News => ({ id: s.id, at: s.created_at, icon: "store", tone: "green", title: "feed.shop", text: `${s.name}, ${s.city}`, href: `/shop/${s.slug}` })),
       ...asked.map((s): News => ({ id: `${s.id}r`, at: s.at, icon: "tags", tone: "amber", title: "feed.request", text: s.name, href: `/shop/${s.slug}/services` })),
+      ...customers.map((c): News => ({ id: c.id, at: c.created_at, icon: "user", tone: "green", title: "feed.newCustomer", text: `${c.name}, ${c.phone}`, href: `/customers?q=${encodeURIComponent(c.phone)}` })),
       ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
     ];
     return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));

@@ -231,10 +231,10 @@ describe("blocked numbers", () => {
     expect(await person()).toMatchObject({ blocked: false });
     await expect(decideCustomer(me.vlasnik, { key, name: "", decision: "block" })).rejects.toBeTruthy();
   });
-  test("missed visits make a customer risky", async () => {
+  test("missed visits are counted, but only orders make a customer risky", async () => {
     for (let i = 1; i <= 3; i++) await row("noshow", 12 * H, dayPlus(TODAY, -i), ["t1"], { phone: "061 222 333", phone_key: "061222333" });
-    const { limit, list } = await readCustomers(me["klopa.admin"]);
-    expect(list.find((c) => c.key === "061222333")).toMatchObject({ missed: 3, risky: 3 >= limit });
+    const { list } = await readCustomers(me["klopa.admin"]);
+    expect(list.find((c) => c.key === "061222333")).toMatchObject({ missed: 3, bookings: 3, risky: false });
   });
 });
 

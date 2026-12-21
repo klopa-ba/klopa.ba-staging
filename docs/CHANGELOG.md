@@ -2,6 +2,20 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 13. Pickup, customer profile and cash (2026-12-21)
+
+- **Guests:** Customers sign in with an email and a code, and enter their name and phone the first time. On the test site the code is shown on the screen, because we send no emails yet.
+- **Guests:** Food can be ordered for pickup: as soon as possible or at a chosen time up to two days ahead. Payment is in cash, and customers can say which banknote they bring.
+- **Guests:** Customers follow the order step by step, can cancel it until the shop accepts it, and order the same again with one tap.
+- **Guests:** New pages: My orders, Favourites, Profile with a picture, and Notifications. On a phone they are in the bar at the bottom.
+- **Business:** Pickup orders arrive under “Live orders” with name, phone, time and change. The board can be filtered by kind of order.
+- **Business:** After pickup the payment is confirmed separately. A mistake can be corrected, and the order keeps who did it and why.
+- **Business:** The button with a flag marks that the customer did not come. A completed order can go back to preparation.
+- **Business:** New page “Cash” for owners and managers: expected cash of the last 14 days, counted money, the difference and closing the day. It counts only pickup.
+- **Business:** “New order” also takes pickup by phone. “All orders” can be searched by phone and kind, and shows earlier orders of the same customer.
+- **Business:** Pickup has its own pause, its own waiting limit and, if you want, completion by time.
+- **Admin:** “Customers” shows orders, money spent, cancelled and not picked up. A customer is now risky from 3 orders that were not picked up, no longer from 3 missed reservations.
+
 ## 12. All accounts in Admin (2026-12-21)
 
 - **Admin:** New page “Accounts”: all owners and staff of all shops, with a search. Admin can set a new password for them or turn the account off.

@@ -8,15 +8,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
 | 2 | 40 | 18 | 0 | 58 |
-| 3 | 23 | 5 | 0 | 28 |
-| 4 | 41 | 8 | 0 | 49 |
-| 5 | 0 | 0 | 23 | 23 |
+| 3 | 24 | 4 | 0 | 28 |
+| 4 | 44 | 5 | 0 | 49 |
+| 5 | 16 | 6 | 0 | 22 |
 | 6 | 0 | 1 | 7 | 8 |
 | 7 | 0 | 0 | 17 | 17 |
-| 8 | 0 | 0 | 39 | 39 |
-| **All** | 109 | 33 | 86 | 228 |
+| 8 | 0 | 1 | 38 | 39 |
+| **All** | 129 | 36 | 62 | 227 |
 
-10 functions are not needed in staging and are not counted. Their note says why.
+11 functions are not needed in staging and are not counted. Their note says why.
 
 ## Customer website
 
@@ -31,10 +31,10 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-HOME-7 | Sorting | 2 | Partly | Done | Recommended and fastest. Best rated, cheapest delivery and nearest need reviews and delivery (phases 6 and 8). |
 | C-HOME-8 | Sliding rows | 8 | – | – |  |
 | C-HOME-9 | Banners | 8 | – | – |  |
-| C-HOME-10 | Favourite shop | 5 | – | – |  |
+| C-HOME-10 | Favourite shop | 5 | Done | Done |  |
 | C-HOME-11 | Shop outside the marketplace | 2 | Done | Done |  |
 | C-SHOP-1 | Shop page | 2 | Partly | Partly | No rating, notice, zones and reviews. |
-| C-SHOP-2 | Service links | 2 | Partly | Done | Reservations, Menu and Opening hours. The button of another service comes with that service. |
+| C-SHOP-2 | Service links | 2 | Partly | Done | Reservations, Pickup, Menu and Opening hours. The button for delivery comes with delivery (phase 6). |
 | C-SHOP-3 | Menu only | 2 | Done | Done |  |
 | C-SHOP-4 | Search the menu | 2 | Done | Done |  |
 | C-SHOP-5 | Jump to a category | 2 | Done | Done |  |
@@ -42,7 +42,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-SHOP-7 | Recommended dishes | 2 | Done | Done |  |
 | C-SHOP-8 | Daily offer page | 2 | Done | Done |  |
 | C-SHOP-9 | Share the shop | 2 | Done | Done |  |
-| C-SHOP-10 | Closed or paused | 2 | Partly | Done | Works: closed, and pausing the whole shop, reservations and table orders. Pausing pickup and delivery comes with them. |
+| C-SHOP-10 | Closed or paused | 2 | Partly | Done | Works: closed, and pausing the whole shop, reservations, table orders and pickup. Pausing delivery comes with delivery (phase 6). |
 | C-SHOP-11 | Delivery zones | 6 | – | – |  |
 | C-SHOP-12 | Reviews | 8 | – | – |  |
 | C-SHOP-13 | Public promo codes | 8 | – | – |  |
@@ -52,21 +52,21 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-DISH-4 | Note for a dish | 4 | Done | Done |  |
 | C-DISH-5 | Quantity | 4 | Done | Done |  |
 | C-DISH-6 | Add to cart | 4 | Done | Done |  |
-| C-CART-1 | Cart | 4 | Partly | Done | For orders at a table. Delivery fee, minimum and discounts come with phases 5, 6 and 8. |
+| C-CART-1 | Cart | 4 | Partly | Done | For a table and for pickup. Delivery fee, minimum and discounts come with phases 6 and 8. |
 | C-CART-2 | Change quantity, empty the cart | 4 | Done | Done |  |
-| C-CART-3 | Delivery or pickup | 5 | – | – |  |
+| C-CART-3 | Delivery or pickup | 5 | Partly | Done | The switch is there, and delivery says that it is coming soon (phase 6). |
 | C-CART-4 | Promo code | 8 | – | – |  |
 | C-CART-5 | Use a loyalty reward | 8 | – | – |  |
-| C-CHECKOUT-1 | One-page order | 5 | – | – |  |
-| C-CHECKOUT-2 | As soon as possible or later | 5 | – | – |  |
-| C-CHECKOUT-3 | Change needed | 5 | – | – |  |
+| C-CHECKOUT-1 | One-page order | 5 | Partly | Done | For pickup. The address comes with delivery (phase 6). |
+| C-CHECKOUT-2 | As soon as possible or later | 5 | Done | Done |  |
+| C-CHECKOUT-3 | Change needed | 5 | Done | Done |  |
 | C-CHECKOUT-4 | Price check before sending | 4 | Done | Done |  |
-| C-CHECKOUT-5 | Refusals | 5 | – | – |  |
-| C-ORDER-1 | Follow an order | 5 | – | – |  |
-| C-ORDER-2 | Cancel an order | 5 | – | – |  |
-| C-ORDER-3 | Declined order | 5 | – | – |  |
-| C-ORDER-4 | My orders | 5 | – | – |  |
-| C-ORDER-5 | Order again | 5 | – | – |  |
+| C-CHECKOUT-5 | Refusals | 5 | Partly | Done | Everything for pickup. Address, zone and minimum come with phase 6, and codes with phase 8. |
+| C-ORDER-1 | Follow an order | 5 | Done | Done |  |
+| C-ORDER-2 | Cancel an order | 5 | Done | Done |  |
+| C-ORDER-3 | Declined order | 5 | Done | Done |  |
+| C-ORDER-4 | My orders | 5 | Done | Done |  |
+| C-ORDER-5 | Order again | 5 | Done | Done |  |
 | C-ORDER-6 | Write a review | 8 | – | – |  |
 | C-ORDER-7 | Complaint | 8 | – | – |  |
 | C-TABLE-1 | Scan a table code | 4 | Done | Done |  |
@@ -78,20 +78,20 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-RESERVE-2 | Reserve without an account | 3 | Done | Done |  |
 | C-RESERVE-3 | Choose an area or a table | 3 | Done | Done |  |
 | C-RESERVE-4 | Large group | 3 | Done | Done |  |
-| C-RESERVE-5 | My reservations | 3 | Partly | Done | The guest sees the answer on this page. No message is sent yet, that comes with messages in phase 8. |
+| C-RESERVE-5 | My reservations | 3 | Partly | Done | The guest sees the answer on this page, and a customer with a profile also under the bell. No email or SMS yet (phase 8). |
 | C-RESERVE-6 | Change a reservation | 3 | Done | Done |  |
 | C-RESERVE-7 | Cancel a reservation | 3 | Done | Done |  |
 | C-RESERVE-8 | Limits | 3 | Done | Done |  |
-| C-ACCOUNT-1 | Sign in with Google | 5 | – | – |  |
-| C-ACCOUNT-2 | Sign in with an email code | 5 | – | – |  |
-| C-ACCOUNT-3 | First sign-in | 5 | – | – |  |
-| C-ACCOUNT-4 | Sign out | 5 | – | – |  |
-| C-ACCOUNT-5 | Profile | 5 | – | – |  |
-| C-ACCOUNT-6 | Offers on or off | 8 | – | – |  |
+| C-ACCOUNT-1 | Sign in with Google | 5 | Not needed | – | Waits. It needs a Google project and a key. Until then customers sign in with a code. |
+| C-ACCOUNT-2 | Sign in with an email code | 5 | Partly | Done | As in the prototype, the code is shown on the screen. Real emails come when we have our own domain and an email service. |
+| C-ACCOUNT-3 | First sign-in | 5 | Done | Done |  |
+| C-ACCOUNT-4 | Sign out | 5 | Done | Done |  |
+| C-ACCOUNT-5 | Profile | 5 | Done | Done |  |
+| C-ACCOUNT-6 | Offers on or off | 8 | Partly | Done | The choice is saved. Shops do not send offers yet (phase 8). |
 | C-ACCOUNT-7 | Addresses | 6 | – | – |  |
 | C-LOYALTY-1 | Loyalty card | 8 | – | – |  |
 | C-LOYALTY-2 | Rate the shop | 8 | – | – |  |
-| C-LOYALTY-3 | Notifications | 5 | – | – |  |
+| C-LOYALTY-3 | Notifications | 5 | Partly | Done | Orders and reservations. Offers come with phase 8. |
 | C-LOYALTY-4 | Turn off one shop | 8 | – | – |  |
 | C-PARTNER-1 | Registration form | 2 | Done | Done |  |
 
@@ -103,11 +103,11 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-HOME-2 | Choose the shop | 1 | Done | Done |  |
 | B-HOME-3 | Menu on a phone | 1 | Done | Done |  |
 | B-HOME-4 | Accept orders on or off | 4 | Done | Done |  |
-| B-HOME-5 | Pause one service | 3 | Partly | Done | Reservations and table orders can be paused. Pickup and delivery get the same button when they are built. |
+| B-HOME-5 | Pause one service | 3 | Partly | Done | Reservations, table orders and pickup. Delivery comes with phase 6. |
 | B-SERVICES-1 | Services page | 2 | Partly | Done | Services, link and history. No staff screens. |
 | B-SERVICES-2 | Ask for other services | 2 | Done | Done |  |
 | B-SERVICES-3 | Marketplace or direct link | 2 | Done | Done |  |
-| B-SERVICES-4 | Links and QR codes per service | 2 | Partly | Done | For the menu and the daily offer. The others come with their services. |
+| B-SERVICES-4 | Links and QR codes per service | 2 | Partly | Done | For the menu and the daily offer. The link of the menu also leads to pickup, but there is no separate card for each service yet. |
 | B-SERVICES-5 | A function that is off | 7 | – | – |  |
 | B-SERVICES-6 | Optional staff screens | 4 | Partly | Done | Waiter and kitchen. The driver screen comes with delivery (phase 6). |
 | B-MENU-1 | Menu page | 2 | Done | Done |  |
@@ -123,7 +123,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-DAILY-1 | Daily offer | 2 | Done | Done |  |
 | B-LANGUAGES-1 | Languages | 2 | Done | Done |  |
 | B-LANGUAGES-2 | Translate | 2 | Done | Done |  |
-| B-ORDERS-1 | Order board | 4 | Partly | Done | Orders and calls of tables. The filter by kind of order comes with pickup (phase 5). |
+| B-ORDERS-1 | Order board | 4 | Done | Done |  |
 | B-ORDERS-2 | New order sound | 4 | Done | Done |  |
 | B-ORDERS-3 | Choice of sounds | 4 | Done | Done |  |
 | B-ORDERS-4 | Accept | 4 | Done | Done |  |
@@ -132,8 +132,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-ORDERS-7 | Automatic completion | 4 | Done | Done |  |
 | B-ORDERS-8 | Five more minutes | 4 | Done | Done |  |
 | B-ORDERS-9 | Decline | 4 | Done | Done |  |
-| B-ORDERS-10 | Did not come | 5 | – | – |  |
-| B-ORDERS-11 | Correct a completed order | 5 | – | – |  |
+| B-ORDERS-10 | Did not come | 5 | Done | Done |  |
+| B-ORDERS-11 | Correct a completed order | 5 | Done | Done |  |
 | B-ORDERS-12 | Waiting colours | 4 | Done | Done |  |
 | B-ORDERS-13 | Print a kitchen ticket | 4 | Done | Done |  |
 | B-ORDERS-14 | Test order | – | Not needed | Not needed | Only for the demo. |
@@ -143,11 +143,11 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-REQUESTS-4 | Correct a finished request | 4 | Done | Done |  |
 | B-REQUESTS-5 | Reminder and stronger alert | 4 | Done | Done |  |
 | B-REQUESTS-6 | Confirm a finished request | 4 | Not needed | Not needed | No button in the prototype either. Staff correct a wrong completion. |
-| B-CASH-1 | Money received | 5 | – | – |  |
-| B-CASH-2 | Take back "money received" | 5 | – | – |  |
-| B-CASH-3 | Cash page | 5 | – | – |  |
-| B-CASH-4 | Close the day | 5 | – | – |  |
-| B-ENTRY-1 | New order by staff | 4 | Partly | Done | For tables. Pickup and delivery by phone come with phases 5 and 6. |
+| B-CASH-1 | Money received | 5 | Done | Done |  |
+| B-CASH-2 | Take back "money received" | 5 | Partly | Done | Works with a reason, and says who did it. Without a PIN, because PINs come later. Stamps come with phase 8. |
+| B-CASH-3 | Cash page | 5 | Done | Done |  |
+| B-CASH-4 | Close the day | 5 | Done | Done |  |
+| B-ENTRY-1 | New order by staff | 4 | Partly | Done | For tables and pickup. Delivery by phone comes with phase 6. |
 | B-ENTRY-2 | Address on the map | 6 | – | – |  |
 | B-ENTRY-3 | Promo code | 8 | – | – |  |
 | B-STAFF-1 | Waiter | 4 | Done | Done |  |
@@ -156,11 +156,11 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-STAFF-4 | Assign a driver | 6 | – | – |  |
 | B-STAFF-5 | Failed delivery | 6 | – | – |  |
 | B-HISTORY-1 | Search and filters | 4 | Done | Done |  |
-| B-HISTORY-2 | Order details | 4 | Partly | Done | No other orders of the same guest, because a guest at a table has no account (phase 5). |
+| B-HISTORY-2 | Order details | 4 | Done | Done |  |
 | B-HISTORY-3 | Internal note | 4 | Done | Done |  |
 | B-HISTORY-4 | Print a receipt | 4 | Done | Done |  |
 | B-RESERVATIONS-1 | Reservations page | 3 | Done | Done |  |
-| B-RESERVATIONS-2 | Confirm or decline | 3 | Partly | Done | The guest sees the reason under “My reservations”. No notification is sent yet. |
+| B-RESERVATIONS-2 | Confirm or decline | 3 | Partly | Done | The guest sees the reason under “My reservations”, and a customer with a profile also under the bell. No email or SMS yet (phase 8). |
 | B-RESERVATIONS-3 | Choose tables | 3 | Done | Done |  |
 | B-RESERVATIONS-4 | New reservation by staff | 3 | Done | Done |  |
 | B-RESERVATIONS-5 | Guest arrived, finished, did not come | 3 | Done | Done |  |
@@ -211,7 +211,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-SETTINGS-2 | Business types and food | 2 | Done | Done |  |
 | B-SETTINGS-3 | Opening hours | 2 | Done | Done |  |
 | B-SETTINGS-4 | Holidays | 2 | Done | Done |  |
-| B-SETTINGS-5 | Waiting limits | 4 | Partly | Done | For tables. The limit for pickup comes with phase 5. |
+| B-SETTINGS-5 | Waiting limits | 4 | Done | Done |  |
 | B-SETTINGS-6 | Notifications | 4 | Partly | Done | Orders, calls and reservations. Messages come with phase 8. |
 
 ## Admin portal
@@ -244,7 +244,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-INVOICES-4 | Paid or not paid | 7 | – | – |  |
 | A-INVOICES-5 | Export and print | 7 | – | – |  |
 | A-INVOICES-6 | Price list | 7 | – | – |  |
-| A-CUSTOMERS-1 | Customers | 3 | Partly | Done | Orders come with phases 4 to 6. Until then a customer is risky from 3 missed reservations. |
+| A-CUSTOMERS-1 | Customers | 3 | Done | Done |  |
 | A-CUSTOMERS-2 | Block or unblock | 3 | Done | Done |  |
 | A-CUSTOMERS-3 | Complaints | 8 | – | – |  |
 | A-MARKETING-1 | Overview | 8 | – | – |  |

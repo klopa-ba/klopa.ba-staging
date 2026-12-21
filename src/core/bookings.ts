@@ -108,7 +108,8 @@ export function phoneKey(phone: string): string {
 }
 
 // ---------- What the forms send ----------
-const phone = z.string().trim().regex(/^\+?[0-9][0-9 /-]{5,18}$/), number = (list: readonly number[]) => z.coerce.number().refine((x) => list.includes(x));
+export const PHONE = /^\+?[0-9][0-9 /-]{5,18}$/;
+const phone = z.string().trim().regex(PHONE), number = (list: readonly number[]) => z.coerce.number().refine((x) => list.includes(x));
 const contact = { name: z.string().trim().min(2).max(60), note: z.string().trim().max(120).default("") };
 const when = { at: z.coerce.number().int().positive().max(8e12), guests: z.coerce.number().int().min(1).max(STAFF_MOST) };
 const tables = z.array(z.string().min(1).max(80)).max(20).transform((x) => [...new Set(x)]);

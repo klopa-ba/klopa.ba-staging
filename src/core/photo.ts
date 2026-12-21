@@ -27,3 +27,6 @@ export function isCleanJpeg(b: Uint8Array, maxBytes: number): boolean {
   }
   return false;
 }
+
+/** The square picture of a customer. */
+export const PROFILE_PHOTO = { side: 160, bytes: 40_000 };

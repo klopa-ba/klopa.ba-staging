@@ -10,7 +10,7 @@ export function DailyList({ lang, dishes, all, shop }: { lang: Lang; dishes: Dis
   const [open, setOpen] = useState<Dish>();
   return (
     <>
-      <div className="menu-list daily-list">{dishes.map((d) => <DishCard key={d.id} lang={lang} dish={d} add={shop.table} onOpen={() => setOpen(d)} />)}</div>
+      <div className="menu-list daily-list">{dishes.map((d) => <DishCard key={d.id} lang={lang} dish={d} add={Boolean(shop.how)} onOpen={() => setOpen(d)} />)}</div>
       {open && <GuestDish lang={lang} shop={shop} dish={open} onClose={() => setOpen(undefined)} />}
       <CartBar lang={lang} shop={shop} dishes={all} />
     </>

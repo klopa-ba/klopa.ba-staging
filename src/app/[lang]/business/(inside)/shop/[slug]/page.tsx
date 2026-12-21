@@ -22,12 +22,12 @@ export const instant = false; // private page: read fresh for each person
 /** The dashboard: orders and reservations of today, the menu, the hours and what is still missing. */
 export default async function ShopPage(props: ShopProps) {
   const { me, lang, t, shop, role, manages, base } = await openShop(props);
-  const [menu, daily, { hours, closedDays }, cover, link, ahead, sold] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && shop.services.includes("tables") ? readToday(me.id, shop.id) : null]);
+  const [menu, daily, { hours, closedDays }, cover, link, ahead, sold] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && (shop.services.includes("tables") || shop.services.includes("pickup")) ? readToday(me.id, shop.id) : null]);
   const now = localTime(new Date()), dishes = menu.flatMap((c) => c.dishes), today = daily.filter((d) => d.weekdays!.includes(now.weekday)), off = [...dishes, ...today].filter((d) => !d.available);
   const h = closedDays.some((c) => c.day === now.day) ? undefined : hours.find((x) => x.weekday === now.weekday);
   const steps: [TextKey, boolean, string][] = [["shop.menu", dishes.length > 0, "menu"], ["hours.title", hours.length > 0, "settings"], ["dash.description", Boolean(shop.description_bs), "settings"], ["photo.cover", Boolean(cover), "settings"]];
   const books = canHost(role) && shop.services.includes("reservations"), waiting = ahead.filter((b) => b.waiting).length, coming = ahead.filter((b) => b.today && !b.waiting);
-  const running: ["reservations" | "tables", string, "calendar" | "table"][] = [...(books ? [["reservations", "reservations", "calendar"] as const] : []), ...(sold ? [["tables", "orders", "table"] as const] : [])].map((x) => [...x]);
+  const running: ["reservations" | "tables" | "pickup", string, "calendar" | "table" | "bag"][] = [...(books ? [["reservations", "reservations", "calendar"] as const] : []), ...(sold && shop.services.includes("tables") ? [["tables", "orders", "table"] as const] : []), ...(sold && shop.services.includes("pickup") ? [["pickup", "orders", "bag"] as const] : [])].map((x) => [...x]);
   const open = sold?.open.filter((o) => isOpen(o.status)) ?? [], calls = open.filter((o) => o.kind !== "order").length, most = Math.max(1, ...(sold?.top.map((x) => x.n) ?? []));
   const number = (label: TextKey, value: string | number, note: string) => <div className="kpi"><small>{t(label)}</small><strong className="num">{value}</strong><small>{note}</small></div>;
   return (
@@ -48,9 +48,9 @@ export default async function ShopPage(props: ShopProps) {
       <div className="kpis">
         {sold && number("biz.today", sold.orders, fill(t("biz.liveNow"), { n: open.length - calls }))}
         {sold && number("biz.value", formatMoney(sold.value), t("biz.valueNote"))}
-        {sold && number("biz.calls", calls, t("board.waiting"))}
+        {sold && shop.services.includes("tables") && number("biz.calls", calls, t("board.waiting"))}
         {books && number("floor.todayBookings", coming.length, waiting ? fill(t("book.waitingN"), { n: waiting }) : plural(lang, coming.reduce((n, b) => n + b.guests, 0), "guests"))}
-        {number("dash.dishes", dishes.length, `${menu.length} ${t("menu.category").toLowerCase()}`)}
+        {number("dash.dishes", dishes.length, plural(lang, menu.length, "categories"))}
         {number("dash.off", off.length, off.slice(0, 2).map((d) => say(lang, d)).join(", ") || "–")}
         {number("dash.daily", today.length, today.slice(0, 2).map((d) => say(lang, d)).join(", ") || t("daily.none"))}
         {number("dash.hours", h ? `${h.opens}–${h.closes}` : t("hours.closed"), t(`day.${now.weekday as 0}`))}

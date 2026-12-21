@@ -11,8 +11,8 @@ const STOPS: Partial<Record<Label, Allergen[]>> = { vegetarian: SEAFOOD, vegan: 
 export const contradicts = (labels: Label[], allergens: Allergen[]) => labels.some((l) => STOPS[l]?.some((a) => allergens.includes(a)));
 
 /** "12,50", "12.5" or "12" becomes 1250 feninga. Anything unclear becomes null, never a guess. */
-export function parseMoney(text: string): number | null {
-  const m = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(text.trim());
+export function parseMoney(text: string, digits = 3): number | null {
+  const m = new RegExp(`^(\\d{1,${digits}})(?:[.,](\\d{1,2}))?$`).exec(text.trim());
   return m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : null;
 }
 export const formatAmount = (feninga: number) => `${Math.floor(feninga / 100)},${String(feninga % 100).padStart(2, "0")}`;

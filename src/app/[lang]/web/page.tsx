@@ -5,17 +5,19 @@ import { connection } from "next/server";
 import { countFilters, readFind, sortShops } from "@/core/find";
 import { openUntil } from "@/core/hours";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
+import { getCustomer } from "@/server/access";
+import { myFavourites } from "@/server/customer";
 import { searchShops } from "@/server/shops";
 import { SiteFrame } from "@/ui/frames";
 import { HomeSearch } from "@/ui/HomeSearch";
-import { Icon } from "@/ui/Icon";
-import { Cover, Empty, Pill, say, SERVICE_ICON, VenueLogo } from "@/ui/kit";
+import { Empty, say } from "@/ui/kit";
+import { VenueCard } from "@/ui/VenueCard";
 
 type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function HomePage({ params, searchParams }: Props) {
   const { lang } = await params;
-  return <SiteFrame lang={lang}><div className="page"><Suspense fallback={<p className="muted" role="status">{translator(lang)("app.loading")}</p>}><Home lang={lang} searchParams={searchParams} /></Suspense></div></SiteFrame>;
+  return <SiteFrame lang={lang} at="home"><div className="page"><Suspense fallback={<p className="muted" role="status">{translator(lang)("app.loading")}</p>}><Home lang={lang} searchParams={searchParams} /></Suspense></div></SiteFrame>;
 }
 
 const MAX = 6; // shops of one town, before a town is chosen
@@ -27,6 +29,7 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   // The remembered town may not exist any more.
   if (find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
 
+  const me = await getCustomer(), viewer = { hearts: await myFavourites(me?.ready ? me.id : undefined), guest: !me?.ready, half: me && !me.ready ? me.email : undefined };
   find = result.find; // without the filters that Admin switched off
   const filtered = Boolean(find.q || find.types.length || find.foods.length || countFilters(find)), town = result.towns.find((x) => x.id === find.town);
   // Open shops first, then the order that the guest chose.
@@ -34,7 +37,7 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   const chosen = [...result.foods.filter((x) => x.on).map((x) => say(lang, x)), ...result.types.filter((x) => x.on).map((x) => (lang === "en" ? x.many_en : x.many_bs) || say(lang, x))].join(", ");
   // A full load, so that the text field is empty too.
   const clear = <a href={`/?town=${find.town || "all"}`} className="link">{t("home.clear")}</a>;
-  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <Card key={s.id} lang={lang} shop={s} />)}</div>;
+  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <VenueCard key={s.id} lang={lang} shop={s} viewer={viewer} />)}</div>;
   return (
     <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} towns={result.towns} services={result.services} off={result.off} cuisines={result.cuisines.map((x) => ({ id: x.id, text: say(lang, x) }))}
       types={result.types.map((x) => ({ id: x.id, art: x.art, text: (lang === "en" ? x.many_en : x.many_bs) || say(lang, x) }))}
@@ -51,22 +54,5 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
         </section>
       )}
     </HomeSearch>
-  );
-}
-
-type Shop = Awaited<ReturnType<typeof searchShops>>["shops"][number] & { until: string | null };
-
-function Card({ lang, shop: s }: { lang: Lang; shop: Shop }) {
-  const t = translator(lang);
-  return (
-    <article className={`venue-card ${s.until ? "" : "closed"}`}>
-      <Cover shop={s} size="small" />
-      <div className="badges">{!s.until && <Pill tone="red">{t("venue.closed")}</Pill>}</div>
-      <div className="body">
-        <div className="row"><VenueLogo shop={s} small /><div className="grow"><h3><Link href={`/shop/${s.slug}`}>{s.name}</Link></h3><small>{s.types[0] ? `${say(lang, s.types[0])}, ` : ""}{s.city}</small></div></div>
-        <div className="meta">{s.until && <span><Icon name="clock" />{t("hours.openNow")} {s.until}</span>}{s.services.map((k) => <span key={k}><Icon name={SERVICE_ICON[k]} />{t(`service.${k as "menu"}`)}</span>)}</div>
-        {s.dishes.length > 0 && <p className="hit">{s.dishes.slice(0, 3).map((d) => say(lang, d)).join(", ")}{s.dishes.length > 3 && ` +${s.dishes.length - 3}`}</p>}
-      </div>
-    </article>
   );
 }

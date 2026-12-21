@@ -16,14 +16,16 @@
 | Manager | Own shops. Can change the menu, photos, details and hours | Tables, reports of the shop |
 | Owner | All own shops, accounts, activity. Can change the same as a manager | Reports, invoices |
 | Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
-| Customer | – | Own orders and data (phase 5) |
+| Customer | Only the own orders, favourites, notifications and profile. No rights in PostgreSQL: the server works for them and filters by their id | Addresses |
 
 - Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop. Admin can give every owner and staff member a new password and turn the account off, on the page **Nalozi**. The owner sees it in the activity.
 - An Admin can add another Admin, give them a new password and turn them off. Each time the own password is asked again, and it is written in the activity. Nobody can turn off the own Admin account, so one always stays.
 - Everybody can send the form for a new shop. It creates no account and no shop. One visitor can send 10 in 10 minutes, all together 60, and at most 200 can wait. A hidden field stops simple spam programs.
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
-- Staff stay signed in for 30 days, Admin for 12 hours.
+- Customers sign in with an email and a code of 6 digits. It is valid for 10 minutes and 5 tries, works once, and is saved only as a hash. Accounts of staff and Admin cannot be opened with a code. **On the test site the code is shown on the screen**, so it does not prove who owns the email. This must end before real customers (`CODE_ON_SCREEN`).
+- One phone number belongs to one customer. We cannot check the number without SMS.
+- Staff and customers stay signed in for 30 days, Admin for 12 hours.
 - Admin also needs a code from an authenticator app. Online, nothing opens before that is set up. On our own computers it can be skipped.
 - After 8 tries for one username, or 60 for all, a device waits 10 minutes. The answer never says whether the username exists.
 - Passwords are stored only as a hash. Nobody can read them, not even Admin.
@@ -39,10 +41,12 @@
 
 1. `src/server/access.ts` finds out who asks, on every page and every action.
 2. `asMember` in `src/db` gives that person to PostgreSQL, which shows and changes only what they may.
-3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account.
+3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts` and `customer-news.ts` for customers.
 
 ## Not done yet
 
+- **Emails.** Until they work, the sign-in of customers is only good for invented data.
+- **Deleting an own customer account.** Needed before real customers.
 - **The certificate of the online database.** The connection is encrypted, but we do not check yet that Supabase is on the other side. Needed before real guests.
 - **Worker PINs.** They can wait, as the owners decided. Until then the activity of a shared tablet shows only the account, not the person.
 - **Some changes are not in the activity:** categories, sold out and closed days.
@@ -51,6 +55,7 @@
 
 - Staging: invented names and phone numbers only.
 - Reservations contain a name and phone number. The owner, manager and waiters of that shop and Admin see them. The activity says only the time, never the name. They are not deleted automatically yet: decide how long to keep them before real guests.
+- Pickup orders contain a name and phone number. Everybody who works with orders in that shop and Admin see them. Only Admin sees the list of customers. Nobody but the customer sees the profile picture and favourites.
 - A guest at a table gives no name and no phone number. The device gets a cookie with the code of the table, the time and a random secret, for at most 12 hours. The database keeps only a hash of the secret. A new code of the table ends every visit that began with the old one. **Whoever has the code can order**, also from home, so staff accept every order first, and the shop can make a new code.
 - Requests of new shops contain a name and phone number. Only Admin sees them, and can delete the data after deciding.
 - Before real guests: legal advice on the data protection law (Official Gazette of BiH 12/25), and a developer's review.

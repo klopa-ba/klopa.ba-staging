@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { GRIDS, holds, HOLDS, SOONS } from "@/core/bookings";
 import { floorDay, importPlan, samePlanBooking, type Floor, type FloorDay, type FloorTable, type PlanRequest } from "@/core/floor";
 import { toMinutes } from "@/core/hours";
+import { CLOSED } from "@/core/orders";
 import { translator, type Lang } from "@/i18n/texts";
 import { asMember, asSystem } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
@@ -31,7 +32,7 @@ export async function savePlan(tx: Tx, l: Loaded, me: string, branch: string, fl
     if (b.tableIds.some((id) => !planned.get(id)?.reservable) || seats < b.guests) throw new Refused("floor.inUse");
   }
   await oneOrderAtATime(tx, branch); // no order may arrive for a table that is just going away
-  const ordered = await tx.selectFrom("orders").select("table_id").where("branch_id", "=", branch).where("status", "not in", ["completed", "rejected"]).execute();
+  const ordered = await tx.selectFrom("orders").select("table_id").where("branch_id", "=", branch).where("status", "not in", CLOSED).execute();
   if (ordered.some((o) => o.table_id && !planned.has(o.table_id))) throw new Refused("table.inUse");
   const drawn = JSON.stringify(floors.map(({ id, name, sections, objects }) => ({ id, name, sections, objects }))), next = revision + 1;
   await tx.insertInto("floor_plans").values({ branch_id: branch, floors: drawn, revision: next }).onConflict((c) => c.column("branch_id").doUpdateSet({ floors: drawn, revision: next })).execute();

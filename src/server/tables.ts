@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { addTables as addToPlan, moveTable, type Floor } from "@/core/floor";
 import type { changedTable, newTables, tableRef } from "@/core/order-input";
+import { CLOSED } from "@/core/orders";
 import { asMember } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { hostWork, type Loaded } from "./bookings";
@@ -39,7 +40,7 @@ export const changeTable = (me: string, d: z.output<typeof changedTable>) =>
     if (!floors.some((f) => f.tables.some((t) => t.id === d.id))) throw new NotAllowed();
     if (taken(floors, d.number, d.id)) throw new Refused("error.tableTaken");
     return moveTable(floors, d.id, { num: d.number, seats: d.seats }, d.area);
-  }, (tx) => tx.updateTable("orders").set({ table_name: d.number, area: d.area }).where("branch_id", "=", d.branch).where("table_id", "=", d.id).where("status", "not in", ["completed", "rejected"]).execute());
+  }, (tx) => tx.updateTable("orders").set({ table_name: d.number, area: d.area }).where("branch_id", "=", d.branch).where("table_id", "=", d.id).where("status", "not in", CLOSED).execute());
 
 export const deleteTable = (me: string, d: z.output<typeof tableRef>) => onPlan(me, d.branch, (floors) => floors.map((f) => ({ ...f, tables: f.tables.filter((t) => t.id !== d.id) })));
 
@@ -47,7 +48,7 @@ export const deleteTable = (me: string, d: z.output<typeof tableRef>) => onPlan(
 export const newCode = (me: string, d: z.output<typeof tableRef>) =>
   asMember(me, async (tx) => {
     await oneOrderAtATime(tx, d.branch);
-    if (await tx.selectFrom("orders").select("id").where("branch_id", "=", d.branch).where("table_id", "=", d.id).where("status", "not in", ["completed", "rejected"]).executeTakeFirst()) throw new Refused("table.inUse");
+    if (await tx.selectFrom("orders").select("id").where("branch_id", "=", d.branch).where("table_id", "=", d.id).where("status", "not in", CLOSED).executeTakeFirst()) throw new Refused("table.inUse");
     const done = await tx.updateTable("shop_tables").set({ code: crypto.randomUUID().replaceAll("-", "") }).where("branch_id", "=", d.branch).where("id", "=", d.id).where("removed", "=", false).executeTakeFirst();
     if (!done.numUpdatedRows) throw new NotAllowed();
   });

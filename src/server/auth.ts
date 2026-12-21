@@ -2,15 +2,16 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
-import { twoFactor, username } from "better-auth/plugins";
+import { emailOTP, twoFactor, username } from "better-auth/plugins";
 import { CamelCasePlugin } from "kysely";
 import { BRAND } from "@/config/brand";
+import { CODE_ON_SCREEN } from "@/config/sign-in";
 import { isLocalDb, systemDb } from "@/db";
 
 /**
  * Sign-in with the library Better Auth: passwords, sessions and codes from an authenticator app.
  * Its web addresses (/api/auth/…) are not opened on purpose. Only our own server actions call it,
- * so nobody can register an account or change an email from outside.
+ * so nobody can register an account or change an email from outside. Customers sign in with a code for their email address (customer.ts).
  */
 function create() {
   const secret = process.env.AUTH_SECRET || (isLocalDb() ? "only-for-the-local-test-database-0123456789" : "");
@@ -30,6 +31,11 @@ function create() {
     plugins: [
       username({ minUsernameLength: 3, maxUsernameLength: 30, usernameValidator: (x) => /^[a-z0-9][a-z0-9._-]*$/.test(x) }),
       twoFactor({ issuer: BRAND.name, twoFactorTable: "twoFactors" }),
+      emailOTP({
+        otpLength: 6, expiresIn: 10 * 60, allowedAttempts: 5, storeOTP: "hashed",
+        // Here the email goes out once a service is connected. Until then the page shows the code.
+        sendVerificationOTP: async () => { if (!CODE_ON_SCREEN) throw new Error("No email service is connected."); },
+      }),
       nextCookies(), // must be the last one
     ],
   });

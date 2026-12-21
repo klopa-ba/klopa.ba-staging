@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MIN } from "@/core/hours";
+import { orderNo } from "@/core/orders";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { whenLabel } from "@/i18n/when";
 import { localTime } from "@/core/hours";
@@ -43,13 +44,14 @@ export function useLive(lang: Lang, branch: string | undefined, page: string) {
       const orders = old ? p.orders.filter((o) => !old.ids.has(o.id)) : [], bookings = old ? p.bookings.filter((b) => !old.ids.has(b.id)) : [];
       let wait = 0;
       const ring = (name: string, text: string) => { play(name, wait); wait += 1.3; toast(text, true); };
-      const booked = bookings.at(-1), call = orders.filter((o) => o.kind !== "order").at(-1), order = orders.filter((o) => o.kind === "order").at(-1);
+      const booked = bookings.at(-1), call = orders.filter((o) => o.kind !== "order").at(-1), order = orders.filter((o) => o.kind === "order" && o.channel === "tables").at(-1), pickup = orders.filter((o) => o.channel === "pickup").at(-1);
       if (booked) ring(p.sounds.online, fill(t("alert.booking"), { n: whenLabel(lang, booked.at, localTime(new Date()).day) }));
       if (call) ring(p.sounds.call, fill(t(`alert.${call.kind}`), { n: call.table }));
       if (order) ring(p.sounds.table, fill(t("alert.order"), { n: order.table }));
+      if (pickup) ring(p.sounds.online, fill(t("alert.pickup"), { n: orderNo(pickup.number) }));
       // Nobody answered: it rings again after every pause that the shop chose.
       const slots = new Map(p.orders.map((o) => [o.id, Math.floor((p.now - o.at) / (p.remind * MIN))]));
-      if (old && !wait && p.orders.some((o) => (slots.get(o.id) ?? 0) > (old.slots.get(o.id) ?? 0))) play(p.sounds.table);
+      if (old && !wait && p.orders.some((o) => (slots.get(o.id) ?? 0) > (old.slots.get(o.id) ?? 0))) play(p.orders.every((o) => o.channel === "pickup") ? p.sounds.online : p.sounds.table);
       let drawn = old?.drawn ?? p.version;
       // An open window keeps its text; the page is drawn as soon as it is closed.
       if (draws && drawn !== p.version && !document.querySelector("#modal[open]")) { router.refresh(); drawn = p.version; }

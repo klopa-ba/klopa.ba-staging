@@ -32,7 +32,7 @@ export function MenuView({ lang, id, menu, shop, daily, day, dailyLink }: Props)
     return () => spy.disconnect();
   }, [ids]);
 
-  const cards = (dishes: Dish[]) => <div className="menu-list">{dishes.map((d) => <DishCard key={d.id} lang={lang} dish={d} add={shop.table} onOpen={() => setOpen(d)} />)}</div>;
+  const cards = (dishes: Dish[]) => <div className="menu-list">{dishes.map((d) => <DishCard key={d.id} lang={lang} dish={d} add={Boolean(shop.how)} onOpen={() => setOpen(d)} />)}</div>;
   if (!menu.length && !daily.length) return <Empty title={t("menu.soonTitle")} text={t("menu.soonText")} />;
   return (
     <div id={id} className="profile-menu">

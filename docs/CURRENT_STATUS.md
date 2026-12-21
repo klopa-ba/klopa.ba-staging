@@ -2,7 +2,7 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 21 December 2026.** Phases 2 (digital menu), 3 (reservations) and 4 (table orders) are built. The owners have not tried phases 3 and 4 yet.
+**Last update: 21 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders) and 5 (pickup) are built. The owners have not tried phases 3, 4 and 5 yet.
 
 ## In short
 
@@ -29,11 +29,13 @@ Every push to `main` runs the checks on GitHub, applies new migrations and publi
 
 Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md). What was finished in each update is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. Pages in Bosnian and English, menus also in German and Turkish.
-- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications.
+- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. With a profile (email and code): order for pickup now or at a chosen time, follow and cancel the order, order again, favourites, notifications, profile. Pages in Bosnian and English, menus also in German and Turkish.
+- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications. Pickup: on the same board with a filter, money received, did not come, corrections, completion by time, and the cash page with closing the day.
 - **Admin:** overview, notifications, all accounts with new passwords and more Admins, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
 
-Pickup and delivery can already be chosen as services of a shop, but **guests cannot use them yet**. The pages say so.
+Delivery can already be chosen as a service of a shop, but **guests cannot use it yet**. The cart says that it is coming soon.
+
+**The sign-in code of customers is shown on the screen**, because we send no emails (`src/config/sign-in.ts`). So anybody who knows a test email address can open that test account. Use only invented data.
 
 Klopa only sends a table order to the staff. Guests pay at the cash register of the shop, and nothing here is a fiscal receipt.
 
@@ -48,7 +50,10 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | The certificate of the online database is not checked | Somebody in between could pretend to be the database. See [SECURITY.md](SECURITY.md) | Before real guests |
 | Photos are in the database | The free plan has 500 MB, about 500 photos | Before about 500 photos |
 | Changes of categories, sold-out dishes and closed days are not in the activity | An owner cannot see who did it | With the worker PINs |
-| Guests get no message about their reservation | The answer is only under "My reservations", so staff should call the guest about a refusal | Messages are phase 8 |
+| **Customers see their sign-in code on the screen** | It proves nothing about the email. Set `CODE_ON_SCREEN` to false only after an email service is connected in `src/server/auth.ts` | Before real customers. Needs our own domain |
+| No sign-in with Google (C-ACCOUNT-1) | It needs a Google project and a key | If the owners want it |
+| Customers cannot delete their account or change their email themselves | The law asks for a way to do it | Before real customers |
+| Guests get no email or SMS about a reservation or order | The answer is only in the app, so staff should call the guest about a refusal | Messages are phase 8 |
 | Sound works only while a page of the shop is open, and after one tap on it | Browsers do not allow more. A sleeping tablet hears nothing. The order board asks for news every 8 seconds, other pages every 30 | An app or push messages, if shops need it |
 | Nobody tried many shops with open boards on the free plan | Each open board asks about 450 times an hour. Enough for 5 shops, but watch the limits of Vercel | Before more shops |
 | Anybody can reserve with an invented phone number | We cannot check numbers without SMS. Limits, manual confirmation and the block list help | If it becomes a problem |
@@ -60,7 +65,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 ## Next steps
 
 1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
-2. **Phase 5, pickup.** Customer accounts, times and cash. `orders.channel` already knows `pickup` and `delivery`, and the sixth column of the board and the filter by kind of order come with them.
+2. **Phase 6, delivery.** Zones, addresses and the driver screen. `orders.channel` already knows `delivery`, and `CHANNELS` in `src/core/orders.ts` lists what the pages show. Where the map comes from is a decision for the owners.
 3. Later: worker PINs (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
 
 ## How to work
@@ -80,6 +85,9 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 - Everything that takes or moves a table goes through `oneAtATime` in `src/server/bookings.ts`. Without it two guests can win. `tests/two-guests.test.ts` checks this on GitHub with a real PostgreSQL. At home it is skipped.
 - Everything that adds or changes an order goes through `oneOrderAtATime` in `src/server/orders.ts`, and first calls `closeByTime`. No program runs in the background: what the clock should close is closed before every reading.
+- Customers have no rights in the database. `src/server/customer.ts`, `customer-orders.ts` and `customer-news.ts` work for them, and every query must filter by the id of the signed-in customer.
+- `Me` from `getCustomer` can be half finished (`ready: false`): signed in, but without name and phone. Use `getReadyCustomer` in actions.
+- A pickup order that is not paid stays on the board, also from days before. The cash of a day counts the moment of payment, not of the order.
 - A page that is made on the server cannot call a function from a file with `"use client"`, only show its components. The checks do not find this, only opening the page does. Plain texts of orders are therefore in `src/ui/order-text.ts`.
 - The floor plan (`src/ui/prototype/floor.js`) is copied from the prototype by `npm run look`. It talks with messages, and `src/ui/FloorPlan.tsx` answers.
 - Replacing many files while the app runs can give a 404 or 500 once. Restart the app.

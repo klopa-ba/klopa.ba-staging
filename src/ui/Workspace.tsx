@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegments } from "next/navigation";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { acceptingAction, signOutAction } from "@/server/actions";
 import type { ShopFrame } from "@/server/shop-frame";
+import { AccountMenu } from "./AccountMenu";
 import { useAction } from "./ActionButton";
 import { Icon, type IconName } from "./Icon";
 import { Count, Logo, Pill, STATUS_TONE } from "./kit";
@@ -48,6 +49,7 @@ export function Workspace(props: Props) {
     ] },
     { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.manages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
     { title: "nav.firmGroup", items: [
+      shop?.cash && { href: `${base}/cash`, icon: "cash", text: "nav.cash" },
       shop?.manages && { href: `${base}/settings`, icon: "gear", text: "shop.settings" },
       props.isOwner && { href: "/accounts", icon: "users", text: "accounts.title" },
       props.isOwner && { href: "/activity", icon: "history", text: "log.title" },
@@ -81,12 +83,12 @@ export function Workspace(props: Props) {
           {shop ? (
             <>
               <select id="venue-pick" aria-label={t("nav.pick")} value={shop.slug} disabled={asShop} onChange={(e) => router.push(`/shop/${e.target.value}`)}>{shops.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
-              {shop.status !== "active" ? <Pill tone={STATUS_TONE[shop.status]}>{t(`status.${shop.status}` as TextKey)}</Pill> : shop.orders && (shop.manages
+              {shop.status !== "active" ? <Pill tone={STATUS_TONE[shop.status]}>{t(`status.${shop.status}` as TextKey)}</Pill> : shop.sells && (shop.manages
                 ? <Toggle lang={lang} action={acceptingAction} fields={{ branch: shop.id }} on={shop.accepting} name={t("biz.accepting")} yes="biz.accepting" no="biz.paused" /> : !shop.accepting && <Pill tone="amber">{t("biz.paused")}</Pill>)}
             </>
           ) : <strong>{t("admin.platform")}</strong>}
           <span className="grow" />
-          {shop?.status === "active" && shop.orders && <Link className="btn small ink" href={`${base}/new`}><Icon name="plus" />{t("entry.title")}</Link>}
+          {shop?.status === "active" && shop.sells && <Link className="btn small ink" href={`${base}/new`}><Icon name="plus" />{t("entry.title")}</Link>}
           {shop?.status === "active" && <a className="link hide-mobile" href={shop.link} target="_blank" rel="noopener">{t("services.asGuest")}</a>}
           <div className="head-tools"><LanguageSwitch lang={lang} english={props.english} />{news && <Link href={shop ? `${base}/notifications` : "/notifications"} className={`icon-btn bell ${onNews ? "active" : ""}`} aria-label={bell} title={bell} aria-current={onNews ? "page" : undefined}><Icon name="bell" /><Count n={unread} /></Link>}<Account lang={lang} name={person} sub={role} /></div>
         </header>
@@ -100,26 +102,12 @@ export function Workspace(props: Props) {
   );
 }
 
-const COLORS = ["#7c1f4b", "#1f6673", "#35603d", "#6a4c8c", "#8a4b12", "#2f5279"];
-
-/** The round picture in the head that opens a small menu. */
 function Account({ lang, name, sub }: { lang: Lang; name: string; sub: string }) {
-  const t = translator(lang), box = useRef<HTMLDetailsElement>(null), [run, busy] = useAction(lang);
-  useEffect(() => {
-    const close = (e: Event) => { if (box.current && (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current.contains(e.target as Node))) box.current.open = false; };
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", close); };
-  }, []);
-  const face = <span className="avatar" style={{ background: COLORS[[...name].reduce((s, x) => s + x.charCodeAt(0), 0) % COLORS.length] }} aria-hidden="true">{name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>;
+  const t = translator(lang), [run, busy] = useAction(lang);
   return (
-    <details className="account" ref={box}>
-      <summary aria-label={`${t("nav.account")}: ${name}`} title={name}>{face}</summary>
-      <div className="account-box">
-        <div className="row">{face}<div><strong>{name}</strong><br /><small>{sub}</small></div></div>
-        <Link href="/password" onClick={() => { box.current!.open = false; }}><Icon name="gear" />{t("password.title")}</Link>
-        <button type="button" disabled={busy} onClick={() => run(signOutAction, {})}><Icon name="out" />{t("sign.out")}</button>
-      </div>
-    </details>
+    <AccountMenu label={`${t("nav.account")}: ${name}`} name={name} sub={sub}>
+      <Link href="/password"><Icon name="gear" />{t("password.title")}</Link>
+      <button type="button" disabled={busy} onClick={() => run(signOutAction, {})}><Icon name="out" />{t("sign.out")}</button>
+    </AccountMenu>
   );
 }

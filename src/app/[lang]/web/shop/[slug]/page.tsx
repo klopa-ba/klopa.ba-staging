@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
 import { translator, type Lang } from "@/i18n/texts";
+import { getCustomer } from "@/server/access";
+import { myFavourites } from "@/server/customer";
 import { guestBox } from "@/server/guest-bookings";
 import { tableState } from "@/server/guest-orders";
 import { getGuestShop } from "@/server/guest-shop";
@@ -11,6 +13,7 @@ import { CopyLink } from "@/ui/CopyLink";
 import { LangPick } from "@/ui/LangPick";
 import { SiteFrame } from "@/ui/frames";
 import { BookBox } from "@/ui/GuestBookings";
+import { Heart } from "@/ui/Heart";
 import { Icon } from "@/ui/Icon";
 import { Cover, Pill, VenueLogo } from "@/ui/kit";
 import { MenuView } from "@/ui/MenuView";
@@ -29,16 +32,16 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
   await connection();
   const t = translator(lang), shop = await getGuestShop((await params).slug, lang);
   if (!shop) notFound();
-  const [box, table] = await Promise.all([guestBox(shop.slug), tableState(shop.slug)]), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
+  const [box, table, me] = await Promise.all([guestBox(shop.slug), tableState(shop.slug), getCustomer()]), hearts = await myFavourites(me?.ready ? me.id : undefined), pickup = shop.services.includes("pickup"), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
   const today = shop.closedDays.some((c) => c.day === day) ? undefined : shop.hours.find((h) => h.weekday === weekday), phone = shop.phone.replace(/[^+0-9]/g, "");
   return (
-    <SiteFrame lang={lang} alone={!shop.listed}>
+    <SiteFrame lang={lang} alone={!shop.listed} at="home">
       <title>{shop.name}</title>
       <div className="page">
         {shop.listed && <Link className="back" href="/"><Icon name="back" />{t("venue.all")}</Link>}
         <div className="venue-hero"><Cover shop={shop} size="large" /></div>
         <div className="venue-top">
-          <div className="row between"><VenueLogo shop={shop} /><div className="row" style={{ alignSelf: "end" }}><CopyLink lang={lang} link={`/shop/${shop.slug}`} look="icon-btn" /></div></div>
+          <div className="row between"><VenueLogo shop={shop} /><div className="row" style={{ alignSelf: "end" }}><CopyLink lang={lang} link={`/shop/${shop.slug}`} look="icon-btn" />{shop.listed && <Heart lang={lang} shop={{ slug: shop.slug, name: shop.name }} on={hearts.has(shop.id)} guest={!me?.ready} half={me && !me.ready ? me.email : undefined} />}</div></div>
           <div className="stack tight">
             <div className="row wrap"><h1>{shop.name}</h1><Pill tone={until ? "green" : "red"}>{until ? `${t("hours.openNow")} ${until}` : t("venue.closed")}</Pill></div>
             <p>{lang === "en" ? shop.description_en || shop.description_bs : shop.description_bs}</p>
@@ -50,12 +53,13 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
           </div>
         </div>
         {/* The browser keeps the page before this one, so these targets carry the name of the shop. */}
-        <nav className="row wrap profile-nav" aria-label={shop.name}>{box.on && <a className="btn small light" href={`#profile-reserve-${shop.slug}`}><Icon name="calendar" />{t("service.reservations")}</a>}<a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="menu" />{t("shop.menu")}</a><a className="btn small light" href={`#profile-hours-${shop.slug}`}><Icon name="clock" />{t("hours.title")}</a></nav>
+        <nav className="row wrap profile-nav" aria-label={shop.name}>{box.on && <a className="btn small light" href={`#profile-reserve-${shop.slug}`}><Icon name="calendar" />{t("service.reservations")}</a>}{pickup && !table && <a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="bag" />{t("service.pickup")}</a>}<a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="menu" />{t("shop.menu")}</a><a className="btn small light" href={`#profile-hours-${shop.slug}`}><Icon name="clock" />{t("hours.title")}</a></nav>
+        {!table && pickup && (!shop.accepting || shop.paused.includes("pickup")) && <p className="notice red">{t(shop.accepting ? "checkout.paused" : "venue.pausedNotice")}</p>}
         {table && <TableBar lang={lang} state={table} />}
         <BookBox lang={lang} shop={shop} box={box} />
         {shop.menu.length + shop.daily.length > 0 && <LangPick lang={lang} shop={shop} />}
         <div className="mix-catalog">
-          <MenuView lang={lang} id={`profile-menu-${shop.slug}`} shop={{ slug: shop.slug, name: shop.name, color: shop.cover_color, groups: shop.groups, table: Boolean(table) }} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(weekday))} day={t(`day.${weekday as 0}`)} dailyLink={`/shop/${shop.slug}/daily`} />
+          <MenuView lang={lang} id={`profile-menu-${shop.slug}`} shop={{ slug: shop.slug, name: shop.name, color: shop.cover_color, groups: shop.groups, how: table ? "tables" : pickup ? "pickup" : "" }} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(weekday))} day={t(`day.${weekday as 0}`)} dailyLink={`/shop/${shop.slug}/daily`} />
           <section className="panel" id={`profile-hours-${shop.slug}`} style={{ marginTop: 20 }}>
             <h2 style={{ marginBottom: 12 }}>{t("hours.title")}</h2>
             {!shop.hours.length ? <p className="muted sm">{t("hours.missing")}</p> : (

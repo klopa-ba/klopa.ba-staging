@@ -90,7 +90,7 @@ export async function myReservations() {
   if (!secrets.length) return [];
   return work(async (tx) => {
     const rows = await tx.selectFrom("bookings as b").innerJoin("branches as s", "s.id", "b.branch_id")
-      .select(["b.id", "b.secret_hash", "b.at", "b.duration", "b.guests", "b.note", "b.status", "b.reason", "b.seated_at", "b.completed_at", "s.slug", "s.name", "s.address", "s.phone", "s.logo_text", "s.color", "s.status as shop_status", "s.paused"])
+      .select(["b.id", "b.secret_hash", "b.at", "b.duration", "b.guests", "b.note", "b.status", "b.reason", "b.closed_by", "b.created_at", "b.answered_at", "b.seated_at", "b.completed_at", "s.slug", "s.name", "s.address", "s.phone", "s.logo_text", "s.color", "s.status as shop_status", "s.paused"])
       .where("b.secret_hash", "in", secrets.map(hash)).orderBy("b.at").execute();
     const tables = rows.length
       ? await tx.selectFrom("booking_tables as x").innerJoin("shop_tables as t", (j) => j.onRef("t.branch_id", "=", "x.branch_id").onRef("t.id", "=", "x.table_id")).select(["x.booking_id", "t.name"]).where("x.booking_id", "in", rows.map((r) => r.id)).orderBy("x.position").execute()
@@ -99,7 +99,7 @@ export async function myReservations() {
     return rows.map((r) => {
       const times = { status: r.status as "pending", at: r.at.getTime(), duration: r.duration, seatedAt: r.seated_at?.getTime() ?? null, completedAt: r.completed_at?.getTime() ?? null };
       return {
-        id: r.id, secret: secrets.find((s) => hash(s) === r.secret_hash)!, at: times.at, end: endOf(times), shown: shownStatus(times, now), ahead: isAhead(times, now), guests: r.guests, note: r.note, reason: r.reason as "full" | "closed" | "other" | null,
+        id: r.id, createdAt: r.created_at.getTime(), answeredAt: r.answered_at?.getTime() ?? null, yes: r.status === "confirmed", no: r.closed_by === "shop" && (r.status === "declined" || r.status === "cancelled"), secret: secrets.find((s) => hash(s) === r.secret_hash)!, at: times.at, end: endOf(times), shown: shownStatus(times, now), ahead: isAhead(times, now), guests: r.guests, note: r.note, reason: r.reason as "full" | "closed" | "other" | null,
         tables: tables.filter((t) => t.booking_id === r.id).map((t) => t.name), canChange: r.shop_status === "active" && !r.paused.includes("reservations"),
         shop: { slug: r.slug, name: r.name, address: r.address, phone: r.phone, logo_text: r.logo_text, color: r.color },
       };

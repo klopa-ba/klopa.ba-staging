@@ -29,8 +29,10 @@ legend.label { margin-bottom: 6px; }
 .book-mine { gap: var(--s2); margin: 6px 0; }
 /* The end of a visit goes under its beginning. */
 .book-time small { display: block; margin-top: 4px; }
-/* The cart at a table. There is no bar with tabs below it as in the prototype, and a computer shows it too. */
-.cart-bar { display: flex !important; bottom: var(--s3); max-width: 520px; margin: 0 auto; }
+/* The button that opens the cart. A computer shows it too, and a shop that stands alone has no bar with tabs below it. */
+.cart-bar { display: flex !important; max-width: 520px; margin: 0 auto; }
+body:not(:has(.tabbar)) .cart-bar { bottom: var(--s3); }
+@media (min-width: 961px) { .cart-bar { bottom: var(--s3); } }
 .cart-space { height: 64px; }
 
 /* Order board: five steps (the sixth, "on the way", comes with delivery), and a narrow menu that does not cut its counters */

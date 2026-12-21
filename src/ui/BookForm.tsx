@@ -34,11 +34,11 @@ export function SeatPicker({ lang, tables, chosen, onChange }: { lang: Lang; tab
 
 type Props = { lang: Lang; name: string; now: number; shop: BookShop; onClose: () => void; onRefused?: () => void } & (
   | { staff: true; branch: string }
-  | { staff?: false; slug: string; phone: string; floors: Floor[]; old?: GuestBookingData["old"] });
+  | { staff?: false; slug: string; phone: string; floors: Floor[]; old?: GuestBookingData["old"]; /** The profile of a customer who is signed in. */ me?: { name: string; phone: string } });
 
 /** The window for a reservation: a guest on the page of the shop, or staff when somebody calls. */
 export function BookForm(props: Props) {
-  const { lang, name, now, shop, staff, onClose, onRefused } = props, t = translator(lang), old = staff ? undefined : props.old, today = localTime(new Date(now)).day;
+  const { lang, name, now, shop, staff, onClose, onRefused } = props, t = translator(lang), old = staff ? undefined : props.old, me = staff ? undefined : props.me, today = localTime(new Date(now)).day;
   const how = { now, staff, duration: old?.duration }, most = mostGuests(shop, staff, old?.guests), days = freeDays(shop, how);
   const [guests, setGuests] = useState(Math.min(old?.guests ?? 2, most));
   const [day, setDay] = useState(() => (old && days.includes(old.day) ? old.day : days.find((d) => slots(shop, d, Math.min(2, most), how).some((s) => s.free)) ?? days[0]));
@@ -96,8 +96,8 @@ export function BookForm(props: Props) {
             </>
           )}
           <div className="field-row">
-            <Field label={t("book.name")} name="name" defaultValue={old?.name} minLength={2} maxLength={60} autoComplete={staff ? "off" : "name"} />
-            <Field label={t("shop.phone")} name="phone" type="tel" defaultValue={old?.phone} maxLength={20} autoComplete={staff ? "off" : "tel"} />
+            <Field label={t("book.name")} name="name" defaultValue={old?.name ?? me?.name} minLength={2} maxLength={60} autoComplete={staff ? "off" : "name"} />
+            <Field label={t("shop.phone")} name="phone" type="tel" defaultValue={old?.phone ?? me?.phone} maxLength={20} autoComplete={staff ? "off" : "tel"} />
           </div>
           <Field label={t("book.note")} name="note" defaultValue={old?.note} maxLength={120} placeholder={t("book.notePh")} required={false} />
           {!staff && <div className="trap" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>}

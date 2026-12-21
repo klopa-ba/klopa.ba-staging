@@ -12,6 +12,8 @@ All from 21 December 2026.
 
 | Decision | Reason |
 |---|---|
+| **Customers sign in with an email and a code, and the test site shows the code on the screen** | Same steps as in the prototype, and nothing to set up. Everybody who knows a test address can open it, so only invented data. Real emails before real customers |
+| Google sign-in waits | It needs a Google project and a key |
 | **Klopa only sends the order of a table to the staff.** No open table bill, no "paid" button. Guests pay at the cash register of the shop | Simpler, and the shop needs its fiscal cash register anyway |
 | Admin can set a new password for every owner and staff member, and there can be several Admins | Klopa must be able to help every shop. Before, only the owner could do it for the staff |
 | Worker PINs for a shared tablet can wait | Table orders are more useful first |
@@ -64,5 +66,10 @@ All from 21 December 2026.
 | What the clock closes is closed before every reading, not by a timed job | No extra service, and nobody ever sees an old state |
 | One lock for each shop, not a rule in the table, stops two guests from getting one table | The rules also count all seats, blocked times and guests who stay longer. A test on real PostgreSQL proves it |
 | A guest without an account is known by a secret link in a cookie | No password, and it can be opened on another device |
-| A risky customer has 3 missed reservations. In the prototype it is 3 orders | There are no orders yet |
+| A risky customer has 3 orders that were not picked up. Missed reservations are shown, but do not count. This replaces "3 missed reservations" | As in the prototype, now that there are orders |
+| Customers have no rights in PostgreSQL | One place with all checks for orders, and nothing to forget in the policies |
+| Favourites need a profile | They then work on every device. In the prototype they belong to the demo account too |
+| Signing out empties the cart | The device may be shared |
+| "Money received" is separate from the step of the order, and a paid order never goes back to preparation | The cash of a day must always fit the orders |
+| The cash page counts only pickup | Guests at a table pay at the cash register of the shop |
 | The floor plan is the code of the prototype, copied by the script | It was already agreed and tried. Writing it again would bring new mistakes |

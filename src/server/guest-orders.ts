@@ -5,7 +5,7 @@ import { sql } from "kysely";
 import type { z } from "zod";
 import { MIN, openUntil } from "@/core/hours";
 import type { guestCall, guestOrder } from "@/core/order-input";
-import { isOpen, readVisit, TABLE_COOKIE, type Kind } from "@/core/orders";
+import { CLOSED, isOpen, readVisit, TABLE_COOKIE, type Kind } from "@/core/orders";
 import type { TextKey } from "@/i18n/texts";
 import { systemDb } from "@/db";
 import { Refused } from "./accounts";
@@ -93,13 +93,14 @@ const ask = (slug: string, kind: Kind, run: (tx: Tx, v: Visit) => Promise<void>,
     return { wait };
   });
 
-export const orderFromTable = (d: z.output<typeof guestOrder>) =>
+/** `customer`: a guest who is signed in also finds this order later under "My orders". */
+export const orderFromTable = (d: z.output<typeof guestOrder>, customer?: { id: string; name: string }) =>
   ask(d.slug, "order", async (tx, v) => {
     const list = await checkedLines(tx, v.branch, d.lines, d.total);
-    await insertOrder(tx, v.branch, { kind: "order", source: "guest", table: v, note: d.note, status: "new", guest_hash: v.hash, once: d.once }, list);
+    await insertOrder(tx, v.branch, { kind: "order", source: "guest", table: v, note: d.note, status: "new", guest_hash: v.hash, once: d.once, customer: customer?.id, name: customer?.name }, list);
   }, async (tx) => Boolean(await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirst())); // sent already, only the answer got lost
 
 /** Calls a waiter or asks for the bill. While the same call is still open, it is not sent twice. */
 export const callFromTable = (d: z.output<typeof guestCall>) =>
   ask(d.slug, d.kind, async (tx, v) => { await insertOrder(tx, v.branch, { kind: d.kind, source: "guest", table: v, note: "", status: "new", guest_hash: v.hash }, []); },
-    async (tx, v) => Boolean(await tx.selectFrom("orders").select(sql`1`.as("x")).where("branch_id", "=", v.branch).where("table_id", "=", v.id).where("kind", "=", d.kind).where("status", "not in", ["completed", "rejected"]).executeTakeFirst()));
+    async (tx, v) => Boolean(await tx.selectFrom("orders").select(sql`1`.as("x")).where("branch_id", "=", v.branch).where("table_id", "=", v.id).where("kind", "=", d.kind).where("status", "not in", CLOSED).executeTakeFirst()));

@@ -147,6 +147,16 @@ export interface Businesses {
   created_at: GeneratedTimestamp;
 }
 
+export interface CashDays {
+  branch_id: string;
+  day: string;
+  counted: number;
+  note: Generated<string>;
+  closed_at: GeneratedTimestamp;
+  user_id: string | null;
+  who: Generated<string>;
+}
+
 export interface Cities {
   id: string;
   name: string;
@@ -182,6 +192,16 @@ export interface CuisineTypes {
   name_en: Generated<string>;
   position: Generated<number>;
   active: Generated<boolean>;
+}
+
+export interface Customers {
+  user_id: string;
+  phone: string;
+  phone_key: string;
+  offers: Generated<boolean>;
+  photo: string | null;
+  seen_at: GeneratedTimestamp;
+  created_at: GeneratedTimestamp;
 }
 
 export interface DishPrices {
@@ -220,6 +240,12 @@ export interface Dishes {
   translations: Generated<unknown>;
   groups: Generated<string[]>;
   parts: Generated<unknown>;
+}
+
+export interface Favourites {
+  user_id: string;
+  branch_id: string;
+  created_at: GeneratedTimestamp;
 }
 
 export interface FloorPlans {
@@ -305,6 +331,8 @@ export interface OrderItems {
   without: Generated<unknown>;
   note: Generated<string>;
   allergens: Generated<string[]>;
+  choices: Generated<unknown>;
+  left_out: Generated<string[]>;
 }
 
 export interface OrderLog {
@@ -333,6 +361,8 @@ export interface OrderRules {
   sound_online: Generated<string>;
   sound_table: Generated<string>;
   sound_call: Generated<string>;
+  pickup_minutes: Generated<number>;
+  timed: Generated<boolean>;
 }
 
 export interface Orders {
@@ -363,6 +393,15 @@ export interface Orders {
   guest_hash: string | null;
   once: string | null;
   updated_at: GeneratedTimestamp;
+  customer_id: string | null;
+  phone: Generated<string>;
+  phone_key: Generated<string>;
+  scheduled_at: Timestamp | null;
+  change_from: number | null;
+  missing: Generated<string[]>;
+  issue_type: string | null;
+  paid_at: Timestamp | null;
+  paid_by: string | null;
 }
 
 export interface PhoneBlocks {
@@ -528,12 +567,15 @@ export interface Database {
   branches: Branches;
   business_types: BusinessTypes;
   businesses: Businesses;
+  cash_days: CashDays;
   cities: Cities;
   closed_days: ClosedDays;
   credentials: Credentials;
   cuisine_types: CuisineTypes;
+  customers: Customers;
   dish_prices: DishPrices;
   dishes: Dishes;
+  favourites: Favourites;
   floor_plans: FloorPlans;
   food_types: FoodTypes;
   memberships: Memberships;

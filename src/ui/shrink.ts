@@ -1,4 +1,4 @@
-import { MAX_BYTES, SMALL } from "@/core/photo";
+import { MAX_BYTES, PROFILE_PHOTO, SMALL } from "@/core/photo";
 
 /** Draws the picture again, smaller. This also removes the camera data, such as the place where it was taken. */
 async function draw(picture: ImageBitmap, width: number, height: number, maxBytes: number): Promise<Blob> {
@@ -22,4 +22,10 @@ export async function addPhoto(data: FormData, file: File, kind: keyof typeof SM
   const scale = Math.min(1, 1200 / Math.max(picture.width, picture.height)), [w, h] = SMALL[kind], side = (n: number) => Math.max(1, Math.round(n * scale));
   data.set("small", await draw(picture, w, h, MAX_BYTES.small), "small.jpg");
   data.set("large", await draw(picture, side(picture.width), side(picture.height), MAX_BYTES.large), "large.jpg");
+}
+
+/** The profile picture: a small square as text, which is saved with the profile. Fails for a file that is not a picture. */
+export async function smallPicture(file: File): Promise<string> {
+  const blob = await draw(await createImageBitmap(file, { imageOrientation: "from-image" }), PROFILE_PHOTO.side, PROFILE_PHOTO.side, PROFILE_PHOTO.bytes);
+  return new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result)); reader.onerror = fail; reader.readAsDataURL(blob); });
 }

@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Role } from "@/core/accounts";
-import { asMember, isLocalDb } from "@/db";
+import { asMember, isLocalDb, systemDb } from "@/db";
 import { auth } from "./auth";
 
 const ADMIN_HOURS = 12;
@@ -18,6 +18,24 @@ const currentSession = cache(async () => {
 export const needsSecondFactor = () => !isLocalDb() || process.env.REQUIRE_SECOND_FACTOR === "1";
 
 /* get… is for actions and gives null for everybody else. require… is for pages and opens the sign-in page. */
+
+/**
+ * The customer who is signed in on the guest website. `ready` is false until the name and phone are filled in, and then nothing can be ordered yet.
+ * Customers have no rights in the database: the server works for them, and always filters by this id.
+ */
+export const getCustomer = cache(async () => {
+  const session = await currentSession();
+  if (!session) return null;
+  const row = await systemDb().selectFrom("users as u").leftJoin("customers as c", "c.user_id", "u.id")
+    .select(["u.id", "u.name", "u.email", "c.phone", "c.phone_key", "c.offers", "c.photo", "c.seen_at"]).where("u.id", "=", session.user.id).where("u.disabled", "=", false)
+    .where((e) => e.not(e.exists(e.selectFrom("memberships as m").select("m.user_id").whereRef("m.user_id", "=", "u.id")))).where((e) => e.not(e.exists(e.selectFrom("platform_admins as a").select("a.user_id").whereRef("a.user_id", "=", "u.id")))).executeTakeFirst();
+  if (!row) return null;
+  const { id, name, email, phone, phone_key, offers, photo, seen_at } = row;
+  return { id, name, email, ready: phone !== null, phone: phone ?? "", phoneKey: phone_key ?? "", offers: offers ?? false, photo, seenAt: seen_at ?? new Date(0) };
+});
+export type Me = NonNullable<Awaited<ReturnType<typeof getCustomer>>>;
+/** Only with a name and phone. */
+export const getReadyCustomer = async () => { const me = await getCustomer(); return me?.ready ? me : null; };
 
 /** The signed-in person of a shop, with fresh rights on every request. */
 export const getMember = cache(async () => {

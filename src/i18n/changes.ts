@@ -12,6 +12,7 @@ export const CHANGES: { date: string; title: [string, string]; items: Change[] }
       { area: "business", bs: "Nova stranica „Dnevna ponuda”: jela za izabrane dane, link i QR kod.", en: "New page “Daily offer”: dishes for chosen days, link and QR code." },
       { area: "business", bs: "Novi meni se može pripremiti u nacrtu, pregledati, objaviti ili odbaciti. Prethodni meni se može vratiti.", en: "A new menu can be prepared as a draft, previewed, published or discarded. The previous menu can be brought back." },
       { area: "business", bs: "Pretraga jela na stranici menija.", en: "Search for dishes on the menu page." },
+      { area: "business", bs: "Dugmad za novo jelo, novu kategoriju, uređivanje i brisanje vide se odmah na stranici menija, i u nacrtu.", en: "The buttons for a new dish, a new category, editing and deleting are visible right on the menu page, also in a draft." },
     ],
   },
   {

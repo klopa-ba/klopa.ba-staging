@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatMoney, plain } from "@/core/menu";
-import { deleteCategoryAction, discardDraftAction, moveCategoryAction, publishDraftAction, restoreMenuAction, saveCategoryAction, setAvailableAction, startDraftAction } from "@/server/actions";
+import { deleteCategoryAction, deleteDishAction, discardDraftAction, moveCategoryAction, publishDraftAction, restoreMenuAction, saveCategoryAction, setAvailableAction, startDraftAction } from "@/server/actions";
 import { getEditedMenu, getMenu } from "@/server/menu";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionForm } from "@/ui/ActionForm";
@@ -18,7 +18,15 @@ export default async function MenuPage(props: ShopProps & { searchParams: Promis
   return (
     <>
       <ShopTabs lang={lang} shop={shop} manages={manages} active="/menu" />
-      <h1>{t("shop.menu")}</h1>
+      <div className="row">
+        <h1>{t("shop.menu")}</h1>
+        {manages && (
+          <div className="row">
+            <a className="button quiet" href="#new-category">+ {t("menu.newCategory")}</a>
+            {all.length > 0 && <Link className="button" href={`${here}/new`}>+ {t("menu.newDish")}</Link>}
+          </div>
+        )}
+      </div>
       {manages && (draft ? (
         <section className="box draft">
           <h2>{t("draft.title")}</h2>
@@ -48,7 +56,7 @@ export default async function MenuPage(props: ShopProps & { searchParams: Promis
         <section key={c.id} className="box">
           <div className="row">
             <h2>{lang === "en" ? c.name_en || c.name_bs : c.name_bs}</h2>
-            {manages && <Link className="link" href={`${here}/new?category=${c.id}`}>{t("menu.newDish")}</Link>}
+            {manages && <Link className="button quiet" href={`${here}/new?category=${c.id}`}>+ {t("menu.newDish")}</Link>}
           </div>
           <ul className="rows">
             {c.dishes.map((d) => (
@@ -64,6 +72,14 @@ export default async function MenuPage(props: ShopProps & { searchParams: Promis
                     <input type="hidden" name="id" value={d.original_id ?? d.id} />
                     <input type="hidden" name="available" value={String(!d.available)} />
                   </ActionForm>
+                )}
+                {manages && (
+                  <>
+                    <Link className="button quiet" href={`${here}/${d.id}`}>{t("menu.editDish")}</Link>
+                    <ActionForm lang={lang} action={deleteDishAction} button="menu.deleteDish" ask={`${d.name_bs}: ${t(draft ? "draft.deleteAsk" : "menu.deleteAsk")}`} quiet silent>
+                      {branch}<input type="hidden" name="id" value={d.id} /><input type="hidden" name="slug" value={shop.slug} /><input type="hidden" name="back" value="menu" />
+                    </ActionForm>
+                  </>
                 )}
               </li>
             ))}
@@ -95,7 +111,7 @@ export default async function MenuPage(props: ShopProps & { searchParams: Promis
         </section>
       ))}
       {manages && !find && (
-        <section className="box">
+        <section id="new-category" className="box">
           <h2>{t("menu.newCategory")}</h2>
           <ActionForm lang={lang} action={saveCategoryAction} button="menu.addCategory">
             {branch}

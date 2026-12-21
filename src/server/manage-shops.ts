@@ -72,6 +72,11 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
     }).execute();
     await tx.insertInto("branch_types").values(s.types.map((type_id) => ({ branch_id: id, type_id }))).execute();
     await tx.insertInto("branch_services").values(s.services.map((service) => ({ branch_id: id, service }))).execute();
+    if (s.application) {
+      const done = await tx.updateTable("applications").set({ status: "accepted", decided_at: new Date(), branch_id: id })
+        .where("id", "=", s.application).where("status", "=", "new").executeTakeFirst();
+      if (!done.numUpdatedRows) throw new NotAllowed(); // decided meanwhile, so nothing is made twice
+    }
     await writeLog(tx, me, business, "shop_created", { about: s.name });
     return slug;
   });

@@ -6,10 +6,11 @@ import { z } from "zod";
 import { portalFor } from "@/config/portals";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
 import { category, dish } from "@/core/menu-input";
-import { closedDay, newShop, openingHours, shopDetails, shopServices, shopStatus } from "@/core/shop";
+import { application, closedDay, newShop, openingHours, shopDetails, shopServices, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
 import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, setPassword, switchAccount } from "./accounts";
+import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setServices, setStatus } from "./manage-shops";
 import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDish, setAvailable } from "./menu";
 import { deletePhoto, newPhoto, photoPlace, savePhoto } from "./photos";
@@ -68,7 +69,7 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
 const FIELD_ERRORS: Record<string, TextKey> = {
   name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
-  small: "error.photo", large: "error.photo", types: "error.choose", services: "error.choose", company: "error.name", owner: "error.name",
+  small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
 };
 const LISTS = ["branches", "allergens", "labels", "types", "services"];
 
@@ -131,7 +132,15 @@ export const removeClosedDayAction = async (_: ActionResult, data: FormData) =>
 export const savePhotoAction = async (_: ActionResult, data: FormData) => run(await getMember(), newPhoto, data, savePhoto);
 export const deletePhotoAction = async (_: ActionResult, data: FormData) => run(await getMember(), photoPlace, data, deletePhoto);
 
+// Everybody: a new shop applies
+export async function applyAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  if (!(await mayApply())) return { error: "error.tooMany" };
+  return run({ id: "" }, application, data, async (_me, a) => { await sendApplication(a); return "/register/sent"; });
+}
+
 // Klopa
+export const rejectApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, rejectApplication);
+export const deleteApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, deleteApplication);
 export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);
 export const setStatusAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopStatus, data, setStatus);
 export const setServicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopServices, data, setServices);

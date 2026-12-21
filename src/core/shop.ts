@@ -16,8 +16,14 @@ const onOff = z.string().optional().transform(Boolean);
 
 export const shopDetails = z.object({ branch: z.uuid(), ...details });
 
+/** The form for a new shop on the guest website. "website" is hidden: only a program that fills in everything writes there. */
+export const application = z.object({
+  name: details.name, address: details.address, phone: details.phone, description: details.description_bs, owner: text(2, 60), company: text(0, 80),
+  city: text(1, 40), types: z.array(z.string()).min(1).max(5), services: z.array(z.enum(SERVICES)).min(1), listed: onOff, website: z.string().optional(),
+});
+
 /** A shop for an owner who is already here, or for a new business with its first owner. */
-export const newShop = z.object({ ...details, city: text(1, 40), types: z.array(z.string()).min(1).max(5), services: z.array(z.enum(SERVICES)).min(1), listed: onOff })
+export const newShop = z.object({ ...details, city: text(1, 40), types: z.array(z.string()).min(1).max(5), services: z.array(z.enum(SERVICES)).min(1), listed: onOff, application: z.uuid().optional() })
   .and(z.union([
     z.object({ business: z.uuid() }),
     z.object({ business: z.literal("").transform(() => null), company: text(2, 80), owner: text(2, 60), username, password }),

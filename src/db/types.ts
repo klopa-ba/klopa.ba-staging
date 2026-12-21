@@ -4,6 +4,24 @@ import type { ColumnType, Generated } from "kysely";
 type Timestamp = ColumnType<Date, Date | string, Date | string>;
 type GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
+export interface Applications {
+  id: Generated<string>;
+  status: Generated<string>;
+  name: string;
+  owner: string;
+  company: Generated<string>;
+  phone: string;
+  address: string;
+  city_id: string;
+  description: Generated<string>;
+  types: string[];
+  services: string[];
+  listed: Generated<boolean>;
+  branch_id: string | null;
+  created_at: GeneratedTimestamp;
+  decided_at: Timestamp | null;
+}
+
 export interface AuditLog {
   id: Generated<string>;
   at: GeneratedTimestamp;
@@ -190,6 +208,7 @@ export interface Verifications {
 }
 
 export interface Database {
+  applications: Applications;
   audit_log: AuditLog;
   branch_services: BranchServices;
   branch_types: BranchTypes;

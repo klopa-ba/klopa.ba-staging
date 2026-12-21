@@ -17,6 +17,7 @@
 | Customer | – | Own orders and data (phase 5) |
 
 - Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop, and can give them a new password. Nobody can make another Admin in the app.
+- Everybody can send the form for a new shop. It creates no account and no shop. One visitor can send 10 in 10 minutes, all together 60, and at most 200 can wait. A hidden field stops simple spam programs.
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
 - Staff stay signed in for 30 days, Admin for 12 hours.
@@ -46,6 +47,7 @@
 ## Personal data
 
 - Staging: invented names and phone numbers only.
+- Requests of new shops contain a name and phone number. Only Admin sees them, and can delete the data after deciding.
 - Before real guests: legal advice on the data protection law (Official Gazette of BiH 12/25), and a developer's review.
 
 - Photos are drawn again on the phone before sending. This removes the place where they were taken. The server refuses a photo that still has such data, and any file that is not a JPEG.

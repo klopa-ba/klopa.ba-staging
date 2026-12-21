@@ -4,6 +4,7 @@ import Link from "next/link";
 import { translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { signOutAction } from "@/server/actions";
+import { countApplications } from "@/server/applications";
 import { ActionForm } from "@/ui/ActionForm";
 import { PortalFrame } from "@/ui/PortalFrame";
 
@@ -21,11 +22,11 @@ export default async function AdminLayout({ children, params }: Props) {
 }
 
 async function Links({ lang }: { lang: Lang }) {
-  await requireAdmin();
-  const t = translator(lang);
+  const me = await requireAdmin(), t = translator(lang), waiting = await countApplications(me.id);
   return (
     <>
       <Link href="/">{t("shops.all")}</Link>
+      <Link href="/applications">{t("apply.list")}{waiting > 0 && ` (${waiting})`}</Link>
       <Link href="/activity">{t("log.title")}</Link>
       <Link href="/changes">{t("changes.title")}</Link>
       <Link href="/password">{t("password.title")}</Link>

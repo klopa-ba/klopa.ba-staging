@@ -2,6 +2,28 @@
 
 Written by `npm run db:generate` from the migrations. Do not change by hand.
 
+## applications
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `status` | text | no | CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'rejected'::text]))) |  |
+| `name` | text | no | CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 60))) |  |
+| `owner` | text | no | CHECK (((length(TRIM(BOTH FROM owner)) >= 2) AND (length(TRIM(BOTH FROM owner)) <= 60))) |  |
+| `company` | text | no | CHECK ((length(company) <= 80)) |  |
+| `phone` | text | no | CHECK ((length(phone) <= 20)) |  |
+| `address` | text | no | CHECK ((length(address) <= 100)) |  |
+| `city_id` | text | no | FOREIGN KEY (city_id) REFERENCES cities(id) |  |
+| `description` | text | no | CHECK ((length(description) <= 300)) |  |
+| `types` | text[] | no | CHECK (((cardinality(types) >= 1) AND (cardinality(types) <= 5))) |  |
+| `services` | text[] | no | CHECK (((cardinality(services) >= 1) AND (services <@ ARRAY['menu'::text, 'reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
+| `listed` | boolean | no |  |  |
+| `branch_id` | uuid | yes | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE SET NULL | The shop that Admin made from it. |
+| `created_at` | timestamp with time zone | no |  |  |
+| `decided_at` | timestamp with time zone | yes |  |  |
+
+Who may do what: admin decides on applications (UPDATE, app_member); admin deletes decided applications (DELETE, app_member); admin reads applications (SELECT, app_member).
+
 ## audit_log
 
 | Column | Type | Can be empty | Rules and links | Note |

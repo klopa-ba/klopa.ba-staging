@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
+import Link from "next/link";
+import { connection } from "next/server";
 import { readFind } from "@/core/find";
 import { openUntil } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
@@ -17,11 +19,13 @@ export default async function HomePage({ params, searchParams }: Props) {
     <PortalFrame lang={lang}>
       <h1>{t("web.title")}</h1>
       <Suspense fallback={<p className="muted" role="status">{t("app.loading")}</p>}><Shops lang={lang} searchParams={searchParams} /></Suspense>
+      <p className="box row">{t("apply.question")} <Link href="/register" className="link">{t("apply.title")}</Link></p>
     </PortalFrame>
   );
 }
 
 async function Shops({ lang, searchParams }: { lang: Lang; searchParams: Props["searchParams"] }) {
+  await connection(); // "open now" needs the time of this visit
   const params = await searchParams, saved = (await cookies()).get("klopa_town")?.value;
   let find = readFind(params, saved), result = await searchShops(find);
   // The remembered town may have no shops any more.

@@ -37,6 +37,7 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 | C-SHOP-5 Jump to a category | Started: the bar does not mark the category on the screen |
 | C-SHOP-10 Closed or paused | Started: hours and closed days, without pausing |
 | C-DISH-1 Dish | Started: photo in a window, without old price |
+| C-PARTNER-1 Registration form | Done: goes to Admin as a request. Accepting it fills in the form for a new shop |
 | B-SERVICES-4 Links and QR codes | Started: one for the shop |
 | B-MENU-1 Menu page | Started: without search for staff |
 | B-MENU-3, 5, 7, 10 Categories, sold out, allergens and labels, delete a dish | Done. All 14 allergens instead of 10 |
@@ -52,7 +53,7 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 1. Old price, highlight text, daily offer, drafts, German and Turkish.
 2. Home page: sorting. Sharing the shop.
-3. Registration form for new shops and requests for services.
+3. Requests for more services from a shop that is already here.
 4. Admin: overview, notifications, company data, notes, reminders, lists, settings, opening as the shop.
 
 ## Open decisions
@@ -73,5 +74,6 @@ All from 21 December 2026.
 - A phone number is blocked per shop. Shops can report it, and Admin decides on a block for all shops.
 - A shop can use one shared account or several. One owner can have several shops, with one overview.
 - Vercel's free plan for staging, on the personal account of one owner. The GitHub project stays public. Invented data only.
+- A new shop applies without an account. Admin calls the owner, creates the shop and tells the owner the sign-in details, because we send no email.
 - Photos are kept in the database, made small on the phone. One for each dish and one cover for each shop. They move to file storage before we have many shops.
 - We do not own `klopa.ba`. The name may change.

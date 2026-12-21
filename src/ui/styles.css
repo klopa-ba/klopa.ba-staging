@@ -118,6 +118,8 @@ a.button { display: inline-flex; align-items: center; }
 .hours { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s4); margin: 0; }
 .hours dd { margin: 0; }
 /* The fields for a new business show only while "New business" is chosen. */
+.trap { position: absolute; left: -9999px; }
+.application { overflow-wrap: anywhere; }
 .new-business { display: none; }
 form:has(select[name="business"] option[value=""]:checked) .new-business { display: grid; gap: var(--s3); }
 

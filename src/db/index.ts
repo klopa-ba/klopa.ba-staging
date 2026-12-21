@@ -17,7 +17,7 @@ function connect(): Kysely<Database> {
 }
 
 /**
- * All rights, no protection by PostgreSQL. Only for sign-in and accounts (src/server/auth.ts, src/server/limits.ts).
+ * All rights, no protection by PostgreSQL. Only for sign-in, accounts and new applications (src/server/auth.ts, limits.ts, applications.ts).
  * Everything else uses asVisitor or asMember.
  */
 export const systemDb = () => (store.klopaDb ??= connect());

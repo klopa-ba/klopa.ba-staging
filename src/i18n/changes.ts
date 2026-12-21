@@ -4,6 +4,15 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Registracija objekta", "Registering a shop"],
+    items: [
+      { area: "web", bs: "Novi objekat se prijavljuje obrascem. Link je na dnu početne stranice.", en: "A new shop applies with a form. The link is at the bottom of the home page." },
+      { area: "admin", bs: "Stranica „Zahtjevi” s brojem novih. Admin prihvata ili odbija, a poslije može obrisati podatke.", en: "A page “Requests” with the number of new ones. Admin accepts or rejects, and can delete the data afterwards." },
+      { area: "admin", bs: "Kod prihvatanja je obrazac za novi objekat već popunjen, s predloženim korisničkim imenom i lozinkom.", en: "When accepting, the form for a new shop is already filled in, with a suggested username and password." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Fotografije i pretraga", "Photos and search"],
     items: [
       { area: "web", bs: "Pretraga objekata i jela dok kucate, i bez kvačica: „cevapi” nalazi ćevape.", en: "Search for shops and dishes while typing, also without special letters." },

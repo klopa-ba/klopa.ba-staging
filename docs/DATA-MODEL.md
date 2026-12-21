@@ -15,6 +15,7 @@ business (the owner's company)
 ```
 user ── membership (role) ── business or one of its shops
   └─ sessions, credentials, two_factors: only for sign-in, closed for everybody
+applications: requests of new shops, until Admin decides. An accepted one points to its shop
 audit_log: who did what and when. Rows are only added
 ```
 

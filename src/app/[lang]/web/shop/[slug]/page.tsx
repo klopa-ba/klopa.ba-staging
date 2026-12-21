@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
@@ -49,7 +50,8 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
           {shop.closedDays.map((c) => [<dt key={c.day}>{c.day.split("-").reverse().join(".")}.</dt>, <dd key={`c${c.day}`}>{t("hours.closed")}{c.label && `, ${c.label}`}</dd>])}
         </dl>
       </details>
-      <MenuView lang={lang} menu={shop.menu.filter((c) => c.dishes.length)} />
+      {shop.daily.length > 0 && <p><Link className="link" href={`/shop/${shop.slug}/daily`}>{t("daily.week")}</Link></p>}
+      <MenuView lang={lang} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(today))} dailyTitle={`${t("daily.title")}: ${t(`day.${today as 0}`)}`} />
     </div>
   );
 }

@@ -1,0 +1,79 @@
+import "server-only";
+import { sql } from "kysely";
+import { asMember } from "@/db";
+import { NotAllowed } from "./accounts";
+import { logForShop, type Tx } from "./menu";
+
+/* A draft is a second copy of the categories and dishes. PostgreSQL hides it from guests.
+   Each copy knows its original, so publishing changes the original and its photo and web address stay. */
+
+/** Opens an empty draft. */
+async function openDraft(tx: Tx, branch: string) {
+  await tx.insertInto("menu_drafts").values({ branch_id: branch }).execute(); // refused when somebody has just started one
+  await tx.deleteFrom("dishes").where("branch_id", "=", branch).where("draft", "=", true).execute(); // nothing should be left, but be sure
+  await tx.deleteFrom("menu_categories").where("branch_id", "=", branch).where("draft", "=", true).execute();
+}
+
+export const startDraft = (me: string, { branch }: { branch: string }) =>
+  asMember(me, async (tx) => {
+    await openDraft(tx, branch);
+    await sql`insert into menu_categories (branch_id, name_bs, name_en, position, draft, original_id)
+      select branch_id, name_bs, name_en, position, true, id from menu_categories where branch_id = ${branch} and not draft`.execute(tx);
+    await sql`insert into dishes (branch_id, category_id, name_bs, name_en, description_bs, description_en, price, old_price, recommended, highlight_bs, highlight_en, allergens, labels, position, created_at, draft, original_id)
+      select d.branch_id, c.id, d.name_bs, d.name_en, d.description_bs, d.description_en, d.price, d.old_price, d.recommended, d.highlight_bs, d.highlight_en, d.allergens, d.labels, d.position, d.created_at, true, d.id
+      from dishes d join menu_categories c on c.original_id = d.category_id where d.branch_id = ${branch} and not d.draft`.execute(tx);
+    await logForShop(tx, me, branch, "menu_draft", "");
+  });
+
+/** The menu from before the last publishing, as a new draft. An old price that is not allowed any more is left out. */
+export const restoreMenu = (me: string, { branch }: { branch: string }) =>
+  asMember(me, async (tx) => {
+    if (!(await tx.selectFrom("menu_versions").select("branch_id").where("branch_id", "=", branch).executeTakeFirst())) throw new NotAllowed();
+    await openDraft(tx, branch);
+    await sql`with version as (select menu from menu_versions where branch_id = ${branch}),
+      cats as materialized (select gen_random_uuid() as new_id, c.* from version, jsonb_populate_recordset(null::menu_categories, menu -> 'categories') c),
+      added as (insert into menu_categories (id, branch_id, name_bs, name_en, position, draft, original_id)
+        select c.new_id, ${branch}, c.name_bs, c.name_en, c.position, true, l.id from cats c left join menu_categories l on l.id = c.id and not l.draft)
+      insert into dishes (branch_id, category_id, name_bs, name_en, description_bs, description_en, price, old_price, recommended, highlight_bs, highlight_en, allergens, labels, position, created_at, draft, original_id)
+      select ${branch}, c.new_id, d.name_bs, d.name_en, d.description_bs, d.description_en, d.price,
+        case when d.old_price <= (select min(p.price) from dish_prices p where p.dish_id = l.id and (p.until is null or p.until > now() - interval '30 days')) then d.old_price end,
+        d.recommended, d.highlight_bs, d.highlight_en, d.allergens, d.labels, d.position, d.created_at, true, l.id
+      from version, jsonb_populate_recordset(null::dishes, menu -> 'dishes') d join cats c on c.id = d.category_id left join dishes l on l.id = d.id and not l.draft`.execute(tx);
+    await logForShop(tx, me, branch, "menu_draft", "");
+  });
+
+export const discardDraft = (me: string, { branch }: { branch: string }) =>
+  asMember(me, async (tx) => {
+    if (!(await tx.deleteFrom("menu_drafts").where("branch_id", "=", branch).executeTakeFirst()).numDeletedRows) throw new NotAllowed();
+    await tx.deleteFrom("dishes").where("branch_id", "=", branch).where("draft", "=", true).execute();
+    await tx.deleteFrom("menu_categories").where("branch_id", "=", branch).where("draft", "=", true).execute();
+    await logForShop(tx, me, branch, "menu_discarded", "");
+  });
+
+/** Guests see all changes at the same moment, because everything is one transaction. */
+export const publishDraft = (me: string, { branch }: { branch: string }) =>
+  asMember(me, async (tx) => {
+    if (!(await tx.deleteFrom("menu_drafts").where("branch_id", "=", branch).executeTakeFirst()).numDeletedRows) throw new NotAllowed();
+    await sql`insert into menu_versions (branch_id, menu) select ${branch}::uuid, jsonb_build_object(
+        'categories', coalesce((select jsonb_agg(to_jsonb(c)) from menu_categories c where c.branch_id = ${branch} and not c.draft), '[]'),
+        'dishes', coalesce((select jsonb_agg(to_jsonb(d)) from dishes d where d.branch_id = ${branch} and not d.draft and d.weekdays is null), '[]'))
+      on conflict (branch_id) do update set menu = excluded.menu, saved_at = now()`.execute(tx);
+    // Categories that guests know get the new names and order.
+    await sql`update menu_categories l set name_bs = d.name_bs, name_en = d.name_en, position = d.position
+      from menu_categories d where d.branch_id = ${branch} and d.original_id = l.id`.execute(tx);
+    // Dishes: first the deleted ones, then the changed ones, then the new ones. The daily offer stays as it is.
+    await sql`delete from dishes l where l.branch_id = ${branch} and not l.draft and l.weekdays is null
+      and not exists (select 1 from dishes d where d.original_id = l.id)`.execute(tx);
+    await sql`update dishes l set category_id = coalesce(c.original_id, c.id), name_bs = d.name_bs, name_en = d.name_en, description_bs = d.description_bs, description_en = d.description_en,
+      price = d.price, old_price = d.old_price, recommended = d.recommended, highlight_bs = d.highlight_bs, highlight_en = d.highlight_en,
+      allergens = d.allergens, labels = d.labels, position = d.position, updated_at = now()
+      from dishes d join menu_categories c on c.id = d.category_id where d.branch_id = ${branch} and d.original_id = l.id`.execute(tx);
+    await sql`update dishes n set draft = false, category_id = coalesce(c.original_id, c.id)
+      from menu_categories c where c.id = n.category_id and n.branch_id = ${branch} and n.draft and n.original_id is null`.execute(tx);
+    await tx.deleteFrom("dishes").where("branch_id", "=", branch).where("draft", "=", true).execute();
+    // Now no dish uses the deleted categories or the copies.
+    await sql`delete from menu_categories l where l.branch_id = ${branch} and not l.draft and not exists (select 1 from menu_categories d where d.original_id = l.id)`.execute(tx);
+    await tx.updateTable("menu_categories").set({ draft: false }).where("branch_id", "=", branch).where("draft", "=", true).where("original_id", "is", null).execute();
+    await tx.deleteFrom("menu_categories").where("branch_id", "=", branch).where("draft", "=", true).execute();
+    await logForShop(tx, me, branch, "menu_published", "");
+  });

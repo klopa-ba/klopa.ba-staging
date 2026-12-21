@@ -4,6 +4,18 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Akcije, dnevna ponuda i nacrt menija", "Reduced prices, daily offer and menu draft"],
+    items: [
+      { area: "web", bs: "Stara cijena je precrtana pored nove, a istaknuta napomena je ispod jela.", en: "The old price is crossed out beside the new one, and a highlighted note is below the dish." },
+      { area: "web", bs: "Dnevna ponuda je na vrhu menija, a ima i svoju stranicu za cijelu sedmicu.", en: "The daily offer is at the top of the menu, and has its own page for the whole week." },
+      { area: "business", bs: "Stara cijena i istaknuta napomena za jelo. Stara cijena ne može biti veća od redovne u zadnjih 30 dana.", en: "Old price and highlighted note for a dish. The old price cannot be higher than the regular one of the last 30 days." },
+      { area: "business", bs: "Nova stranica „Dnevna ponuda”: jela za izabrane dane, link i QR kod.", en: "New page “Daily offer”: dishes for chosen days, link and QR code." },
+      { area: "business", bs: "Novi meni se može pripremiti u nacrtu, pregledati, objaviti ili odbaciti. Prethodni meni se može vratiti.", en: "A new menu can be prepared as a draft, previewed, published or discarded. The previous menu can be brought back." },
+      { area: "business", bs: "Pretraga jela na stranici menija.", en: "Search for dishes on the menu page." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Registracija objekta", "Registering a shop"],
     items: [
       { area: "web", bs: "Novi objekat se prijavljuje obrascem. Link je na dnu početne stranice.", en: "A new shop applies with a form. The link is at the bottom of the home page." },

@@ -23,6 +23,12 @@ An owner has one membership for the whole business. Everybody else has one for e
 
 A dish has a name and description in Bosnian and English, a price, allergens and labels. When the English text is empty, guests see the Bosnian one. A day without opening hours is closed. Closing earlier than opening means after midnight.
 
+**Old price.** `dish_prices` remembers every regular price of a dish. PostgreSQL refuses an old price above the lowest one of the last 30 days, and refuses one for a new dish.
+
+**Daily offer.** A dish with `weekdays` (0 = Sunday) and without a category. Guests see it only on those days, and on the page of the daily offer.
+
+**Draft.** A row in `menu_drafts` means that a draft is open. Its categories and dishes are copies with `draft = true`, and `original_id` names the dish that guests see. Publishing changes the originals in one step, so photos and links stay. `menu_versions` keeps the menu from before the last publishing.
+
 A photo has a small and a large version. A new photo gets a new id. It is deleted together with its dish or shop.
 
 One business can have several branches. Test data: "Test Roma d.o.o." owns Pizzeria Roma and Kafe Panonika.

@@ -14,7 +14,7 @@ test("labels must fit the allergens", () => {
   expect(contradicts(["vegetarian"], ["milk", "eggs"])).toBe(false);
 });
 test("a dish with a price of 0 is refused", () => {
-  const input = { branch: crypto.randomUUID(), category: crypto.randomUUID(), name: "Test", name_en: "", description_bs: "", description_en: "", allergens: [], labels: [] };
+  const input = { branch: crypto.randomUUID(), category: crypto.randomUUID(), name: "Test", name_en: "", description_bs: "", description_en: "", highlight: "", highlight_en: "", old_price: "", allergens: [], labels: [] };
   expect(dish.safeParse({ ...input, price: "0" }).success).toBe(false);
   expect(dish.safeParse({ ...input, price: "3" }).success).toBe(true);
 });

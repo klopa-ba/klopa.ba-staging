@@ -114,6 +114,10 @@ a.button { display: inline-flex; align-items: center; }
 .rows > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); border-top: 1px solid var(--line); padding: var(--s3) 0; }
 .rows > li > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .price { font-weight: 700; white-space: nowrap; }
+.price s { color: var(--muted); font-weight: 400; font-size: var(--fs-sm); }
+.reduced { color: var(--accent-dark); }
+.draft { background: var(--mustard-soft); border-color: var(--mustard); }
+.row > .form + .form { border-top: 0; padding-top: 0; }
 .hours-row { display: grid; grid-template-columns: minmax(120px, 1fr) 1fr 1fr; gap: var(--s2); align-items: end; border-top: 1px solid var(--line); padding: var(--s2) 0; }
 .hours { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s4); margin: 0; }
 .hours dd { margin: 0; }

@@ -5,14 +5,15 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
-import { category, dish } from "@/core/menu-input";
+import { category, dailyDish, dish } from "@/core/menu-input";
 import { application, closedDay, newShop, openingHours, shopDetails, shopServices, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
 import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, setPassword, switchAccount } from "./accounts";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setServices, setStatus } from "./manage-shops";
-import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDish, setAvailable } from "./menu";
+import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable } from "./menu";
+import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { deletePhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
@@ -67,11 +68,11 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
 }
 
 const FIELD_ERRORS: Record<string, TextKey> = {
-  name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", labels: "error.labels",
+  name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", old_price: "error.oldPrice", highlight: "error.tooLong", highlight_en: "error.tooLong", weekdays: "error.choose", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
   small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
 };
-const LISTS = ["branches", "allergens", "labels", "types", "services"];
+const LISTS = ["branches", "allergens", "labels", "types", "services", "weekdays"];
 
 /** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
 function wrongField(issue: z.core.$ZodIssue | undefined): string {
@@ -93,6 +94,7 @@ async function run<S extends z.ZodType>(me: { id: string } | null, schema: S, da
     if (error instanceof NotAllowed) return { error: "error.notAllowed" };
     const code = (error as { code?: string }).code;
     if (code === "42501") return { error: "error.notAllowed" }; // refused by PostgreSQL
+    if (code === "KL030") return { error: "error.oldPrice" }; // see the migration "menu_offers_and_drafts"
     if (code === "23505") return { error: "error.taken" };
     if (code === "23503") return { error: "error.inUse" };
     throw error;
@@ -120,7 +122,14 @@ const slug = z.string().regex(/^[a-z0-9-]+$/);
 export const saveDishAction = async (_: ActionResult, data: FormData) =>
   run(await getMember(), dish.and(z.object({ slug })), data, async (me, d) => { await saveDish(me, d); return `/shop/${d.slug}/menu`; });
 export const deleteDishAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), entry.extend({ slug }), data, async (me, d) => { await deleteDish(me, d); return `/shop/${d.slug}/menu`; });
+  run(await getMember(), entry.extend({ slug, back: z.enum(["menu", "daily"]) }), data, async (me, d) => { await deleteDish(me, d); return `/shop/${d.slug}/${d.back}`; });
+export const saveDailyAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), dailyDish.and(z.object({ slug })), data, async (me, d) => { await saveDaily(me, d); return `/shop/${d.slug}/daily`; });
+const shopOnly = z.object({ branch: z.uuid() });
+export const startDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, startDraft);
+export const restoreMenuAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, restoreMenu);
+export const discardDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, discardDraft);
+export const publishDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, publishDraft);
 export const setAvailableAction = async (_: ActionResult, data: FormData) =>
   run(await getMember(), z.object({ id: z.uuid(), available: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setAvailable);
 export const saveDetailsAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopDetails, data, saveDetails);

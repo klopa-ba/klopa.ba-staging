@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { formatMoney } from "@/core/menu";
-import { deleteCategoryAction, moveCategoryAction, saveCategoryAction, setAvailableAction } from "@/server/actions";
-import { getMenu } from "@/server/menu";
+import { formatMoney, plain } from "@/core/menu";
+import { deleteCategoryAction, discardDraftAction, moveCategoryAction, publishDraftAction, restoreMenuAction, saveCategoryAction, setAvailableAction, startDraftAction } from "@/server/actions";
+import { getEditedMenu, getMenu } from "@/server/menu";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionForm } from "@/ui/ActionForm";
 import { Field } from "@/ui/Field";
@@ -10,15 +10,40 @@ import { ShopTabs } from "@/ui/ShopTabs";
 export const instant = false; // private page: read fresh for each person
 
 /** The owner and manager edit the menu. Everybody else only marks what is sold out. */
-export default async function MenuPage(props: ShopProps) {
-  const { me, lang, t, shop, manages } = await openShop(props), menu = await getMenu(me.id, shop.id);
+export default async function MenuPage(props: ShopProps & { searchParams: Promise<{ q?: string | string[] }> }) {
+  const { me, lang, t, shop, manages } = await openShop(props), { q } = await props.searchParams, find = typeof q === "string" ? q.trim() : "";
+  const { draft, previous, menu: all } = manages ? await getEditedMenu(me.id, shop.id) : { draft: false, previous: null, menu: await getMenu(me.id, shop.id) };
+  const menu = !find ? all : all.map((c) => ({ ...c, dishes: c.dishes.filter((d) => plain(`${d.name_bs} ${d.name_en}`).includes(plain(find))) })).filter((c) => c.dishes.length);
   const here = `/shop/${shop.slug}/menu`, branch = <input type="hidden" name="branch" value={shop.id} />;
   return (
     <>
       <ShopTabs lang={lang} shop={shop} manages={manages} active="/menu" />
       <h1>{t("shop.menu")}</h1>
-      {manages && <p className="muted">{t("menu.text")}</p>}
-      {!menu.length && <p className="box">{t("menu.none")}</p>}
+      {manages && (draft ? (
+        <section className="box draft">
+          <h2>{t("draft.title")}</h2>
+          <p>{t("draft.editing")}</p>
+          <div className="row">
+            <Link className="button quiet" href={`${here}/preview`}>{t("draft.preview")}</Link>
+            <ActionForm lang={lang} action={publishDraftAction} button="draft.publish" ask={t("draft.publishAsk")} silent>{branch}</ActionForm>
+            <ActionForm lang={lang} action={discardDraftAction} button="draft.discard" ask={t("draft.discardAsk")} quiet silent>{branch}</ActionForm>
+          </div>
+        </section>
+      ) : (
+        <div className="row">
+          <p className="muted">{t("menu.text")}</p>
+          {all.length > 0 && <ActionForm lang={lang} action={startDraftAction} button="draft.start" quiet silent>{branch}</ActionForm>}
+          {previous && <ActionForm lang={lang} action={restoreMenuAction} button="draft.restore" ask={t("draft.restoreAsk")} quiet silent>{branch}</ActionForm>}
+        </div>
+      ))}
+      {!all.length && <p className="box">{t("menu.none")}</p>}
+      {all.length > 0 && (
+        <form className="row" role="search">
+          <label className="field"><span>{t("menu.search")}</span><input type="search" name="q" defaultValue={find} /></label>
+          <button className="button quiet">{t("admin.show")}</button>
+        </form>
+      )}
+      {all.length > 0 && !menu.length && <p className="muted">{t("menu.nothing")}</p>}
       {menu.map((c, i) => (
         <section key={c.id} className="box">
           <div className="row">
@@ -32,15 +57,18 @@ export default async function MenuPage(props: ShopProps) {
                   {manages ? <Link className="link" href={`${here}/${d.id}`}>{lang === "en" ? d.name_en || d.name_bs : d.name_bs}</Link> : lang === "en" ? d.name_en || d.name_bs : d.name_bs}
                   {!d.available && <> · <strong>{t("menu.sold")}</strong></>}
                 </div>
-                <span className="price">{formatMoney(d.price)}</span>
-                <ActionForm lang={lang} action={setAvailableAction} button={d.available ? "menu.setSold" : "menu.setAvailable"} quiet silent>
-                  <input type="hidden" name="id" value={d.id} />
-                  <input type="hidden" name="available" value={String(!d.available)} />
-                </ActionForm>
+                <span className="price">{d.old_price && <s>{formatMoney(d.old_price)}</s>} {formatMoney(d.price)}</span>
+                {/* "Sold out" is about today, so it is never part of a draft. A dish that is new in the draft cannot be sold out yet. */}
+                {draft && !d.original_id ? <span className="muted">{t("draft.new")}</span> : (
+                  <ActionForm lang={lang} action={setAvailableAction} button={d.available ? "menu.setSold" : "menu.setAvailable"} quiet silent>
+                    <input type="hidden" name="id" value={d.original_id ?? d.id} />
+                    <input type="hidden" name="available" value={String(!d.available)} />
+                  </ActionForm>
+                )}
               </li>
             ))}
           </ul>
-          {manages && (
+          {manages && !find && (
             <details>
               <summary>{t("menu.editCategory")}</summary>
               <div>
@@ -66,7 +94,7 @@ export default async function MenuPage(props: ShopProps) {
           )}
         </section>
       ))}
-      {manages && (
+      {manages && !find && (
         <section className="box">
           <h2>{t("menu.newCategory")}</h2>
           <ActionForm lang={lang} action={saveCategoryAction} button="menu.addCategory">

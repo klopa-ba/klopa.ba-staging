@@ -102,10 +102,18 @@ export interface Credentials {
   updated_at: GeneratedTimestamp;
 }
 
+export interface DishPrices {
+  id: Generated<string>;
+  dish_id: string;
+  price: number;
+  since: GeneratedTimestamp;
+  until: Timestamp | null;
+}
+
 export interface Dishes {
   id: Generated<string>;
   branch_id: string;
-  category_id: string;
+  category_id: string | null;
   name_bs: string;
   name_en: Generated<string>;
   description_bs: Generated<string>;
@@ -118,6 +126,12 @@ export interface Dishes {
   position: Generated<number>;
   created_at: GeneratedTimestamp;
   updated_at: GeneratedTimestamp;
+  highlight_bs: Generated<string>;
+  highlight_en: Generated<string>;
+  weekdays: number[] | null;
+  old_price: number | null;
+  draft: Generated<boolean>;
+  original_id: string | null;
 }
 
 export interface Memberships {
@@ -135,6 +149,19 @@ export interface MenuCategories {
   name_bs: string;
   name_en: Generated<string>;
   position: Generated<number>;
+  draft: Generated<boolean>;
+  original_id: string | null;
+}
+
+export interface MenuDrafts {
+  branch_id: string;
+  started_at: GeneratedTimestamp;
+}
+
+export interface MenuVersions {
+  branch_id: string;
+  saved_at: GeneratedTimestamp;
+  menu: unknown;
 }
 
 export interface OpeningHours {
@@ -218,9 +245,12 @@ export interface Database {
   cities: Cities;
   closed_days: ClosedDays;
   credentials: Credentials;
+  dish_prices: DishPrices;
   dishes: Dishes;
   memberships: Memberships;
   menu_categories: MenuCategories;
+  menu_drafts: MenuDrafts;
+  menu_versions: MenuVersions;
   opening_hours: OpeningHours;
   photos: Photos;
   platform_admins: PlatformAdmins;

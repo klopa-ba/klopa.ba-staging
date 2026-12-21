@@ -39,9 +39,12 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 | C-DISH-1 Dish | Started: photo in a window, without old price |
 | C-PARTNER-1 Registration form | Done: goes to Admin as a request. Accepting it fills in the form for a new shop |
 | B-SERVICES-4 Links and QR codes | Started: one for the shop |
-| B-MENU-1 Menu page | Started: without search for staff |
+| B-MENU-1 Menu page | Done |
+| B-MENU-2 Draft | Done, with bringing back the previous menu. Photos and "sold out" are not part of a draft |
 | B-MENU-3, 5, 7, 10 Categories, sold out, allergens and labels, delete a dish | Done. All 14 allergens instead of 10 |
-| B-MENU-4 Dish | Started: with photo, without food type and highlight text |
+| B-MENU-4 Dish | Started: without food type |
+| B-MENU-6 Old price | Done. Counts the lowest regular price of the last 30 days. Online or in the shop comes with ordering |
+| B-DAILY-1, C-SHOP-8 Daily offer | Done, with its own link and QR code |
 | B-SETTINGS-1 Shop details | Started: without preparation time |
 | B-SETTINGS-3, 4 Opening hours, holidays | Done |
 | A-SHOPS-1 List of shops | Started: search and status |
@@ -51,7 +54,7 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 ### Left in phase 2
 
-1. Old price, highlight text, daily offer, drafts, German and Turkish.
+1. Food type of a dish. German and Turkish.
 2. Home page: sorting. Sharing the shop.
 3. Requests for more services from a shop that is already here.
 4. Admin: overview, notifications, company data, notes, reminders, lists, settings, opening as the shop.

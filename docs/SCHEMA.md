@@ -140,18 +140,30 @@ Who may do what: everybody reads closed days of active shops (SELECT, anon, auth
 
 Who may do what: closed for everybody except the server.
 
+## dish_prices
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `dish_id` | uuid | no | FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE |  |
+| `price` | integer | no |  |  |
+| `since` | timestamp with time zone | no |  |  |
+| `until` | timestamp with time zone | yes |  |  |
+
+Who may do what: staff read prices (SELECT, app_member).
+
 ## dishes
 
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
 | `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
-| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
-| `category_id` | uuid | no | FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id); FOREIGN KEY (original_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE CASCADE |  |
+| `category_id` | uuid | yes | FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id); CHECK (((weekdays IS NULL) = (category_id IS NOT NULL))) |  |
 | `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 80))) |  |
 | `name_en` | text | no |  |  |
 | `description_bs` | text | no |  |  |
 | `description_en` | text | no |  |  |
-| `price` | integer | no | CHECK (((price > 0) AND (price < 100000))) | In feninga: 12,50 KM = 1250 |
+| `price` | integer | no | CHECK (((old_price > price) AND (old_price < 100000))); CHECK (((price > 0) AND (price < 100000))) | In feninga: 12,50 KM = 1250 |
 | `available` | boolean | no |  |  |
 | `recommended` | boolean | no |  |  |
 | `allergens` | text[] | no | CHECK ((allergens <@ ARRAY['gluten'::text, 'crustaceans'::text, 'eggs'::text, 'fish'::text, 'peanuts'::text, 'soy'::text, 'milk'::text, 'nuts'::text, 'celery'::text, 'mustard'::text, 'sesame'::text, 'sulphites'::text, 'lupin'::text, 'molluscs'::text])); CHECK ((NOT (('vegetarian'::text = ANY (labels)) AND (allergens && ARRAY['fish'::text, 'crustaceans'::text, 'molluscs'::text])))); CHECK ((NOT (('vegan'::text = ANY (labels)) AND (allergens && ARRAY['milk'::text, 'eggs'::text, 'fish'::text, 'crustaceans'::text, 'molluscs'::text])))); CHECK ((NOT (('gluten_free'::text = ANY (labels)) AND (allergens && ARRAY['gluten'::text])))) |  |
@@ -159,6 +171,12 @@ Who may do what: closed for everybody except the server.
 | `position` | integer | no |  |  |
 | `created_at` | timestamp with time zone | no |  |  |
 | `updated_at` | timestamp with time zone | no |  |  |
+| `highlight_bs` | text | no | CHECK ((length(highlight_bs) <= 30)) |  |
+| `highlight_en` | text | no | CHECK ((length(highlight_en) <= 30)) |  |
+| `weekdays` | integer[] | yes | CHECK (((weekdays IS NULL) = (category_id IS NOT NULL))); CHECK (((old_price IS NULL) OR (weekdays IS NULL))); CHECK ((NOT (draft AND (weekdays IS NOT NULL)))); CHECK ((((cardinality(weekdays) >= 1) AND (cardinality(weekdays) <= 7)) AND (weekdays <@ ARRAY[0, 1, 2, 3, 4, 5, 6]))) | Daily offer: only on these days (0 = Sunday), and without a category. Empty: a dish of the menu. |
+| `old_price` | integer | yes | CHECK (((old_price > price) AND (old_price < 100000))); CHECK (((old_price IS NULL) OR (weekdays IS NULL))) | Shown crossed out. Never higher than the lowest regular price of the last 30 days. |
+| `draft` | boolean | no | CHECK (((original_id IS NULL) OR draft)); CHECK ((NOT (draft AND (weekdays IS NOT NULL)))) |  |
+| `original_id` | uuid | yes | UNIQUE (original_id); FOREIGN KEY (original_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE CASCADE; CHECK (((original_id IS NULL) OR draft)) | In a draft: the dish that guests see now. Empty: new in the draft. |
 
 Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
 
@@ -180,12 +198,33 @@ Who may do what: admin makes owners (INSERT, app_member); owner gives staff role
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
 | `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
-| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (original_id, branch_id) REFERENCES menu_categories(id, branch_id) ON DELETE CASCADE |  |
 | `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 60))) |  |
 | `name_en` | text | no |  |  |
 | `position` | integer | no |  |  |
+| `draft` | boolean | no | CHECK (((original_id IS NULL) OR draft)) |  |
+| `original_id` | uuid | yes | UNIQUE (original_id); FOREIGN KEY (original_id, branch_id) REFERENCES menu_categories(id, branch_id) ON DELETE CASCADE; CHECK (((original_id IS NULL) OR draft)) |  |
 
 Who may do what: everybody reads menus of active shops (SELECT, anon, authenticated); manager adds categories (INSERT, app_member); manager changes categories (UPDATE, app_member); manager deletes categories (DELETE, app_member); staff read the menu (SELECT, app_member).
+
+## menu_drafts
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `started_at` | timestamp with time zone | no |  |  |
+
+Who may do what: manager ends a draft (DELETE, app_member); manager starts a draft (INSERT, app_member); staff see that there is a draft (SELECT, app_member).
+
+## menu_versions
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `saved_at` | timestamp with time zone | no |  |  |
+| `menu` | jsonb | no |  |  |
+
+Who may do what: manager reads the previous menu (SELECT, app_member); manager replaces the previous menu (UPDATE, app_member); manager saves the previous menu (INSERT, app_member).
 
 ## opening_hours
 

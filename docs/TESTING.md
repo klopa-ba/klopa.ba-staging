@@ -9,6 +9,7 @@
 | `tests/shop-isolation.test.ts` | **Shop A cannot reach shop B.** Who sees which shops and accounts, and who may give roles |
 | `tests/accounts.test.ts` | Sign-in, too many tries, the second check of Admin, accounts made by the owner, signing out all devices |
 | `tests/menu-permissions.test.ts` | Who may change a menu, photos, hours, status and services. Guests see only the menu of active shops |
+| `tests/menu-draft.test.ts` | Old price and the 30 days, draft, publishing, previous menu, daily offer |
 | `tests/photo.test.ts` | Only small, real JPEG pictures without camera data are accepted |
 | `tests/find.test.ts` | Home search: each filter, filters together, the remembered town |
 | `tests/applications.test.ts` | A new shop applies: wrong input, double tap, spam, only Admin sees and decides, one shop from one request |
@@ -25,6 +26,8 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - `klopa.admin` adds a shop with a new owner and approves it. The owner adds a dish and hours. The guest page shows them.
 - `roma.konobar` can mark a dish sold out, and cannot open the dish or the hours.
 - Send the form at `/register`. Admin sees it under **Zahtjevi**, accepts it, and the new owner signs in.
+- The owner starts a draft and changes a dish. The guest sees the old menu until it is published.
+- The owner adds a daily dish for today. The guest sees it at the top of the menu and on the page of the daily offer.
 - The owner adds a photo to a dish and a cover. The guest sees both, and a tap opens the large photo.
 - On the home page, typing a dish shows its shop. The chosen town stays after a refresh.
 - The language changes and stays after a refresh.

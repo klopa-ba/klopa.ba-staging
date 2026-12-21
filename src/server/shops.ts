@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "kysely";
 import { findShops, type Find } from "@/core/find";
+import { localTime } from "@/core/hours";
 import { SERVICES } from "@/core/shop";
 import { asVisitor } from "@/db";
 
@@ -28,6 +29,7 @@ export const searchShops = (f: Find) =>
     const text = sql<boolean>`${f.q !== ""} and strpos(${plainSql("name_bs")} || ' ' || ${plainSql("name_en")} || ' ' || ${plainSql("description_bs")} || ' ' || ${plainSql("description_en")}, ${f.q}) > 0`;
     const dishes = !f.q && !f.diets.length ? [] : await db.selectFrom("dishes").select(["id", "branch_id", "name_bs", "name_en", "price", text.as("hit")])
       .where("branch_id", "in", ids).where("available", "=", true)
+      .where(sql<boolean>`(weekdays is null or ${localTime(new Date()).weekday}::integer = any (weekdays))`) // the daily offer only on its days
       .where(sql<boolean>`labels @> ${sql.val(`{${f.diets.join(",")}}`)}::text[]`)
       .$if(!f.diets.length, (q) => q.where(text)).orderBy("position").execute();
 

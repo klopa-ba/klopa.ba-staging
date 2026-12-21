@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
 import type { z } from "zod";
+import { inMenuLang, isMenuLang } from "@/core/languages";
 import type { Allergen, Label } from "@/core/menu";
 import type { category, dailyDish, dish } from "@/core/menu-input";
 import { asMember, asVisitor } from "@/db";
@@ -14,7 +15,7 @@ export type Tx = Transaction<Database>;
 const dishRows = (db: Tx, branch: string) =>
   db.selectFrom("dishes as d").leftJoin("dishes as o", "o.id", "d.original_id").leftJoin("photos as p", (j) => j.on(sql<boolean>`p.dish_id = coalesce(d.original_id, d.id)`))
     .select(["d.id", "d.original_id", "d.category_id", "d.name_bs", "d.name_en", "d.description_bs", "d.description_en", "d.price", "d.old_price", "d.recommended",
-      "d.highlight_bs", "d.highlight_en", "d.weekdays", "d.allergens", "d.labels", "d.art", "d.food_id", "d.food_auto", "p.id as photo", sql<boolean>`coalesce(o.available, d.available)`.as("available")])
+      "d.highlight_bs", "d.highlight_en", "d.weekdays", "d.allergens", "d.labels", "d.art", "d.food_id", "d.food_auto", "d.translations", "p.id as photo", sql<boolean>`coalesce(o.available, d.available)`.as("available")])
     .where("d.branch_id", "=", branch).orderBy("d.position").orderBy("d.created_at").orderBy("d.id");
 type Row = Awaited<ReturnType<ReturnType<typeof dishRows>["execute"]>>[number];
 const known = (d: Row) => ({ ...d, allergens: d.allergens as Allergen[], labels: d.labels as Label[] });
@@ -22,7 +23,7 @@ export type Dish = ReturnType<typeof known>;
 
 /** Categories with their dishes, in the order that the shop chose. The caller decides with whose rights. */
 async function readMenu(db: Tx, branch: string, draft = false) {
-  const categories = await db.selectFrom("menu_categories").select(["id", "name_bs", "name_en"]).where("branch_id", "=", branch).where("draft", "=", draft).orderBy("position").orderBy("id").execute();
+  const categories = await db.selectFrom("menu_categories").select(["id", "name_bs", "name_en", "translations"]).where("branch_id", "=", branch).where("draft", "=", draft).orderBy("position").orderBy("id").execute();
   const dishes = (await dishRows(db, branch).where("d.draft", "=", draft).where("d.weekdays", "is", null).execute()).map(known);
   return categories.map((c) => ({ ...c, dishes: dishes.filter((d) => d.category_id === c.id) }));
 }
@@ -43,13 +44,16 @@ export const readCover = async (db: Tx, branch: string) =>
   (await db.selectFrom("photos").select("id").where("branch_id", "=", branch).where("dish_id", "is", null).executeTakeFirst())?.id ?? null;
 export const getCover = (me: string, branch: string) => asMember(me, (db) => readCover(db, branch));
 
-/** Everything that a guest may see of one shop. Null when it is not active or does not exist. */
-export const getPublicShop = (slug: string) =>
+/** Everything that a guest may see of one shop. Null when it is not active or does not exist. `chosen` is German or Turkish, and counts only when the shop has it. */
+export const getPublicShop = (slug: string, chosen?: string) =>
   asVisitor(async (db) => {
     const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id")
-      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "c.name as city"])
+      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "b.languages", "c.name as city"])
       .where("b.slug", "=", slug).executeTakeFirst();
-    return shop ? { ...shop, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), menu: await readMenu(db, shop.id), daily: await readDaily(db, shop.id) } : null;
+    if (!shop) return null;
+    const languages = shop.languages.filter(isMenuLang), menuLang = languages.find((l) => l === chosen) ?? null;
+    const menu = (await readMenu(db, shop.id)).map((c) => ({ ...inMenuLang(c, menuLang), dishes: c.dishes.map((d) => inMenuLang(d, menuLang)) })), daily = (await readDaily(db, shop.id)).map((d) => inMenuLang(d, menuLang));
+    return { ...shop, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), languages, menuLang, menu, daily };
   });
 
 export const getMenu = (me: string, branch: string) => asMember(me, (db) => readMenu(db, branch));

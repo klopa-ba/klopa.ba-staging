@@ -37,6 +37,16 @@ export interface AuditLog {
   branch_id: string | null;
 }
 
+export interface BranchCuisines {
+  branch_id: string;
+  cuisine_id: string;
+}
+
+export interface BranchFoods {
+  branch_id: string;
+  food_id: string;
+}
+
 export interface BranchServices {
   branch_id: string;
   service: string;
@@ -65,6 +75,9 @@ export interface Branches {
   created_at: GeneratedTimestamp;
   cover_color: Generated<string>;
   art: Generated<string[]>;
+  languages: Generated<string[]>;
+  halal: Generated<boolean>;
+  prep_minutes: Generated<number>;
 }
 
 export interface BusinessTypes {
@@ -114,6 +127,14 @@ export interface Credentials {
   updated_at: GeneratedTimestamp;
 }
 
+export interface CuisineTypes {
+  id: string;
+  name_bs: string;
+  name_en: Generated<string>;
+  position: Generated<number>;
+  active: Generated<boolean>;
+}
+
 export interface DishPrices {
   id: Generated<string>;
   dish_id: string;
@@ -147,6 +168,7 @@ export interface Dishes {
   art: Generated<string>;
   food_id: string | null;
   food_auto: Generated<boolean>;
+  translations: Generated<unknown>;
 }
 
 export interface FoodTypes {
@@ -178,6 +200,7 @@ export interface MenuCategories {
   position: Generated<number>;
   draft: Generated<boolean>;
   original_id: string | null;
+  translations: Generated<unknown>;
 }
 
 export interface MenuDrafts {
@@ -314,6 +337,8 @@ export interface Database {
   admin_seen: AdminSeen;
   applications: Applications;
   audit_log: AuditLog;
+  branch_cuisines: BranchCuisines;
+  branch_foods: BranchFoods;
   branch_services: BranchServices;
   branch_types: BranchTypes;
   branches: Branches;
@@ -322,6 +347,7 @@ export interface Database {
   cities: Cities;
   closed_days: ClosedDays;
   credentials: Credentials;
+  cuisine_types: CuisineTypes;
   dish_prices: DishPrices;
   dishes: Dishes;
   food_types: FoodTypes;

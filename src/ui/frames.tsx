@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { isMenuLang, MENU_LANG_COOKIE } from "@/core/languages";
 import { translator, type Lang } from "@/i18n/texts";
 import { englishIsOn } from "@/server/settings";
 import { Logo } from "./kit";
@@ -12,7 +14,7 @@ export const TestBar = ({ lang }: { lang: Lang }) => <div className="demo-bar"><
 const Languages = ({ lang }: { lang: Lang }) => <Suspense fallback={<LanguageSwitch lang={lang} english />}><AskedLanguages lang={lang} /></Suspense>;
 async function AskedLanguages({ lang }: { lang: Lang }) {
   await connection();
-  return <LanguageSwitch lang={lang} english={await englishIsOn()} />;
+  return <LanguageSwitch lang={lang} english={await englishIsOn()} menuLang={isMenuLang((await cookies()).get(MENU_LANG_COOKIE)?.value)} />;
 }
 
 /** Page of the guest website: header, content and footer. `alone` is for a shop that is not in the search: nothing leads away from it. */

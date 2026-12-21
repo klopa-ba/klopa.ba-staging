@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FILTERS, LIST_KINDS } from "@/core/admin-input";
+import { FILTER_TEXT, FILTERS, LIST_KINDS } from "@/core/admin-input";
 import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { switchFilterAction } from "@/server/actions";
@@ -12,10 +12,10 @@ import { Toggle } from "@/ui/Toggle";
 
 export const instant = false; // private page: read fresh for each person
 
-const TABS = { cities: "pin", types: "store", foods: "menu", filters: "filter" } as const satisfies Record<string, IconName>;
+const TABS = { cities: "pin", types: "store", foods: "menu", cuisines: "globe", filters: "filter" } as const satisfies Record<string, IconName>;
 const RULES = ["city", "services", "types", "foods", "between"] as const;
 
-/** Towns, business types, food groups and the filters of the home page. */
+/** Towns, business types, food groups, cuisines and the filters of the home page. */
 export default async function CatalogPage({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ list?: string }> }) {
   const me = await requireAdmin(), { lang } = await params, t = translator(lang), wanted = (await searchParams).list, [catalog, { filters_off }] = await Promise.all([readCatalog(me.id), readSettings(me.id)]);
   const kind = LIST_KINDS.find((k) => k === wanted) ?? (wanted === "filters" ? wanted : "cities");
@@ -32,7 +32,7 @@ export default async function CatalogPage({ params, searchParams }: { params: Pr
       <div className="grid-2">
         <section className="panel stack">
           <div><h2>{t("cat.filterOn")}</h2><p className="sm muted">{t("cat.filterOnText")}</p></div>
-          <div>{FILTERS.map((id) => { const name = t(id === "open" ? "home.open" : `label.${id}`); return <div key={id} className="list-line"><div className="grow"><strong>{name}</strong><br /><small>{t(`cat.filter.${id}`)}</small></div><Toggle lang={lang} action={switchFilterAction} fields={{ id }} on={!filters_off.includes(id)} name={name} yes="cat.visible" no="cat.hidden" /></div>; })}</div>
+          <div>{FILTERS.map((id) => { const name = t(FILTER_TEXT[id]); return <div key={id} className="list-line"><div className="grow"><strong>{name}</strong><br /><small>{t(`cat.filter.${id}`)}</small></div><Toggle lang={lang} action={switchFilterAction} fields={{ id }} on={!filters_off.includes(id)} name={name} yes="cat.visible" no="cat.hidden" /></div>; })}</div>
         </section>
         <section className="panel stack">
           <h2>{t("cat.rules")}</h2>

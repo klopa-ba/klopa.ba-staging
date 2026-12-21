@@ -7,14 +7,16 @@ import { portalFor } from "@/config/portals";
 import { companyData, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
 import { category, dailyDish, dish } from "@/core/menu-input";
-import { application, closedDay, newShop, openingHours, shopDetails, shopStatus } from "@/core/shop";
+import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
+import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
 import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, Refused, setPassword, switchAccount } from "./accounts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
-import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setStatus } from "./manage-shops";
+import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, saveKinds, setStatus } from "./manage-shops";
+import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable, setRecommended } from "./menu";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { markSeen } from "./overview";
@@ -75,11 +77,11 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
 const FIELD_ERRORS: Record<string, TextKey> = {
   name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", old_price: "error.oldPrice", highlight: "error.tooLong", highlight_en: "error.tooLong", weekdays: "error.choose", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
-  food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
+  prep_minutes: "error.prep", food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
   agreed: "setup.agreeFirst", state: "setup.stale", logo: "error.logo", email: "error.email", jib: "error.jib", vat_no: "error.vatNo", text: "error.note", radius_km: "error.numbers", late_minutes: "error.numbers", no_show_limit: "error.numbers",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
 };
-const LISTS = ["branches", "foods", "allergens", "labels", "types", "services", "weekdays"];
+const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays"];
 
 /** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
 function wrongField(issue: z.core.$ZodIssue | undefined): string {
@@ -145,6 +147,15 @@ export const publishDraftAction = async (_: ActionResult, data: FormData) => run
 export const setAvailableAction = async (_: ActionResult, data: FormData) =>
   run(await worker(), z.object({ id: z.uuid(), available: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setAvailable);
 export const saveDetailsAction = async (_: ActionResult, data: FormData) => run(await worker(), shopDetails, data, saveDetails);
+export const saveKindsAction = async (_: ActionResult, data: FormData) => run(await worker(), shopKinds, data, saveKinds);
+export const switchLanguageAction = async (_: ActionResult, data: FormData) => run(await worker(), languageSwitch, data, switchLanguage);
+export const saveTranslationsAction = async (_: ActionResult, data: FormData) => run(await worker(), translationForm, data, saveTranslations);
+/** Also says how many names were filled in, and how many are still missing. */
+export async function translateByListAction(_: ActionResult, data: FormData): Promise<ActionResult & { added?: number; left?: number }> {
+  let count = {};
+  const result = await run(await worker(), languageOnly, data, async (me, x) => { count = await translateByList(me, x); });
+  return { ...result, ...count };
+}
 export const saveHoursAction = async (_: ActionResult, data: FormData) => run(await worker(), openingHours, data, saveHours);
 export const addClosedDayAction = async (_: ActionResult, data: FormData) => run(await worker(), closedDay, data, addClosedDay);
 export const removeClosedDayAction = async (_: ActionResult, data: FormData) =>

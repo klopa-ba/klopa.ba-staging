@@ -23,23 +23,26 @@ export const NOTE_KINDS = ["call", "email", "visit", "note"] as const;
 export const note = z.object({ branch, kind: z.enum(NOTE_KINDS), text: text(3, 400) });
 export const reminder = z.object({ branch, day: z.iso.date(), text: text(3, 160) });
 
-export const FILTERS = ["open", "vegetarian", "vegan", "gluten_free"] as const;
+export const FILTERS = ["open", "price", "promo", "prep", "cuisine", "halal", "vegetarian", "vegan", "gluten_free"] as const;
+/** The text of a filter, the same as on the home page. */
+export const FILTER_TEXT = { open: "home.open", price: "home.price", promo: "home.promo", prep: "home.prep", cuisine: "cat.cuisines", halal: "home.halal", vegetarian: "label.vegetarian", vegan: "label.vegan", gluten_free: "label.gluten_free" } as const;
 const whole = (min: number, max: number) => z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(min).max(max));
 export const platformRules = z.object({ radius_km: whole(1, 50), late_minutes: whole(5, 120), no_show_limit: whole(1, 20) });
 const on = z.enum(["true", "false"]).transform((x) => x === "true");
 export const platformSwitch = z.object({ name: z.enum(["approve_new", "english"]), on });
 export const filterSwitch = z.object({ id: z.enum(FILTERS), on });
 
-export const LIST_KINDS = ["cities", "types", "foods"] as const;
+export const LIST_KINDS = ["cities", "types", "foods", "cuisines"] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
 export const listEntry = z.object({ kind: z.enum(LIST_KINDS), id: key });
 export const listSwitch = listEntry.extend({ on });
-export const listMove = z.object({ kind: z.enum(["types", "foods"]), id: key, step: z.enum(["-1", "1"]).transform(Number) });
+export const listMove = z.object({ kind: z.enum(["types", "foods", "cuisines"]), id: key, step: z.enum(["-1", "1"]).transform(Number) });
 const art = z.string().regex(/^[a-z]+(:[a-z]+)?$/);
 export const listItem = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cities"), id: key.optional(), name: text(2, 40) }),
   z.object({ kind: z.literal("types"), id: key.optional(), name: text(2, 60), name_en: text(0, 60), many_bs: text(0, 60), many_en: text(0, 60), art, all: onOff, foods: z.array(key) }),
   z.object({ kind: z.literal("foods"), id: key.optional(), name: text(2, 60), name_en: text(0, 60), hint_bs: text(0, 160), hint_en: text(0, 160), art }),
+  z.object({ kind: z.literal("cuisines"), id: key.optional(), name: text(2, 60), name_en: text(0, 60) }),
 ]);
 
 /** The key of a new entry, from its English name: "Juice Bars" becomes juice_bars. It never changes later. */

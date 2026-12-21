@@ -4,10 +4,11 @@ import { hashPassword } from "better-auth/crypto";
 import { sql } from "kysely";
 import { headers } from "next/headers";
 import type { z } from "zod";
+import { foodsOf } from "@/core/find";
 import { slugFor } from "@/core/menu";
-import type { closedDay, newShop, openingHours, shopDetails, shopStatus } from "@/core/shop";
+import type { closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import { asMember, asSystem } from "@/db";
-import { insertUser, NotAllowed, writeLog } from "./accounts";
+import { insertUser, NotAllowed, Refused, writeLog } from "./accounts";
 import { logForShop } from "./menu";
 
 /** Colours of the logo and the cover of a new shop, as in the prototype. */
@@ -27,6 +28,43 @@ export const saveDetails = (me: string, { branch, ...values }: z.output<typeof s
     const done = await tx.updateTable("branches").set(values).where("id", "=", branch).executeTakeFirst();
     if (!done.numUpdatedRows) throw new NotAllowed();
     await logForShop(tx, me, branch, "shop_details", "");
+  });
+
+/** What the form "Categories of the shop" offers and what is ticked. `onMenu` is the number of available dishes of each food group. */
+export const readKinds = (me: string, branch: string) =>
+  asMember(me, async (db) => {
+    const shop = await db.selectFrom("branches").select(["halal", "prep_minutes"]).where("id", "=", branch).executeTakeFirstOrThrow();
+    const types = await db.selectFrom("business_types").select(["id", "name_bs", "name_en", "foods", "active"]).orderBy("position").execute();
+    const foods = await db.selectFrom("food_types").select(["id", "name_bs", "name_en", "hint_bs", "hint_en", "arts", "active"]).orderBy("position").execute();
+    const cuisines = await db.selectFrom("cuisine_types").select(["id", "name_bs", "name_en", "active"]).orderBy("position").execute();
+    const own = {
+      types: (await db.selectFrom("branch_types").select("type_id as id").where("branch_id", "=", branch).execute()).map((x) => x.id),
+      foods: (await db.selectFrom("branch_foods").select("food_id as id").where("branch_id", "=", branch).execute()).map((x) => x.id),
+      cuisines: (await db.selectFrom("branch_cuisines").select("cuisine_id as id").where("branch_id", "=", branch).execute()).map((x) => x.id),
+    };
+    const dishes = await db.selectFrom("dishes").select(["art", "food_id", "food_auto"]).where("branch_id", "=", branch).where("draft", "=", false).where("available", "=", true).execute();
+    const onMenu = dishes.flatMap((d) => foodsOf(d, foods)).reduce<Record<string, number>>((n, f) => ({ ...n, [f]: (n[f] ?? 0) + 1 }), {});
+    // An entry that Admin hid is offered only to a shop that already has it.
+    const offered = <T extends { id: string; active: boolean }>(list: T[], chosen: string[]) => list.filter((x) => x.active || chosen.includes(x.id));
+    return { ...shop, own, onMenu, types: offered(types, own.types), foods: offered(foods, [...own.foods, ...Object.keys(onMenu)]), cuisines: offered(cuisines, own.cuisines) };
+  });
+export type Kinds = Awaited<ReturnType<typeof readKinds>>;
+
+export const saveKinds = (me: string, k: z.output<typeof shopKinds>) =>
+  asMember(me, async (tx) => {
+    const done = await tx.updateTable("branches").set({ halal: k.halal }).where("id", "=", k.branch).executeTakeFirst();
+    if (!done.numUpdatedRows) throw new NotAllowed();
+    const known = async (table: "business_types" | "food_types" | "cuisine_types", ids: string[]) => {
+      const found = ids.length ? await tx.selectFrom(table).select("id").where("id", "in", ids).execute() : [];
+      if (found.length !== new Set(ids).size) throw new Refused("kinds.stale"); // deleted by Admin meanwhile
+      return found.map((x) => x.id);
+    };
+    const types = await known("business_types", k.types), foods = await known("food_types", k.foods), cuisines = await known("cuisine_types", k.cuisines);
+    for (const table of ["branch_types", "branch_foods", "branch_cuisines"] as const) await tx.deleteFrom(table).where("branch_id", "=", k.branch).execute();
+    await tx.insertInto("branch_types").values(types.map((type_id) => ({ branch_id: k.branch, type_id }))).execute();
+    if (foods.length) await tx.insertInto("branch_foods").values(foods.map((food_id) => ({ branch_id: k.branch, food_id }))).execute();
+    if (cuisines.length) await tx.insertInto("branch_cuisines").values(cuisines.map((cuisine_id) => ({ branch_id: k.branch, cuisine_id }))).execute();
+    await logForShop(tx, me, k.branch, "shop_kinds", "");
   });
 
 export const saveHours = (me: string, { branch, hours }: z.output<typeof openingHours>) =>

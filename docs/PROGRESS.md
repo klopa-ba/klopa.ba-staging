@@ -7,14 +7,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | Phase | Done | Partly | Not started | All |
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
-| 2 | 34 | 21 | 3 | 58 |
+| 2 | 40 | 18 | 0 | 58 |
 | 3 | 0 | 0 | 28 | 28 |
 | 4 | 0 | 3 | 51 | 54 |
 | 5 | 0 | 0 | 23 | 23 |
 | 6 | 0 | 1 | 7 | 8 |
 | 7 | 0 | 0 | 17 | 17 |
 | 8 | 0 | 0 | 39 | 39 |
-| **All** | 39 | 26 | 168 | 233 |
+| **All** | 45 | 23 | 165 | 233 |
 
 5 functions are only for the demo and are not counted.
 
@@ -26,9 +26,9 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-HOME-2 | Search | 2 | Done | Done |  |
 | C-HOME-3 | Choose a town | 2 | Partly | Done | From a list and remembered. Not from the visitor's address. |
 | C-HOME-4 | Business types and food rows | 2 | Done | Done |  |
-| C-HOME-5 | Quick filters and filter window | 2 | Partly | Done | Has: open now, service, type, food, vegetarian, vegan, gluten-free. The others need data that comes later. |
+| C-HOME-5 | Quick filters and filter window | 2 | Partly | Done | Missing: rating, distance, delivery time and free delivery. They come with reviews and delivery (phases 6 and 8). |
 | C-HOME-6 | Clear filters | 2 | Done | Done |  |
-| C-HOME-7 | Sorting | 2 | – | – |  |
+| C-HOME-7 | Sorting | 2 | Partly | Done | Recommended and fastest. Best rated, cheapest delivery and nearest need reviews and delivery (phases 6 and 8). |
 | C-HOME-8 | Sliding rows | 8 | – | – |  |
 | C-HOME-9 | Banners | 8 | – | – |  |
 | C-HOME-10 | Favourite shop | 5 | – | – |  |
@@ -38,11 +38,11 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-SHOP-3 | Menu only | 2 | Done | Done |  |
 | C-SHOP-4 | Search the menu | 2 | Done | Done |  |
 | C-SHOP-5 | Jump to a category | 2 | Done | Done |  |
-| C-SHOP-6 | Menu language | 2 | Partly | Partly | Bosnian and English, with the switch at the top. No German and Turkish. |
+| C-SHOP-6 | Menu language | 2 | Done | Done |  |
 | C-SHOP-7 | Recommended dishes | 2 | Done | Done |  |
 | C-SHOP-8 | Daily offer page | 2 | Done | Done |  |
 | C-SHOP-9 | Share the shop | 2 | Done | Done |  |
-| C-SHOP-10 | Closed or paused | 2 | Partly | Done | Opening hours and holidays work. No pause. |
+| C-SHOP-10 | Closed or paused | 2 | Partly | Done | Opening hours and holidays work. Pausing a service comes with reservations and orders (phases 3 and 4). |
 | C-SHOP-11 | Delivery zones | 6 | – | – |  |
 | C-SHOP-12 | Reviews | 8 | – | – |  |
 | C-SHOP-13 | Public promo codes | 8 | – | – |  |
@@ -121,8 +121,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-MENU-9 | Option groups | 4 | – | – |  |
 | B-MENU-10 | Delete a dish | 2 | Done | Done |  |
 | B-DAILY-1 | Daily offer | 2 | Done | Done |  |
-| B-LANGUAGES-1 | Languages | 2 | – | – |  |
-| B-LANGUAGES-2 | Translate | 2 | – | – |  |
+| B-LANGUAGES-1 | Languages | 2 | Done | Done |  |
+| B-LANGUAGES-2 | Translate | 2 | Done | Done |  |
 | B-ORDERS-1 | Order board | 4 | – | – |  |
 | B-ORDERS-2 | New order sound | 4 | – | – |  |
 | B-ORDERS-3 | Choice of sounds | 4 | – | – |  |
@@ -207,8 +207,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-BILLING-1 | Package and price | 7 | – | – |  |
 | B-BILLING-2 | Ask for a change | 7 | – | – |  |
 | B-BILLING-3 | Invoices | 7 | – | – |  |
-| B-SETTINGS-1 | Shop details | 2 | Partly | Done | No usual preparation time. |
-| B-SETTINGS-2 | Business types and food | 2 | Partly | – | The type is chosen at registration and used in search. The shop cannot change it. |
+| B-SETTINGS-1 | Shop details | 2 | Done | Done |  |
+| B-SETTINGS-2 | Business types and food | 2 | Done | Done |  |
 | B-SETTINGS-3 | Opening hours | 2 | Done | Done |  |
 | B-SETTINGS-4 | Holidays | 2 | Done | Done |  |
 | B-SETTINGS-5 | Waiting limits | 4 | – | – |  |
@@ -256,7 +256,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-MARKETING-7 | Messages of shops | 8 | – | – |  |
 | A-MARKETING-8 | Protection against abuse | 8 | – | – |  |
 | A-MARKETING-9 | Marketing prices | 8 | – | – |  |
-| A-CATALOG-1 | Lists | 2 | Partly | Done | No list of cuisines, because the home page does not use it yet either. |
+| A-CATALOG-1 | Lists | 2 | Done | Done |  |
 | A-CATALOG-2 | Delete | 2 | Done | Done |  |
 | A-CATALOG-3 | Filters | 2 | Done | Done |  |
 | A-SETTINGS-1 | Platform rules | 2 | Partly | Done | The rules are saved, and are used when reservations, orders and delivery arrive. |

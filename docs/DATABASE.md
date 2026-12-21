@@ -37,6 +37,10 @@ A dish has a name and description in Bosnian and English, a price, allergens and
 
 **Drawings and food.** Every dish has a drawing (`art`), shown while there is no photo. The drawing also decides the food group on the home page (`food_types`), unless the shop chose another one or none. A shop has a colour and one to three drawings for its cover. The lists of towns, business types and food are the ones of the prototype.
 
+**Food and cuisines of a shop.** `branch_types` are its business types, `branch_cuisines` its cuisines, and `branch_foods` the food that it has beside the menu. The owner or manager chooses them. `branches.halal` and `branches.prep_minutes` are for the filters of the home page.
+
+**German and Turkish.** `branches.languages` says which ones guests can choose. The texts are in the column `translations` of categories and dishes, for example `{"de": {"name": "Suppe", "desc": "Mit Brot"}}`. A missing text is shown in English. Taking a language away keeps its texts.
+
 **Old price.** `dish_prices` remembers every regular price of a dish. PostgreSQL refuses an old price above the lowest one of the last 30 days, and refuses one for a new dish.
 
 **Daily offer.** A dish with `weekdays` (0 = Sunday) and without a category. Guests see it only on those days, and on the page of the daily offer.
@@ -61,7 +65,7 @@ One business can have several branches. Test data: "Test Roma d.o.o." owns Pizze
 | Table | What it holds | Who sees it |
 |---|---|---|
 | `platform_settings` | One row: rules, switches, filters that are off | Admin. Guests only `english` and `filters_off` |
-| `cities`, `business_types`, `food_types` | The lists. `active = false` hides an entry | Everybody reads, Admin changes |
+| `cities`, `business_types`, `food_types`, `cuisine_types` | The lists. `active = false` hides an entry | Everybody reads, Admin changes |
 | `shop_crm` | Contact, billing details and one reminder for each shop | Only Admin |
 | `shop_notes` | Calls, emails, visits, notes | Only Admin |
 | `service_requests` | At most one open request for each shop | Its staff and Admin. Managers write, Admin closes |
@@ -70,7 +74,7 @@ One business can have several branches. Test data: "Test Roma d.o.o." owns Pizze
 
 Notifications are not stored. They are read from the applications, shops, requests and reminders of the last 14 days.
 
-A town or type that a shop uses cannot be deleted, only hidden. A food group can: its dishes go back to "automatic".
+A town or type that a shop uses cannot be deleted, only hidden. A food group can: its dishes go back to "automatic". A cuisine can too: it is taken from its shops.
 
 ## Rules for everything we add
 

@@ -2,6 +2,16 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 9. German and Turkish menu, cuisines and new filters (2026-12-21)
+
+- **Business:** New page “Menu languages”: add German or Turkish and see how much is translated.
+- **Business:** You write the translations yourself, and the button “Translate automatically” fills in well-known dish names. Every language has its own QR code.
+- **Business:** In the settings the shop itself chooses its types, food that is not on the menu, cuisine types, halal and the usual preparation time.
+- **Guests:** Guests choose the menu language on the page of the shop and on the daily offer.
+- **Guests:** New filters: offers, price range, preparation time, cuisine type and halal. Shops can be sorted by preparation time.
+- **Guests:** The filter Vegetarian now also shows dishes labelled Vegan.
+- **Admin:** The list “Cuisine types” and five new filters that can be switched off.
+
 ## 8. Admin portal and documents for continuing the work (2026-12-21)
 
 - **Admin:** New first page “Platform dashboard”: numbers, changes per day, what waits for you and the most active shops.

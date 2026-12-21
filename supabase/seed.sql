@@ -34,3 +34,9 @@ insert into branch_services (branch_id, service) values
   ('00000000-0000-4000-8000-000000000103', 'menu'), ('00000000-0000-4000-8000-000000000103', 'pickup'), ('00000000-0000-4000-8000-000000000103', 'delivery'),
   ('00000000-0000-4000-8000-000000000104', 'menu'), ('00000000-0000-4000-8000-000000000104', 'reservations'),
   ('00000000-0000-4000-8000-000000000105', 'menu'), ('00000000-0000-4000-8000-000000000105', 'reservations');
+
+-- The same values as in the prototype. On a database that already had the shops, the migration "languages_and_cuisines" did this.
+update branches b set prep_minutes = v.prep, halal = v.halal from (values
+  ('pizzeria-roma', 25, false), ('kafe-panonika', 15, false), ('soni-han', 20, true), ('kod-nane', 20, true)) as v (slug, prep, halal) where b.slug = v.slug;
+insert into branch_cuisines (branch_id, cuisine_id) select b.id, v.cuisine from branches b join (values
+  ('pizzeria-roma', 'italian'), ('kafe-panonika', 'international'), ('soni-han', 'bosnian'), ('soni-han', 'balkan'), ('kod-nane', 'bosnian')) as v (slug, cuisine) on v.slug = b.slug;

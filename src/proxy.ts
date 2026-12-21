@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { portalFor } from "@/config/portals";
+import { isMenuLang, MENU_LANG_COOKIE } from "@/core/languages";
 import { testAccess } from "@/core/test-access";
 import { isLang, LANG_COOKIE } from "@/i18n/texts";
 
@@ -21,9 +22,20 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   if (url.pathname.startsWith("/api/")) return NextResponse.next();
 
+  // The QR code of a language: "/shop/pizzeria-roma?lang=de". The choice is saved, then the page opens without it.
+  const portal = portalFor(request.headers.get("host")), wanted = url.searchParams.get("lang");
+  if (portal === "web" && request.method === "GET" && (isLang(wanted) || isMenuLang(wanted))) {
+    url.searchParams.delete("lang");
+    const back = NextResponse.redirect(new URL(url.pathname + url.search, `${url.protocol}//${request.headers.get("host") ?? url.host}`)), keep = { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true } as const;
+    back.cookies.set(LANG_COOKIE, isLang(wanted) ? wanted : "en", keep);
+    if (isMenuLang(wanted)) back.cookies.set(MENU_LANG_COOKIE, wanted, keep);
+    else back.cookies.delete(MENU_LANG_COOKIE);
+    return back;
+  }
+
   const cookie = request.cookies.get(LANG_COOKIE)?.value;
   const lang = isLang(cookie) ? cookie : "bs";
-  url.pathname = `/${lang}/${portalFor(request.headers.get("host"))}${url.pathname === "/" ? "" : url.pathname}`;
+  url.pathname = `/${lang}/${portal}${url.pathname === "/" ? "" : url.pathname}`;
   return NextResponse.rewrite(url);
 }
 

@@ -47,6 +47,24 @@ Who may do what: admin decides on applications (UPDATE, app_member); admin delet
 
 Who may do what: owner and admin read the log (SELECT, app_member); write only in own name (INSERT, app_member).
 
+## branch_cuisines
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, cuisine_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `cuisine_id` | text | no | PRIMARY KEY (branch_id, cuisine_id); FOREIGN KEY (cuisine_id) REFERENCES cuisine_types(id) ON DELETE CASCADE |  |
+
+Who may do what: everybody reads cuisines of active shops (SELECT, anon, authenticated); manager adds cuisines (INSERT, app_member); manager removes cuisines (DELETE, app_member); staff read cuisines (SELECT, app_member).
+
+## branch_foods
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, food_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `food_id` | text | no | PRIMARY KEY (branch_id, food_id); FOREIGN KEY (food_id) REFERENCES food_types(id) ON DELETE CASCADE |  |
+
+Who may do what: everybody reads food of active shops (SELECT, anon, authenticated); manager adds food (INSERT, app_member); manager removes food (DELETE, app_member); staff read food (SELECT, app_member).
+
 ## branch_services
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -64,7 +82,7 @@ Who may do what: admin adds services (INSERT, app_member); admin removes service
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id, type_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `type_id` | text | no | PRIMARY KEY (branch_id, type_id); FOREIGN KEY (type_id) REFERENCES business_types(id) |  |
 
-Who may do what: admin adds types (INSERT, app_member); admin removes types (DELETE, app_member); everybody reads types of active shops (SELECT, anon, authenticated); members read types of their shops (SELECT, app_member).
+Who may do what: everybody reads types of active shops (SELECT, anon, authenticated); manager adds types (INSERT, app_member); manager removes types (DELETE, app_member); members read types of their shops (SELECT, app_member).
 
 ## branches
 
@@ -86,6 +104,9 @@ Who may do what: admin adds types (INSERT, app_member); admin removes types (DEL
 | `created_at` | timestamp with time zone | no |  |  |
 | `cover_color` | text | no | CHECK ((cover_color ~ '^#[0-9a-f]{6}$'::text)) |  |
 | `art` | text[] | no | CHECK (((cardinality(art) >= 1) AND (cardinality(art) <= 3))) | Drawings on the cover while there is no cover photo. |
+| `languages` | text[] | no | CHECK (((languages <@ ARRAY['de'::text, 'tr'::text]) AND (cardinality(languages) <= 2))) | More languages of the menu, beside Bosnian and English. |
+| `halal` | boolean | no |  | All food in the shop is halal. The shop says so itself. |
+| `prep_minutes` | integer | no | CHECK (((prep_minutes >= 5) AND (prep_minutes <= 120))) | Usual preparation time. Counts only for shops that take orders. |
 
 Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 
@@ -156,6 +177,18 @@ Who may do what: everybody reads closed days of active shops (SELECT, anon, auth
 
 Who may do what: closed for everybody except the server.
 
+## cuisine_types
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | text | no | PRIMARY KEY (id) |  |
+| `name_bs` | text | no |  |  |
+| `name_en` | text | no |  |  |
+| `position` | integer | no |  |  |
+| `active` | boolean | no |  |  |
+
+Who may do what: admin adds cuisines (INSERT, app_member); admin changes cuisines (UPDATE, app_member); admin deletes cuisines (DELETE, app_member); everybody reads active cuisines (SELECT, anon, authenticated); members read cuisines (SELECT, app_member).
+
 ## dish_prices
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -196,6 +229,7 @@ Who may do what: staff read prices (SELECT, app_member).
 | `art` | text | no | CHECK ((art ~ '^[a-z]+(:[a-z]+)?$'::text)) | Drawing that is shown while there is no photo. |
 | `food_id` | text | yes | FOREIGN KEY (food_id) REFERENCES food_types(id); CHECK ((NOT (food_auto AND (food_id IS NOT NULL)))) |  |
 | `food_auto` | boolean | no | CHECK ((NOT (food_auto AND (food_id IS NOT NULL)))) | True: the drawing decides the food group. False: food_id, or no group when it is empty. |
+| `translations` | jsonb | no | CHECK (((jsonb_typeof(translations) = 'object'::text) AND (length((translations)::text) <= 4000))) | For example {"de": {"name": "Suppe", "desc": "Mit Brot"}}. A missing text is shown in English. |
 
 Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
 
@@ -239,6 +273,7 @@ Who may do what: admin makes owners (INSERT, app_member); owner gives staff role
 | `position` | integer | no |  |  |
 | `draft` | boolean | no | CHECK (((original_id IS NULL) OR draft)) |  |
 | `original_id` | uuid | yes | UNIQUE (original_id); FOREIGN KEY (original_id, branch_id) REFERENCES menu_categories(id, branch_id) ON DELETE CASCADE; CHECK (((original_id IS NULL) OR draft)) |  |
+| `translations` | jsonb | no | CHECK (((jsonb_typeof(translations) = 'object'::text) AND (length((translations)::text) <= 2000))) | For example {"de": {"name": "Suppen"}}. A missing text is shown in English. |
 
 Who may do what: everybody reads menus of active shops (SELECT, anon, authenticated); manager adds categories (INSERT, app_member); manager changes categories (UPDATE, app_member); manager deletes categories (DELETE, app_member); staff read the menu (SELECT, app_member).
 
@@ -303,7 +338,7 @@ Who may do what: own admin right (SELECT, app_member).
 | `no_show_limit` | integer | no | CHECK (((no_show_limit >= 1) AND (no_show_limit <= 20))) |  |
 | `approve_new` | boolean | no |  | False: a shop that Admin makes is active at once. |
 | `english` | boolean | no |  |  |
-| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text])) | Filters of the home page that guests do not see. |
+| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text])) | Filters of the home page that guests do not see. |
 
 Who may do what: admin changes the rules (UPDATE, app_member); everybody reads the public switches (SELECT, anon, authenticated); members read the rules (SELECT, app_member).
 

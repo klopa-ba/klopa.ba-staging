@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
-import { readFind } from "@/core/find";
+import { countFilters, readFind, sortShops } from "@/core/find";
 import { openUntil } from "@/core/hours";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { searchShops } from "@/server/shops";
@@ -28,15 +28,15 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   if (find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
 
   find = result.find; // without the filters that Admin switched off
-  const filtered = Boolean(find.q || find.types.length || find.foods.length || find.services.length || find.open || find.diets.length), town = result.towns.find((x) => x.id === find.town);
-  // Open shops first. Otherwise the order stays as it is.
-  const shops = result.shops.map((s) => ({ ...s, until: openUntil(s.hours, s.closedDays, now) })).sort((a, b) => Number(Boolean(b.until)) - Number(Boolean(a.until)));
+  const filtered = Boolean(find.q || find.types.length || find.foods.length || countFilters(find)), town = result.towns.find((x) => x.id === find.town);
+  // Open shops first, then the order that the guest chose.
+  const shops = sortShops(result.shops.map((s) => ({ ...s, until: openUntil(s.hours, s.closedDays, now) })), find.sort);
   const chosen = [...result.foods.filter((x) => x.on).map((x) => say(lang, x)), ...result.types.filter((x) => x.on).map((x) => (lang === "en" ? x.many_en : x.many_bs) || say(lang, x))].join(", ");
   // A full load, so that the text field is empty too.
   const clear = <a href={`/?town=${find.town || "all"}`} className="link">{t("home.clear")}</a>;
   const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <Card key={s.id} lang={lang} shop={s} />)}</div>;
   return (
-    <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} towns={result.towns} services={result.services} off={result.off}
+    <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} towns={result.towns} services={result.services} off={result.off} cuisines={result.cuisines.map((x) => ({ id: x.id, text: say(lang, x) }))}
       types={result.types.map((x) => ({ id: x.id, art: x.art, text: (lang === "en" ? x.many_en : x.many_bs) || say(lang, x) }))}
       foods={result.foods.map((x) => ({ id: x.id, art: x.art, text: say(lang, x), hint: lang === "en" ? x.hint_en : x.hint_bs }))}>
       {!filtered && !town ? result.towns.map((x) => ({ ...x, shops: shops.filter((s) => s.city_id === x.id) })).filter((x) => x.shops.length).map((x) => (

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { z } from "zod";
-import type { filterSwitch, platformRules, platformSwitch } from "@/core/admin-input";
+import { FILTER_TEXT, type filterSwitch, type platformRules, type platformSwitch } from "@/core/admin-input";
 import { asMember, asVisitor } from "@/db";
 import type { TextKey } from "@/i18n/texts";
 import { NotAllowed, writeLog } from "./accounts";
@@ -25,5 +25,5 @@ export const switchSetting = (me: string, s: z.output<typeof platformSwitch>) =>
 export const switchFilter = (me: string, f: z.output<typeof filterSwitch>) =>
   asMember(me, async (tx) => {
     const { filters_off } = await tx.selectFrom("platform_settings").select("filters_off").executeTakeFirstOrThrow();
-    await change(tx, me, { filters_off: [...filters_off.filter((x) => x !== f.id), ...(f.on ? [] : [f.id])] }, { key: f.id === "open" ? "home.open" : `label.${f.id}`, to: f.on ? "cat.visible" : "cat.hidden" });
+    await change(tx, me, { filters_off: [...filters_off.filter((x) => x !== f.id), ...(f.on ? [] : [f.id])] }, { key: FILTER_TEXT[f.id], to: f.on ? "cat.visible" : "cat.hidden" });
   });

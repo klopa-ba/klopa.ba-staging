@@ -8,24 +8,28 @@ import { asMember } from "@/db";
 import { NotAllowed, Refused, writeLog } from "./accounts";
 import type { Tx } from "./menu";
 
-/* Towns, business types and food groups. PostgreSQL lets only Admin change them. */
+/* Towns, business types, food groups and cuisines. PostgreSQL lets only Admin change them. */
 
-const TABLE = { cities: "cities", types: "business_types", foods: "food_types" } as const;
+const TABLE = { cities: "cities", types: "business_types", foods: "food_types", cuisines: "cuisine_types" } as const;
 
-/** The three lists, each entry with the number of shops that use it. */
+/** The lists, each entry with the number of shops that use it. */
 export const readCatalog = (me: string) =>
   asMember(me, async (db) => {
     const cities = await db.selectFrom("cities").selectAll().orderBy("position").orderBy("name").execute();
     const types = await db.selectFrom("business_types").selectAll().orderBy("position").orderBy("id").execute();
     const foods = await db.selectFrom("food_types").selectAll().orderBy("position").orderBy("id").execute();
+    const cuisines = await db.selectFrom("cuisine_types").selectAll().orderBy("position").orderBy("id").execute(), cuisinesOf = await db.selectFrom("branch_cuisines").select("cuisine_id").execute();
     const shops = await db.selectFrom("branches").select("city_id").execute(), typesOf = await db.selectFrom("branch_types").select("type_id").execute();
     const dishes = await db.selectFrom("dishes").select(["branch_id", "art", "food_id", "food_auto"]).distinct().where("draft", "=", false).execute();
     const has = new Map<string, Set<string>>();
-    for (const d of dishes) for (const f of foodsOf(d, foods)) has.set(f, (has.get(f) ?? new Set()).add(d.branch_id));
+    const add = (food: string, shop: string) => has.set(food, (has.get(food) ?? new Set()).add(shop));
+    for (const d of dishes) for (const f of foodsOf(d, foods)) add(f, d.branch_id);
+    for (const x of await db.selectFrom("branch_foods").selectAll().execute()) add(x.food_id, x.branch_id);
     return {
       cities: cities.map((c) => ({ ...c, used: shops.filter((s) => s.city_id === c.id).length })),
       types: types.map((x) => ({ ...x, used: typesOf.filter((y) => y.type_id === x.id).length })),
       foods: foods.map((f) => ({ ...f, used: has.get(f.id)?.size ?? 0 })),
+      cuisines: cuisines.map((x) => ({ ...x, used: cuisinesOf.filter((y) => y.cuisine_id === x.id).length })),
     };
   });
 export type Catalog = Awaited<ReturnType<typeof readCatalog>>;
@@ -49,6 +53,10 @@ export const saveEntry = (me: string, x: z.output<typeof listItem>) =>
       const values = { name_bs: x.name, name_en: x.name_en, many_bs: x.many_bs, many_en: x.many_en, art: x.art, foods: x.all ? ["*"] : x.foods };
       if (x.id) changed = (await tx.updateTable("business_types").set(values).where("id", "=", x.id).executeTakeFirst()).numUpdatedRows;
       else await tx.insertInto("business_types").values({ ...fresh, ...values }).execute();
+    } else if (x.kind === "cuisines") {
+      const values = { name_bs: x.name, name_en: x.name_en };
+      if (x.id) changed = (await tx.updateTable("cuisine_types").set(values).where("id", "=", x.id).executeTakeFirst()).numUpdatedRows;
+      else await tx.insertInto("cuisine_types").values({ ...fresh, ...values }).execute();
     } else {
       const values = { name_bs: x.name, name_en: x.name_en, hint_bs: x.hint_bs, hint_en: x.hint_en, art: x.art };
       if (x.id) changed = (await tx.updateTable("food_types").set(values).where("id", "=", x.id).executeTakeFirst()).numUpdatedRows;
@@ -77,7 +85,7 @@ export const moveEntry = (me: string, x: z.output<typeof listMove>) =>
     }
   });
 
-/** PostgreSQL refuses a town or type that a shop uses. A food group is taken from the dishes first, which go back to "automatic". */
+/** PostgreSQL refuses a town or type that a shop uses. A food group is taken from the dishes first, which go back to "automatic". A cuisine is simply taken from its shops. */
 export const deleteEntry = (me: string, x: z.output<typeof listEntry>) =>
   asMember(me, async (tx) => {
     const name = (await rows(tx, x.kind)).find((r) => r.id === x.id)?.name;

@@ -4,6 +4,19 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Njemački i turski meni, kuhinje i novi filteri", "German and Turkish menu, cuisines and new filters"],
+    items: [
+      { area: "business", bs: "Nova stranica „Jezici menija”: dodajte njemački ili turski i vidite koliko je prevedeno.", en: "New page “Menu languages”: add German or Turkish and see how much is translated." },
+      { area: "business", bs: "Prevode upisujete sami, a dugme „Prevedi automatski” popuni poznate nazive jela. Svaki jezik ima svoj QR kod.", en: "You write the translations yourself, and the button “Translate automatically” fills in well-known dish names. Every language has its own QR code." },
+      { area: "business", bs: "U postavkama objekat sam bira vrste objekta, hranu koje nema u meniju, vrste kuhinje, halal i uobičajeno vrijeme pripreme.", en: "In the settings the shop itself chooses its types, food that is not on the menu, cuisine types, halal and the usual preparation time." },
+      { area: "web", bs: "Gost bira jezik menija na stranici objekta i na dnevnoj ponudi.", en: "Guests choose the menu language on the page of the shop and on the daily offer." },
+      { area: "web", bs: "Novi filteri: akcije, raspon cijena, vrijeme pripreme, vrsta kuhinje i halal. Objekti se mogu poredati po brzini pripreme.", en: "New filters: offers, price range, preparation time, cuisine type and halal. Shops can be sorted by preparation time." },
+      { area: "web", bs: "Filter Vegetarijansko sada pokazuje i jela s oznakom Vegansko.", en: "The filter Vegetarian now also shows dishes labelled Vegan." },
+      { area: "admin", bs: "Lista „Vrste kuhinje” i pet novih filtera koji se mogu isključiti.", en: "The list “Cuisine types” and five new filters that can be switched off." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Admin portal i dokumenti za nastavak rada", "Admin portal and documents for continuing the work"],
     items: [
       { area: "admin", bs: "Nova početna stranica „Pregled platforme”: brojevi, izmjene po danima, šta čeka na vas i najaktivniji objekti.", en: "New first page “Platform dashboard”: numbers, changes per day, what waits for you and the most active shops." },

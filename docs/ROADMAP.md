@@ -6,7 +6,7 @@ One phase at a time. A phase is finished when each of its functions in [docs/fun
 |---|---|---|---|
 | 0. Preparation | Project, documents, test shops | Both owners can start the app and see the test shops | Works on the first computer. The second is still to do |
 | 1. Foundation | Sign-in, shop accounts and roles | Staff of shop A cannot open anything from shop B, proven by tests | Works |
-| 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | Most of it works and is online |
+| 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | Built. A test on a real phone is still to do |
 | 3. Reservations | Name and phone, rules, calendar, block list, floor plan | Two guests cannot take the same table | – |
 | 4. Table orders | Orders from the table, live board, calls | A phone and a tablet complete a table order | – |
 | 5. Pickup | Customer accounts, cart, times, cash | A double tap creates only one order | – |
@@ -22,9 +22,9 @@ Every function, with what is missing, is in [PROGRESS.md](PROGRESS.md) and in th
 
 ### Left in phase 2
 
-1. German and Turkish.
-2. Home page: sorting.
-3. Business: the shop changes its own type (Admin already can).
-4. A test on a real phone, and one real printed QR card.
+Everything that can be built now is built. What is still open:
+
+1. A test on a real phone, and one real printed QR card. Only the owners can do this.
+2. Functions marked "partly" in [PROGRESS.md](PROGRESS.md) wait for a later phase, for example sorting by rating or nearest.
 
 Decisions, also the open ones, are in [DECISIONS.md](DECISIONS.md).

@@ -2,7 +2,7 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 21 December 2026.** Phase 2 (digital menu) is almost finished. Phase 3 (reservations) has not started.
+**Last update: 21 December 2026.** Phase 2 (digital menu) is built. Phase 3 (reservations) has not started.
 
 ## In short
 
@@ -29,8 +29,8 @@ Every push to `main` runs the checks on GitHub, applies new migrations and publi
 
 Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md). What was finished in each update is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Bosnian and English.
-- **Shops:** menu with photos, drawings, old prices and drafts. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity.
+- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Pages in Bosnian and English, menus also in German and Turkish.
+- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity.
 - **Admin:** overview, notifications, shops, requests, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
 
 Reservations, table orders, pickup and delivery can already be chosen as services of a shop, but **guests cannot use them yet**. The pages say so.
@@ -39,7 +39,8 @@ Reservations, table orders, pickup and delivery can already be chosen as service
 
 | What | Why it matters | When |
 |---|---|---|
-| Left in phase 2 | See [ROADMAP.md](ROADMAP.md) | Now or later, owners decide |
+| Functions of phase 2 marked "partly" | Each needs something of a later phase, such as ratings, delivery or the PIN. The note in [PROGRESS.md](PROGRESS.md) says what | With that phase |
+| "Translate automatically" only knows a list of about 180 names | Other names and all descriptions are written by hand. A translation service costs money and needs a key | If shops ask for it |
 | Not tested on a real phone, and no QR card printed on paper | Only a browser in phone size was used | Before showing it to a shop |
 | `FIRST_ADMIN_PASSWORD` and reset settings on Vercel | They are not needed after the first sign-in. Delete them, see [GOING-ONLINE.md](GOING-ONLINE.md) | Owners, now |
 | The certificate of the online database is not checked | Somebody in between could pretend to be the database. See [SECURITY.md](SECURITY.md) | Before real guests |
@@ -52,10 +53,9 @@ Reservations, table orders, pickup and delivery can already be chosen as service
 
 ## Next steps
 
-1. The owners try the Admin pages online and say what is different from the prototype.
-2. Finish or postpone what is left in phase 2.
-3. **Phase 3, reservations.** Read [functions/README.md](functions/README.md) and the lines with phase 3 in [PROGRESS.md](PROGRESS.md). Look at the prototype first. Start with the tables, rules and the check that two guests cannot take one table, then the page for guests, then the calendar and the floor plan.
-4. Before phase 4 the owners decide whether Klopa keeps the table bill ([DECISIONS.md](DECISIONS.md)).
+1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
+2. **Phase 3, reservations.** Read [functions/README.md](functions/README.md) and the lines with phase 3 in [PROGRESS.md](PROGRESS.md). Look at the prototype first. Start with the tables, rules and the check that two guests cannot take one table, then the page for guests, then the calendar and the floor plan.
+3. Before phase 4 the owners decide whether Klopa keeps the table bill ([DECISIONS.md](DECISIONS.md)).
 
 ## How to work
 
@@ -76,6 +76,7 @@ Reservations, table orders, pickup and delivery can already be chosen as service
 - "Turbopack panic" at the start (exit code 127): start it again.
 - Right after the first start, the terminal may show one "unstable value `Date.now()`" for a private page when the browser has an old sign-in. The page still works.
 - A folder of the web address is changed by `src/proxy.ts`, so `usePathname()` is not reliable. Use the layout segments, as in `src/ui/Workspace.tsx`.
+- German and Turkish are only languages of menus. The page around them is in English, and the translation takes the place of the English text (`src/core/languages.ts`). There are two cookies: `lang` and `menu_lang`.
 - Dates are formatted on the server. The browser does not know the Bosnian names of months.
 - `src/ui/prototype`, `src/db/types.ts`, `docs/SCHEMA.md`, `docs/PROGRESS.md` and `docs/CHANGELOG.md` are written by scripts. Do not change them by hand.
 - Server actions return `{ go }`, `{ done }` or `{ error }`. They never call `redirect()`.

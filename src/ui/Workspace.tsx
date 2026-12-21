@@ -37,7 +37,7 @@ export function Workspace(props: Props) {
       shop && { href: base, icon: "grid", text: "nav.overview" },
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },
     ] },
-    { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop && { href: `${base}/daily`, icon: "clock", text: "daily.title" }] },
+    { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.manages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
     { title: "nav.firmGroup", items: [
       shop?.manages && { href: `${base}/settings`, icon: "gear", text: "shop.settings" },
       props.isOwner && { href: "/accounts", icon: "users", text: "accounts.title" },

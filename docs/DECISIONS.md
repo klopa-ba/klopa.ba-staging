@@ -32,6 +32,11 @@ All from 21 December 2026.
 
 | Decision | Reason |
 |---|---|
+| Translations are saved with the category or dish, in one column for all languages | A draft and "the previous menu" copy them too. A new language needs only a small change |
+| Taking a language away keeps its translations | As in the prototype. Nothing has to be written twice |
+| The link `?lang=de` saves the language and opens the page without it | The QR code opens the right language, and the guest can still change it |
+| Sorting and filters show only what has real data | A filter "rating" without ratings would find nothing |
+| Filters for preparation time count only shops that take orders | Otherwise the time means nothing to the guest |
 | Admin's first page counts only what exists, and says that orders and income come later | Invented numbers would mislead |
 | Notifications are read from the records, only "last seen" is saved | Nothing is stored twice, and nothing can be forgotten |
 | Admin publishes services only after ticking that the owner agreed. If something changed meanwhile, it is refused | As in the prototype. Two people cannot overwrite each other |

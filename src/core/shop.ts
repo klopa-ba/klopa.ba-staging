@@ -14,7 +14,10 @@ const details = {
 };
 const onOff = z.string().optional().transform(Boolean);
 
-export const shopDetails = z.object({ branch: z.uuid(), ...details });
+export const shopDetails = z.object({ branch: z.uuid(), ...details, prep_minutes: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(5).max(120)).optional() });
+const keys = z.array(z.string().regex(/^[a-z0-9_-]{1,40}$/));
+/** By these the guests find the shop on the home page. `foods` is only what is not on the menu. */
+export const shopKinds = z.object({ branch: z.uuid(), types: keys.min(1).max(5), foods: keys.max(60), cuisines: keys.max(30), halal: onOff });
 
 /** The form for a new shop on the guest website. "website" is hidden: only a program that fills in everything writes there. */
 export const application = z.object({

@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
 import { translator, type Lang } from "@/i18n/texts";
-import { getPublicShop } from "@/server/menu";
+import { getGuestShop } from "@/server/guest-shop";
 import { CopyLink } from "@/ui/CopyLink";
+import { LangPick } from "@/ui/LangPick";
 import { SiteFrame } from "@/ui/frames";
 import { Icon } from "@/ui/Icon";
 import { Cover, Pill, VenueLogo } from "@/ui/kit";
@@ -22,7 +23,7 @@ export default async function GuestShopPage({ params }: Props) {
 
 async function Shop({ lang, params }: Props & { lang: Lang }) {
   await connection();
-  const t = translator(lang), shop = await getPublicShop((await params).slug);
+  const t = translator(lang), shop = await getGuestShop((await params).slug, lang);
   if (!shop) notFound();
   const now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
   const today = shop.closedDays.some((c) => c.day === day) ? undefined : shop.hours.find((h) => h.weekday === weekday), phone = shop.phone.replace(/[^+0-9]/g, "");
@@ -46,6 +47,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
         </div>
         {/* The browser keeps the page before this one, so these targets carry the name of the shop. */}
         <nav className="row wrap profile-nav" aria-label={shop.name}><a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="menu" />{t("shop.menu")}</a><a className="btn small light" href={`#profile-hours-${shop.slug}`}><Icon name="clock" />{t("hours.title")}</a></nav>
+        {shop.menu.length + shop.daily.length > 0 && <LangPick lang={lang} shop={shop} />}
         <div className="mix-catalog">
           <MenuView lang={lang} id={`profile-menu-${shop.slug}`} color={shop.cover_color} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(weekday))} day={t(`day.${weekday as 0}`)} dailyLink={`/shop/${shop.slug}/daily`} />
           <section className="panel" id={`profile-hours-${shop.slug}`} style={{ marginTop: 20 }}>

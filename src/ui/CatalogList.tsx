@@ -17,13 +17,14 @@ import { Toggle } from "./Toggle";
 type City = Catalog["cities"][number];
 type Type = Catalog["types"][number];
 type Food = Catalog["foods"][number];
-type Entry = { kind: "cities"; x?: City } | { kind: "types"; x?: Type } | { kind: "foods"; x?: Food };
+type Cuisine = Catalog["cuisines"][number];
+type Entry = { kind: "cities"; x?: City } | { kind: "types"; x?: Type } | { kind: "foods"; x?: Food } | { kind: "cuisines"; x?: Cuisine };
 type Props = { lang: Lang; kind: ListKind; catalog: Catalog; children: React.ReactNode };
 
 /** One of the lists that guests and shops choose from. The children are the tabs. */
 export function CatalogList({ lang, kind, catalog, children }: Props) {
   const t = translator(lang), [open, setOpen] = useState<Entry>(), { foods } = catalog;
-  const list = kind === "cities" ? catalog.cities.map((x) => ({ kind, x }) as const) : kind === "types" ? catalog.types.map((x) => ({ kind, x }) as const) : catalog.foods.map((x) => ({ kind, x }) as const);
+  const list = kind === "cities" ? catalog.cities.map((x) => ({ kind, x }) as const) : kind === "types" ? catalog.types.map((x) => ({ kind, x }) as const) : kind === "foods" ? catalog.foods.map((x) => ({ kind, x }) as const) : catalog.cuisines.map((x) => ({ kind, x }) as const);
   const nameOf = (e: Entry) => (e.kind === "cities" ? e.x!.name : say(lang, e.x!));
   const about = (e: Entry) => {
     if (e.kind === "foods") return lang === "en" ? e.x!.hint_en || e.x!.hint_bs : e.x!.hint_bs;
@@ -39,7 +40,7 @@ export function CatalogList({ lang, kind, catalog, children }: Props) {
           const x = e.x, name = nameOf(e), text = about(e), used = plural(lang, x.used, "shops");
           return (
             <div key={x.id} className={`cat-line ${x.active ? "" : "off"}`}>
-              {e.kind !== "cities" && <span className="thumb sm"><Art spec={e.x.art} /></span>}
+              {(e.kind === "types" || e.kind === "foods") && <span className="thumb sm"><Art spec={e.x.art} /></span>}
               <div className="grow">
                 <strong>{name}</strong>{e.kind !== "cities" && <> <span className="muted">{lang === "en" ? e.x.name_bs : e.x.name_en}</span></>}<br />
                 <small>{used}{e.kind !== "cities" && <>, <code>{x.id}</code></>}</small>{text && <p className="sm">{text}</p>}
@@ -51,9 +52,9 @@ export function CatalogList({ lang, kind, catalog, children }: Props) {
                     ? <ActionButton key={icon} lang={lang} action={moveEntryAction} fields={{ kind, id: x.id, step: String(step) }} label={`cat.${icon}`} about={name} icon={icon} small />
                     : <button key={icon} type="button" className="icon-btn" disabled aria-label={`${t(`cat.${icon}`)}: ${name}`}><Icon name={icon} /></button>)}
                   <button type="button" className="icon-btn" aria-label={`${t("cat.edit")}: ${name}`} title={`${t("cat.edit")}: ${name}`} onClick={() => setOpen(e)}><Icon name="edit" /></button>
-                  {x.used > 0 && kind !== "foods"
+                  {x.used > 0 && (kind === "cities" || kind === "types")
                     ? <button type="button" className="icon-btn" aria-label={`${t("cat.delete")}: ${name}`} title={`${t("cat.delete")}: ${name}`} onClick={() => toast(fill(t("cat.inUseN"), { n: used }), true)}><Icon name="trash" /></button>
-                    : <ActionButton lang={lang} action={deleteEntryAction} fields={{ kind, id: x.id }} label="cat.delete" about={name} icon="trash" small said="done.deleted" ask={{ title: `${t("cat.delete")}: ${name}`, text: x.used ? fill(t("cat.deleteFood"), { n: name, v: used }) : name }} />}
+                    : <ActionButton lang={lang} action={deleteEntryAction} fields={{ kind, id: x.id }} label="cat.delete" about={name} icon="trash" small said="done.deleted" ask={{ title: `${t("cat.delete")}: ${name}`, text: x.used ? fill(t(kind === "foods" ? "cat.deleteFood" : "cat.deleteCuisine"), { n: name, v: used }) : name }} />}
                 </span>
               </div>
             </div>
@@ -66,7 +67,7 @@ export function CatalogList({ lang, kind, catalog, children }: Props) {
 }
 
 function EntryForm({ lang, entry: e, foods, onClose }: { lang: Lang; entry: Entry; foods: Food[]; onClose: () => void }) {
-  const t = translator(lang), [art, setArt] = useState(e.kind === "cities" ? "" : e.x?.art ?? "mixed"), [all, setAll] = useState(e.kind === "types" && Boolean(e.x?.foods.includes("*")));
+  const t = translator(lang), [art, setArt] = useState(e.kind === "cities" || e.kind === "cuisines" ? "" : e.x?.art ?? "mixed"), [all, setAll] = useState(e.kind === "types" && Boolean(e.x?.foods.includes("*")));
   const drawings = DRAWINGS.some(([a]) => a === art) ? DRAWINGS : [[art, art, art] as const, ...DRAWINGS];
   return (
     <ActionForm lang={lang} action={saveEntryAction} button="shop.save" keep onDone={onClose} beside={<button type="button" className="btn light" onClick={onClose}>{t("app.back")}</button>}>
@@ -83,7 +84,7 @@ function EntryForm({ lang, entry: e, foods, onClose }: { lang: Lang; entry: Entr
           <Field label={t("cat.manyEn")} name="many_en" defaultValue={e.x?.many_en} maxLength={60} required={false} />
         </div>
       )}
-      {e.kind !== "cities" && (
+      {(e.kind === "types" || e.kind === "foods") && (
         <div className="row nowrap"><span className="thumb"><Art spec={art} /></span><div className="grow"><Select label={t("menu.drawing")} name="art" value={art} onChange={(x) => setArt(x.target.value)}>{drawings.map(([a, bs, en]) => <option key={a} value={a}>{lang === "en" ? en : bs}</option>)}</Select></div></div>
       )}
       {e.kind === "foods" && (

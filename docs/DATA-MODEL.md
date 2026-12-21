@@ -1,0 +1,32 @@
+# What we store
+
+Exact columns are in [SCHEMA.md](SCHEMA.md).
+
+```
+business (the owner's company)
+  └─ branch (one shop) ── town
+        ├─ business types
+        └─ services: menu, reservations, tables, pickup, delivery
+```
+
+One business can have several branches. Test data: "Test Roma d.o.o." owns Pizzeria Roma and Kafe Panonika.
+
+| Shop status | Meaning |
+|---|---|
+| `pending` | Waits for Admin |
+| `active` | Visible |
+| `suspended` | Hidden, data is kept |
+| `rejected` | Admin said no |
+
+`listed = false` means that the shop opens only by its link or QR code. This is not a secret, only not advertised.
+
+## Rules for everything we add
+
+1. Every row of a shop carries `branch_id`.
+2. Money in whole feninga.
+3. An order keeps its own copy of names and prices.
+4. Order progress and payment are separate.
+5. History is added, never overwritten.
+6. Times in UTC.
+7. Every new order carries a one-time key against double taps.
+8. The database itself refuses two reservations for the same table and time.

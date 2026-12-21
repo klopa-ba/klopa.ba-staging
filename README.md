@@ -1,2 +1,45 @@
-# klopa.ba-staging
-klopa.ba-staging
+# Klopa staging
+
+The test version of Klopa: digital menus, reservations and orders for restaurants. All data is invented.
+
+## Start on your computer
+
+1. Install [Node.js](https://nodejs.org), the LTS version. You need nothing else.
+2. Double-click **Start Klopa.cmd**. The first start takes a few minutes.
+
+| Portal | Address on your computer |
+|---|---|
+| Marketplace | http://localhost:3000 |
+| Business | http://business.localhost:3000 |
+| Admin | http://admin.localhost:3000 |
+
+Close the black window to stop the app.
+
+Everyone has their own database, in the folder `.local-db`. You cannot break anything online.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app |
+| `npm run check` | Runs all checks. Do this before every publish |
+| `npm run db:reset` | Puts the test shops back. Stop the app first |
+| `npm run db:generate` | Updates the list of tables after a new migration |
+
+## Documents
+
+| File | Contents |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules for Claude and other AI tools |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, what is done, open decisions |
+| [docs/PRD.md](docs/PRD.md) | What we build, for whom, and what not |
+| [docs/functions](docs/functions/README.md) | Every function of the prototype. Our checklist |
+| [docs/DESIGN.md](docs/DESIGN.md) | How it should look |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit together |
+| [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | What we store and the rules for it |
+| [docs/SCHEMA.md](docs/SCHEMA.md) | All tables. Written automatically |
+| [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | How to change the database |
+| [docs/SECURITY.md](docs/SECURITY.md) | Accounts, permissions, personal data |
+| [docs/API.md](docs/API.md) | How programs talk to Klopa |
+| [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | Outside services and going online |
+| [docs/TESTING.md](docs/TESTING.md) | What is tested |

@@ -1,0 +1,43 @@
+{
+  "name": "klopa.ba-staging",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "predev": "npm run -s db",
+    "db": "tsx scripts/db.ts setup",
+    "db:reset": "tsx scripts/db.ts reset",
+    "db:generate": "tsx scripts/db.ts generate",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run -s lint && npm run -s typecheck && npm test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "kysely": "^0.29.10",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

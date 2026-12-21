@@ -6,14 +6,19 @@ import type { z } from "zod";
 import type { changedAccess, newAccount, newPassword, Role, StaffRole, switchedAccount } from "@/core/accounts";
 import { asMember, asSystem } from "@/db";
 import type { Database } from "@/db/types";
+import type { TextKey } from "@/i18n/texts";
 
 /* Every function works with the rights of the person `me`. PostgreSQL refuses accounts and shops of other businesses. */
 
 export class NotAllowed extends Error {}
+/** The work is not possible now, and the person should read why. */
+export class Refused extends Error {
+  constructor(readonly text: TextKey) { super(text); }
+}
 type Tx = Transaction<Database>;
 
-export const writeLog = (tx: Tx, me: string, business: string | null, action: string, details: Record<string, string> = {}) =>
-  tx.insertInto("audit_log").values({ user_id: me, business_id: business, action, details: JSON.stringify(details) }).execute();
+export const writeLog = (tx: Tx, me: string, business: string | null, action: string, details: Record<string, string> = {}, branch: string | null = null) =>
+  tx.insertInto("audit_log").values({ user_id: me, business_id: business, branch_id: branch, action, details: JSON.stringify(details) }).execute();
 
 /** Needs all rights, so call it inside asSystem. */
 export async function insertUser(tx: Tx, u: { id: string; name: string; username: string; hash: string }) {

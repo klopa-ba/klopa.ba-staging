@@ -2,6 +2,14 @@
 
 The owners are two people without development experience. Explain in simple words, work in small steps and say honestly what was not tested.
 
+## Start here
+
+1. Read `docs/CURRENT_STATUS.md`: what works, what is open, what comes next.
+2. Read `docs/ARCHITECTURE.md` (how the code works, and what surprises people), `docs/DATABASE.md` and `docs/DESIGN.md`.
+3. `docs/DECISIONS.md` says why. Do not change a decision of the owners without asking them.
+
+The owners publish by themselves with GitHub Desktop. Do not commit or push unless they ask. Every push to `main` goes online at once.
+
 ## Before you write code
 
 - This Next.js version may differ from what you know. Read the guide in `node_modules/next/dist/docs/` first.
@@ -41,7 +49,7 @@ The owners are two people without development experience. Explain in simple word
 2. After a migration run `npm run db:generate`.
 3. Run `npm run check` and `npm run build`. Then open the page and try it, also at phone width.
 4. Add what people can see or use to `src/i18n/changes.ts`, for colleagues who do not read code.
-5. In the same change, update the documents that became wrong and the state of each function in `src/config/progress.ts` (then `npm run progress`). Say honestly what is missing.
+5. In the same change, update the documents that became wrong and the state of each function in `src/config/progress.ts` (then `npm run progress`). Say honestly what is missing. `npm run progress` also writes `docs/CHANGELOG.md`. Update `docs/CURRENT_STATUS.md`, and add new decisions to `docs/DECISIONS.md`.
 
 ## When something fails
 

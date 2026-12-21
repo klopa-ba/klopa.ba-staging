@@ -1,6 +1,6 @@
 # How programs talk to Klopa
 
-All addresses start with `/api/v1`. The pages use the same functions in `src/server`, so a mobile app can follow later. Sign-in, accounts and menus have no address yet: only our own pages use them.
+All addresses start with `/api/v1`. The pages use the same functions in `src/server`, so a mobile app can follow later. Everything else (sign-in, accounts, menus, Admin) has no address yet: only our own pages use it, through the server actions in `src/server/actions.ts`. How those work: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 | Address | What it does |
 |---|---|

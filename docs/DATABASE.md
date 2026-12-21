@@ -1,6 +1,18 @@
-# What we store
+# The database
 
-Exact columns are in [SCHEMA.md](SCHEMA.md).
+What we store and the rules for it. Exact columns are in [SCHEMA.md](SCHEMA.md), written automatically. How to change it: [MIGRATIONS.md](MIGRATIONS.md).
+
+PostgreSQL: Supabase online, PGlite in the folder `.local-db` on our computers. Both get the same migrations.
+
+## Who reads with which rights
+
+| Role in PostgreSQL | Function in `src/db` | For |
+|---|---|---|
+| `anon` | `asVisitor` | Guests. Only active shops, and only listed columns |
+| `app_member` | `asMember` | Staff, owners and Admin. The policies ask `app.user_id` |
+| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits and new applications |
+
+Helper functions for the policies are in the schema `private`, such as `private.manages_branch(id)`.
 
 ```
 business (the owner's company)
@@ -16,7 +28,7 @@ business (the owner's company)
 user ── membership (role) ── business or one of its shops
   └─ sessions, credentials, two_factors: only for sign-in, closed for everybody
 applications: requests of new shops, until Admin decides. An accepted one points to its shop
-audit_log: who did what and when. Rows are only added
+audit_log: who did what, when and for which shop. Rows are only added
 ```
 
 An owner has one membership for the whole business. Everybody else has one for each shop.
@@ -43,6 +55,22 @@ One business can have several branches. Test data: "Test Roma d.o.o." owns Pizze
 | `rejected` | Admin said no |
 
 `listed = false` means that the shop opens only by its link or QR code. This is not a secret, only not advertised.
+
+## What Admin adds
+
+| Table | What it holds | Who sees it |
+|---|---|---|
+| `platform_settings` | One row: rules, switches, filters that are off | Admin. Guests only `english` and `filters_off` |
+| `cities`, `business_types`, `food_types` | The lists. `active = false` hides an entry | Everybody reads, Admin changes |
+| `shop_crm` | Contact, billing details and one reminder for each shop | Only Admin |
+| `shop_notes` | Calls, emails, visits, notes | Only Admin |
+| `service_requests` | At most one open request for each shop | Its staff and Admin. Managers write, Admin closes |
+| `service_history` | Services and visibility before and after each publishing | Its staff and Admin. Rows are only added |
+| `admin_seen` | When each Admin last opened the notifications | That Admin |
+
+Notifications are not stored. They are read from the applications, shops, requests and reminders of the last 14 days.
+
+A town or type that a shop uses cannot be deleted, only hidden. A food group can: its dishes go back to "automatic".
 
 ## Rules for everything we add
 

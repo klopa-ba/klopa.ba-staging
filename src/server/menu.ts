@@ -74,7 +74,7 @@ export const getHours = (me: string, branch: string) => asMember(me, (db) => rea
 export async function logForShop(tx: Tx, me: string, branch: string, action: string, about: string) {
   const shop = await tx.selectFrom("branches").select(["business_id", "name"]).where("id", "=", branch).executeTakeFirst();
   if (!shop) throw new NotAllowed();
-  await writeLog(tx, me, shop.business_id, action, { about: about ? `${about} (${shop.name})` : shop.name });
+  await writeLog(tx, me, shop.business_id, action, { about: about ? `${about} (${shop.name})` : shop.name }, branch);
 }
 
 /** The next free place at the end of a list. */

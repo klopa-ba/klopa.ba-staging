@@ -1,18 +1,21 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { canManage, roleIn } from "@/core/accounts";
+import { canManage, roleIn, type Role } from "@/core/accounts";
 import { translator, type Lang } from "@/i18n/texts";
-import { requireMember } from "./access";
+import { getAdmin, getMember, requireMember } from "./access";
 import { getMyShop } from "./my-shops";
 
-export type ShopProps = { params: Promise<{ lang: Lang; slug: string }> };
+export type ShopProps = { params: Promise<{ lang: Lang; slug: string }>;
+  /** Admin looks at the shop as the shop does. The addresses then begin with "as" and not with "shop". */
+  as?: boolean };
 
-/** Start of every page of one shop. The shop of somebody else looks the same as a shop that does not exist. */
-export async function openShop({ params }: ShopProps, onlyManagers = false) {
-  const me = await requireMember(), { lang, slug } = await params;
+/** Start of every page of one shop, also when Admin opens it inside the Admin portal. The shop of somebody else looks the same as a shop that does not exist. */
+export async function openShop({ params, as }: ShopProps, onlyManagers = false) {
+  const member = await getMember(), me = member ?? (await getAdmin()) ?? (await requireMember());
+  const { lang, slug } = await params, base = `/${as ? "as" : "shop"}/${slug}`;
   const shop = await getMyShop(me.id, slug);
   if (!shop) notFound();
-  const role = roleIn(me.roles, shop), manages = canManage(role);
-  if (onlyManagers && !manages) redirect(`/shop/${slug}`);
-  return { me, lang, t: translator(lang), shop, role, manages };
+  const role: Role | undefined = member ? roleIn(member.roles, shop) : "owner", manages = canManage(role);
+  if (onlyManagers && !manages) redirect(base);
+  return { me, lang, t: translator(lang), shop, role, manages, base };
 }

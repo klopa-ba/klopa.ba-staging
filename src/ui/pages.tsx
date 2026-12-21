@@ -62,7 +62,8 @@ export function LogBox({ lang, lines }: { lang: Lang; lines: Awaited<ReturnType<
       {!lines.length ? <Empty title={t("log.none")} text="" /> : (
         <section className="panel">
           {lines.map((l) => {
-            const key = `log.${l.action}`, d = l.details as { username?: string; about?: string }, about = d.about ?? d.username;
+            const key = `log.${l.action}`, d = l.details as { username?: string; about?: string; key?: string; to?: string };
+            const about = [...[d.key, d.to].filter((k) => k && k in TEXTS).map((k) => t(k as TextKey)), d.about ?? d.username].filter(Boolean).join(", ");
             return (
               <div key={l.id} className="list-line wrap">
                 <span className="grow"><strong>{key in TEXTS ? t(key as TextKey) : l.action}</strong>{about && `: ${about}`}<br /><small>{[l.who, l.business].filter(Boolean).join(" · ")}</small></span>

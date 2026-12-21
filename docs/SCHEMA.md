@@ -2,6 +2,15 @@
 
 Written by `npm run db:generate` from the migrations. Do not change by hand.
 
+## admin_seen
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `seen_at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin moves the own mark (UPDATE, app_member); admin sets the own mark (INSERT, app_member); own mark (SELECT, app_member).
+
 ## applications
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -31,9 +40,10 @@ Who may do what: admin decides on applications (UPDATE, app_member); admin delet
 | `id` | uuid | no | PRIMARY KEY (id) |  |
 | `at` | timestamp with time zone | no |  |  |
 | `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
-| `business_id` | uuid | yes | FOREIGN KEY (business_id) REFERENCES businesses(id) |  |
+| `business_id` | uuid | yes | FOREIGN KEY (branch_id, business_id) REFERENCES branches(id, business_id); FOREIGN KEY (business_id) REFERENCES businesses(id) |  |
 | `action` | text | no |  |  |
 | `details` | jsonb | no |  |  |
+| `branch_id` | uuid | yes | FOREIGN KEY (branch_id, business_id) REFERENCES branches(id, business_id) |  |
 
 Who may do what: owner and admin read the log (SELECT, app_member); write only in own name (INSERT, app_member).
 
@@ -93,7 +103,7 @@ Who may do what: admin adds shops (INSERT, app_member); everybody reads active s
 | `art` | text | no | CHECK ((art ~ '^[a-z]+(:[a-z]+)?$'::text)) |  |
 | `foods` | text[] | no |  | Food groups that such a shop usually has. "*" means all. |
 
-Who may do what: everybody reads active types (SELECT, anon, authenticated); members read types (SELECT, app_member).
+Who may do what: admin adds business types (INSERT, app_member); admin changes business types (UPDATE, app_member); admin deletes business types (DELETE, app_member); everybody reads active types (SELECT, anon, authenticated); members read types (SELECT, app_member).
 
 ## businesses
 
@@ -114,7 +124,7 @@ Who may do what: admin adds businesses (INSERT, app_member); members read their 
 | `position` | integer | no |  |  |
 | `active` | boolean | no |  |  |
 
-Who may do what: everybody reads active towns (SELECT, anon, authenticated); members read towns (SELECT, app_member).
+Who may do what: admin adds towns (INSERT, app_member); admin changes towns (UPDATE, app_member); admin deletes towns (DELETE, app_member); everybody reads active towns and towns of active shops (SELECT, anon, authenticated); members read towns (SELECT, app_member).
 
 ## closed_days
 
@@ -203,7 +213,7 @@ Who may do what: everybody reads dishes of active shops (SELECT, anon, authentic
 | `active` | boolean | no |  |  |
 | `position` | integer | no |  |  |
 
-Who may do what: everybody reads active food types (SELECT, anon, authenticated); members read food types (SELECT, app_member).
+Who may do what: admin adds food types (INSERT, app_member); admin changes food types (UPDATE, app_member); admin deletes food types (DELETE, app_member); everybody reads active food types (SELECT, anon, authenticated); members read food types (SELECT, app_member).
 
 ## memberships
 
@@ -283,6 +293,20 @@ Who may do what: everybody reads photos of active shops (SELECT, anon, authentic
 
 Who may do what: own admin right (SELECT, app_member).
 
+## platform_settings
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | boolean | no | PRIMARY KEY (id); CHECK (id) |  |
+| `radius_km` | integer | no | CHECK (((radius_km >= 1) AND (radius_km <= 50))) |  |
+| `late_minutes` | integer | no | CHECK (((late_minutes >= 5) AND (late_minutes <= 120))) |  |
+| `no_show_limit` | integer | no | CHECK (((no_show_limit >= 1) AND (no_show_limit <= 20))) |  |
+| `approve_new` | boolean | no |  | False: a shop that Admin makes is active at once. |
+| `english` | boolean | no |  |  |
+| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text])) | Filters of the home page that guests do not see. |
+
+Who may do what: admin changes the rules (UPDATE, app_member); everybody reads the public switches (SELECT, anon, authenticated); members read the rules (SELECT, app_member).
+
 ## rate_limits
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -292,6 +316,32 @@ Who may do what: own admin right (SELECT, app_member).
 | `until` | timestamp with time zone | no |  |  |
 
 Who may do what: closed for everybody except the server.
+
+## service_history
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+| `services_before` | text[] | no |  |  |
+| `listed_before` | boolean | no |  |  |
+| `services` | text[] | no |  |  |
+| `listed` | boolean | no |  |  |
+
+Who may do what: admin writes the history (INSERT, app_member); staff see the history (SELECT, app_member).
+
+## service_requests
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `services` | text[] | no | CHECK (((cardinality(services) >= 1) AND (services <@ ARRAY['menu'::text, 'reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
+| `listed` | boolean | no |  |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin closes the request (DELETE, app_member); manager asks for services (INSERT, app_member); manager changes the request (UPDATE, app_member); staff see the request (SELECT, app_member).
 
 ## sessions
 
@@ -307,6 +357,35 @@ Who may do what: closed for everybody except the server.
 | `updated_at` | timestamp with time zone | no |  |  |
 
 Who may do what: closed for everybody except the server.
+
+## shop_crm
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `person` | text | no | CHECK ((length(person) <= 60)) |  |
+| `email` | text | no | CHECK ((length(email) <= 120)) |  |
+| `company` | text | no | CHECK ((length(company) <= 80)) |  |
+| `address` | text | no | CHECK ((length(address) <= 100)) |  |
+| `jib` | text | no | CHECK ((jib ~ '^([0-9]{13})?$'::text)) |  |
+| `vat_no` | text | no | CHECK ((vat_no ~ '^([0-9]{12})?$'::text)) |  |
+| `remind_on` | date | yes |  |  |
+| `remind_text` | text | no | CHECK ((length(remind_text) <= 160)) |  |
+
+Who may do what: only admin adds contacts (INSERT, app_member); only admin changes contacts (UPDATE, app_member); only admin reads contacts (SELECT, app_member).
+
+## shop_notes
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['call'::text, 'email'::text, 'visit'::text, 'note'::text]))) |  |
+| `text` | text | no | CHECK (((length(text) >= 1) AND (length(text) <= 400))) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: only admin adds notes (INSERT, app_member); only admin deletes notes (DELETE, app_member); only admin reads notes (SELECT, app_member).
 
 ## two_factors
 

@@ -1,0 +1,76 @@
+# Change log
+
+Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
+
+## 8. Admin portal and documents for continuing the work (2026-12-21)
+
+- **Admin:** New first page “Platform dashboard”: numbers, changes per day, what waits for you and the most active shops.
+- **Admin:** A bell with notifications: new registrations, new shops, requests and reminders.
+- **Admin:** The list of shops is now on the page “Shops”. It shows who asks for services, who has a reminder and who has not changed anything in 14 days.
+- **Admin:** The page of a shop has tabs: overview, services, details, notes and history. Klopa can also edit the menu, the daily offer and the settings for the shop.
+- **Admin:** “Open as the shop” shows the portal as the shop sees it. The owner sees in Activity that Klopa was there.
+- **Admin:** Town, type, logo and colours of a shop can be changed, and there are contact and billing details.
+- **Admin:** New page “Categories and towns”: adding, hiding, ordering and deleting, and the filters that guests see.
+- **Admin:** New page “Platform settings”: rules, approval of new shops and the English language.
+- **Business:** The owner or manager can ask for other services. Klopa publishes them after an agreement, and the shop sees the history.
+- **Guests:** Shops in a hidden town are not in the search, and their link and QR code still work.
+
+## 7. The look of the prototype and the list of progress (2026-12-21)
+
+- **Guests:** The home page, the shop page, the daily offer and the registration look like in the prototype.
+- **Guests:** Choosing the type of shop and food with pictures, and a window with filters. The search works while typing.
+- **Guests:** A dish without a photo has a drawing. Touching a dish opens a window with the description and allergens.
+- **Business:** Side menu, choice of the shop at the top and a new home page of the shop.
+- **Business:** Menu: adding, editing and deleting dishes and categories opens in a window, without leaving the page. The star adds a dish to the recommended ones.
+- **Business:** A dish has a drawing and a kind of food by which guests find it on the home page.
+- **Business:** New page “Services and QR codes”. The card can be printed four times on one sheet.
+- **Admin:** List of shops with filters by service, visibility, town and status.
+- **Admin:** New page “Progress”: all functions of the prototype, what is finished and what is missing.
+- **Admin:** The page “Changes” has a filter: guest, business, admin.
+
+## 6. Reduced prices, daily offer and menu draft (2026-12-21)
+
+- **Guests:** The old price is crossed out beside the new one, and a highlighted note is below the dish.
+- **Guests:** The daily offer is at the top of the menu, and has its own page for the whole week.
+- **Business:** Old price and highlighted note for a dish. The old price cannot be higher than the regular one of the last 30 days.
+- **Business:** New page “Daily offer”: dishes for chosen days, link and QR code.
+- **Business:** A new menu can be prepared as a draft, previewed, published or discarded. The previous menu can be brought back.
+- **Business:** Search for dishes on the menu page.
+- **Business:** The buttons for a new dish, a new category, editing and deleting are visible right on the menu page, also in a draft.
+
+## 5. Registering a shop (2026-12-21)
+
+- **Guests:** A new shop applies with a form. The link is at the bottom of the home page.
+- **Admin:** A page “Requests” with the number of new ones. Admin accepts or rejects, and can delete the data afterwards.
+- **Admin:** When accepting, the form for a new shop is already filled in, with a suggested username and password.
+
+## 4. Photos and search (2026-12-21)
+
+- **Guests:** Search for shops and dishes while typing, also without special letters.
+- **Guests:** Choose a town. The choice is remembered.
+- **Guests:** Filters: open now, business type, service, vegetarian, vegan and gluten-free.
+- **Guests:** Photos of dishes and shops. A tap on the photo of a dish opens the large one.
+- **Business:** The owner and manager add, change and delete the photo of a dish and the cover photo of the shop.
+
+## 3. Digital menu, first part (2026-12-21)
+
+- **Guests:** The test version is online, behind a shared password.
+- **Guests:** Shop page: menu, prices, allergens, labels, opening hours and dish search.
+- **Business:** The owner and manager edit categories and dishes. Guests see changes at once.
+- **Business:** All staff can mark a dish as sold out.
+- **Business:** Shop details, opening hours and closed days.
+- **Business:** Link and QR code to print.
+- **Admin:** Adding a shop and its owner, approving, suspending, services and a new password for the owner.
+- **Admin:** Search for shops, and a list of what a shop still misses.
+
+## 2. Sign-in and accounts (2026-12-21)
+
+- **Business:** Sign-in with a username and password. Everybody sees only their own shops.
+- **Business:** An owner sees all their shops in one place.
+- **Business:** The owner creates accounts for staff or a shared tablet, chooses the role and shops, sets a new password and turns an account off.
+- **Business:** Activity: who signed in and what was changed on accounts.
+- **Admin:** Sign-in with a code from an app, a list of all shops, and activity.
+
+## 1. Start (2026-12-21)
+
+- **Guests:** List of the test shops, in Bosnian and English.

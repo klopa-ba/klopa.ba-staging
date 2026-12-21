@@ -4,6 +4,7 @@ import { canManage, roleIn } from "@/core/accounts";
 import { translator, type Lang } from "@/i18n/texts";
 import { requireMember } from "@/server/access";
 import { guestLink } from "@/server/manage-shops";
+import { englishIsOn } from "@/server/settings";
 import { listMyShops } from "@/server/my-shops";
 import { TestBar } from "@/ui/frames";
 import { Workspace } from "@/ui/Workspace";
@@ -18,7 +19,7 @@ export default async function BusinessLayout({ children, params }: Props) {
 }
 
 async function Frame({ lang, children }: { lang: Lang; children: ReactNode }) {
-  const me = await requireMember(), t = translator(lang), list = await listMyShops(me.id);
+  const me = await requireMember(), t = translator(lang), [list, english] = await Promise.all([listMyShops(me.id), englishIsOn()]);
   const shops = await Promise.all(list.map(async (s) => ({ slug: s.slug, name: s.name, status: s.status, manages: canManage(roleIn(me.roles, s)), link: await guestLink(s.slug) })));
-  return <Workspace lang={lang} portal="business" person={me.name} role={[...new Set(me.roles.map((r) => t(`role.${r.role}`)))].join(", ")} isOwner={me.isOwner} shops={shops}>{children}</Workspace>;
+  return <Workspace lang={lang} portal="business" english={english} person={me.name} role={[...new Set(me.roles.map((r) => t(`role.${r.role}`)))].join(", ")} isOwner={me.isOwner} shops={shops}>{children}</Workspace>;
 }

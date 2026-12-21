@@ -4,6 +4,11 @@ import type { ColumnType, Generated } from "kysely";
 type Timestamp = ColumnType<Date, Date | string, Date | string>;
 type GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
+export interface AdminSeen {
+  user_id: string;
+  seen_at: GeneratedTimestamp;
+}
+
 export interface Applications {
   id: Generated<string>;
   status: Generated<string>;
@@ -29,6 +34,7 @@ export interface AuditLog {
   business_id: string | null;
   action: string;
   details: Generated<unknown>;
+  branch_id: string | null;
 }
 
 export interface BranchServices {
@@ -205,10 +211,38 @@ export interface PlatformAdmins {
   user_id: string;
 }
 
+export interface PlatformSettings {
+  id: Generated<boolean>;
+  radius_km: Generated<number>;
+  late_minutes: Generated<number>;
+  no_show_limit: Generated<number>;
+  approve_new: Generated<boolean>;
+  english: Generated<boolean>;
+  filters_off: Generated<string[]>;
+}
+
 export interface RateLimits {
   key: string;
   count: number;
   until: Timestamp;
+}
+
+export interface ServiceHistory {
+  id: Generated<string>;
+  branch_id: string;
+  at: GeneratedTimestamp;
+  services_before: string[];
+  listed_before: boolean;
+  services: string[];
+  listed: boolean;
+}
+
+export interface ServiceRequests {
+  branch_id: string;
+  services: string[];
+  listed: boolean;
+  user_id: string;
+  at: GeneratedTimestamp;
 }
 
 export interface Sessions {
@@ -220,6 +254,27 @@ export interface Sessions {
   user_agent: string | null;
   created_at: GeneratedTimestamp;
   updated_at: GeneratedTimestamp;
+}
+
+export interface ShopCrm {
+  branch_id: string;
+  person: Generated<string>;
+  email: Generated<string>;
+  company: Generated<string>;
+  address: Generated<string>;
+  jib: Generated<string>;
+  vat_no: Generated<string>;
+  remind_on: string | null;
+  remind_text: Generated<string>;
+}
+
+export interface ShopNotes {
+  id: Generated<string>;
+  branch_id: string;
+  kind: string;
+  text: string;
+  user_id: string;
+  at: GeneratedTimestamp;
 }
 
 export interface TwoFactors {
@@ -256,6 +311,7 @@ export interface Verifications {
 }
 
 export interface Database {
+  admin_seen: AdminSeen;
   applications: Applications;
   audit_log: AuditLog;
   branch_services: BranchServices;
@@ -276,8 +332,13 @@ export interface Database {
   opening_hours: OpeningHours;
   photos: Photos;
   platform_admins: PlatformAdmins;
+  platform_settings: PlatformSettings;
   rate_limits: RateLimits;
+  service_history: ServiceHistory;
+  service_requests: ServiceRequests;
   sessions: Sessions;
+  shop_crm: ShopCrm;
+  shop_notes: ShopNotes;
   two_factors: TwoFactors;
   users: Users;
   verifications: Verifications;

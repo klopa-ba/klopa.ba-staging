@@ -1,12 +1,12 @@
 # Outside services
 
-None is connected yet.
+Connected: GitHub, Supabase and Vercel. The others wait for their phase.
 
 | Service | For | From phase | If it does not work |
 |---|---|---|---|
-| GitHub | Code and automatic checks | 0 | We continue on our computers |
-| Supabase | Database, with the photos in it | 1–2 | The site shows an error |
-| Vercel, free plan | Online address | 2 | The site is offline, data is safe |
+| **GitHub** | Code and automatic checks | Works | We continue on our computers |
+| **Supabase**, Frankfurt, free plan | Database, with the photos in it | Works | The site shows an error. A free project pauses after a week without use: open it on supabase.com and start it again |
+| **Vercel**, free plan | Online address. Every push to `main` publishes | Works | The site is offline, data is safe |
 | Email (Resend) | Messages. Needs our own domain | 3 | The status is still visible in the app |
 | Push notifications | New order on a locked screen | 4 | Sound while the page is open |
 | Google sign-in | Customers | 5 | Email code |

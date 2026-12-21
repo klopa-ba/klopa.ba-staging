@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { changelogPage } from "@/i18n/changes";
 import { FUNCTIONS, progressPage } from "@/config/progress";
 
 test("the checklist has every function of the prototype, with the same name and phase", () => {
@@ -13,4 +14,8 @@ test("a function that is not finished says what is missing", () => {
   expect(FUNCTIONS.filter((f) => (f.works === "part" || f.look === "part" || f.works === "skip") && !f.note).map((f) => f.id)).toEqual([]);
 });
 
-test("docs/PROGRESS.md is up to date (npm run progress)", () => expect(readFileSync("docs/PROGRESS.md", "utf8").replaceAll("\r\n", "\n")).toBe(progressPage()));
+test("the written lists are up to date (npm run progress)", () => {
+  const file = (name: string) => readFileSync(`docs/${name}.md`, "utf8").replaceAll("\r\n", "\n");
+  expect(file("PROGRESS")).toBe(progressPage());
+  expect(file("CHANGELOG")).toBe(changelogPage());
+});

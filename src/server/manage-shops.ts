@@ -5,7 +5,7 @@ import { sql } from "kysely";
 import { headers } from "next/headers";
 import type { z } from "zod";
 import { slugFor } from "@/core/menu";
-import type { closedDay, newShop, openingHours, shopDetails, shopServices, shopStatus } from "@/core/shop";
+import type { closedDay, newShop, openingHours, shopDetails, shopStatus } from "@/core/shop";
 import { asMember, asSystem } from "@/db";
 import { insertUser, NotAllowed, writeLog } from "./accounts";
 import { logForShop } from "./menu";
@@ -55,7 +55,7 @@ export const newShopChoices = (me: string) =>
     businesses: await db.selectFrom("businesses").select(["id", "name"]).orderBy("name").execute(),
   }));
 
-/** Makes a shop that waits for approval, and for a new business also its first owner. Returns its web address. */
+/** Makes a shop, and for a new business also its first owner. Returns its web address. */
 export async function createShop(me: string, s: z.output<typeof newShop>) {
   const hash = s.business ? "" : await hashPassword((s as { password: string }).password);
   return asMember(me, async (tx) => {
@@ -71,11 +71,12 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
     const logo = s.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
     const kinds = await tx.selectFrom("business_types").select(["id", "art", "foods"]).where("id", "in", s.types).orderBy("position").execute();
     const foods = kinds.flatMap((k) => k.foods), arts = (await tx.selectFrom("food_types").select(["id", "art"]).orderBy("position").execute()).filter((f) => foods.includes(f.id)).map((f) => f.art);
+    const { approve_new } = await tx.selectFrom("platform_settings").select("approve_new").executeTakeFirstOrThrow();
     const [color, cover_color] = COLORS[slug.length % COLORS.length];
     await tx.insertInto("branches").values({
       color, cover_color, art: [...new Set([...kinds.map((k) => k.art), ...arts, "mixed"])].slice(0, 3),
       id, business_id: business!, city_id: s.city, slug, name: s.name, address: s.address, phone: s.phone,
-      description_bs: s.description_bs, description_en: s.description_en, logo_text: logo, listed: s.listed,
+      description_bs: s.description_bs, description_en: s.description_en, logo_text: logo, listed: s.listed, status: approve_new ? "pending" : "active",
     }).execute();
     await tx.insertInto("branch_types").values(s.types.map((type_id) => ({ branch_id: id, type_id }))).execute();
     await tx.insertInto("branch_services").values(s.services.map((service) => ({ branch_id: id, service }))).execute();
@@ -84,7 +85,7 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
         .where("id", "=", s.application).where("status", "=", "new").executeTakeFirst();
       if (!done.numUpdatedRows) throw new NotAllowed(); // decided meanwhile, so nothing is made twice
     }
-    await writeLog(tx, me, business, "shop_created", { about: s.name });
+    await writeLog(tx, me, business, "shop_created", { about: s.name }, id);
     return slug;
   });
 }
@@ -94,14 +95,6 @@ export const setStatus = (me: string, s: z.output<typeof shopStatus>) =>
     const { rows } = await sql<{ ok: boolean }>`select private.set_shop_status(${s.branch}, ${s.status}, ${s.listed}) as ok`.execute(tx);
     if (!rows[0]?.ok) throw new NotAllowed();
     await logForShop(tx, me, s.branch, `shop_${s.status}`, "");
-  });
-
-export const setServices = (me: string, s: z.output<typeof shopServices>) =>
-  asMember(me, async (tx) => {
-    // Kept services stay as they are, because they may be paused.
-    await tx.deleteFrom("branch_services").where("branch_id", "=", s.branch).where("service", "not in", s.services).execute();
-    await tx.insertInto("branch_services").values(s.services.map((service) => ({ branch_id: s.branch, service }))).onConflict((c) => c.doNothing()).execute();
-    await logForShop(tx, me, s.branch, "shop_services", "");
   });
 
 /** Owners of the business that has this shop, and what is still missing before guests can use it. */

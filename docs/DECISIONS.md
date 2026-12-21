@@ -1,0 +1,55 @@
+# Decisions and their reasons
+
+Newest group first. A decision stays here when it is replaced: write the new one and name the old one. "Owners" means the two people who own the project. "Technical" means decided during the work, and open for a better idea.
+
+## Open
+
+| Question | Needed before | Where it is explained |
+|---|---|---|
+| Does Klopa keep the table bill, or only send the order to the waiter? | Phase 4 | [functions/README.md](functions/README.md) |
+
+## Owners
+
+All from 21 December 2026.
+
+| Decision | Reason |
+|---|---|
+| Staging copies the functions **and the look** of the prototype. A difference must have a reason in the list of progress | The first staging pages looked different, and the prototype had already been agreed |
+| One list of progress for all functions, with function and look apart | Nothing of the prototype may be forgotten |
+| Vercel's free plan, on the personal account of one owner. The GitHub project stays public | Staging must cost nothing. An organisation's private project needs a paid plan |
+| Only invented people, names and phone numbers | The site is public and there is no legal advice yet |
+| Size of staging: 5 shops, 10 staff, 20 customers. Later 100 shops, 300 staff, 1000 customers | Small now, growing with migrations and without a rebuild |
+| Order of the services: menu, reservations, table orders, pickup, delivery | From simple to difficult, each useful alone |
+| Reservations without an account, with name and phone number | Fewer steps for guests |
+| A phone number is blocked per shop. Shops can report it, and Admin decides on a block for all shops | One shop's quarrel must not close all others |
+| One owner can have several shops with one overview. Staff see only their own shops | Owners asked for it |
+| A shop can use one shared account on a tablet, or several accounts | Both ways are used in real shops |
+| The word `open` as shared password opens the guest site to everybody | Testers did not want one more password |
+| No commission per order, no card payment, no SMS, no couriers | See [PRD.md](PRD.md) |
+| We do not own `klopa.ba`, and the name may change | So the name is only in `src/config/brand.ts` |
+
+## Technical
+
+| Decision | Reason |
+|---|---|
+| Admin's first page counts only what exists, and says that orders and income come later | Invented numbers would mislead |
+| Notifications are read from the records, only "last seen" is saved | Nothing is stored twice, and nothing can be forgotten |
+| Admin publishes services only after ticking that the owner agreed. If something changed meanwhile, it is refused | As in the prototype. Two people cannot overwrite each other |
+| "Open as the shop" stays in the Admin portal and is written in the activity | No sign-in with somebody else's account, and the owner knows about it |
+| Admin uses the same pages as the shop to edit its menu, daily offer and settings | One place to repair. Rights come from PostgreSQL |
+| The key of a type or food group never changes, only its name | Shops, dishes and shared links use the key |
+| One Next.js app for three portals, not three apps | One thing to start, test and publish |
+| PostgreSQL. Supabase online, PGlite on our computers | No Docker to install. The same migrations and permission rules run in both |
+| Kysely with plain SQL migrations, not the Supabase library | Not tied to Supabase, and the SQL is readable |
+| Permissions in the server **and** in PostgreSQL (row-level security) | One mistake in the code does not open another shop's data |
+| Better Auth in our own database. Its own web addresses stay closed | Free, and accounts move with us. Only our actions sign people in, with our limits |
+| Staff have a username, no email. The owner sets a new password | We send no email yet, and staff often share a device |
+| Admin needs a second check (authenticator app) online | This account reaches every shop |
+| A new shop applies without an account. Admin calls, makes the shop and tells the owner the sign-in details | No email service yet, and no spam accounts |
+| Photos are in the database, made small on the phone | No extra service or key. Move them to file storage before about 500 photos (Supabase's free plan has 500 MB) |
+| A menu draft is a copy of the rows, not a JSON text | The same forms and checks work for both. Photos and links stay after publishing |
+| The 30-day rule of old prices is checked by PostgreSQL | It must also hold for a change that does not come from our form |
+| Styles and drawings are copied from the prototype by a script | They can never drift apart by hand |
+| Nothing special from Vercel (database, storage, timed jobs) | We can move the app later |
+| Migrations run before each online build | Nobody needs the online database password at home. A failed one changes nothing |
+| Worker PINs (B-LOYALTY-7) come in phase 3 | They matter first when several people use one tablet for reservations |

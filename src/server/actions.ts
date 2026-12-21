@@ -4,17 +4,22 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
+import { companyData, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
 import { category, dailyDish, dish } from "@/core/menu-input";
-import { application, closedDay, newShop, openingHours, shopDetails, shopServices, shopStatus } from "@/core/shop";
+import { application, closedDay, newShop, openingHours, shopDetails, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
 import { getAdmin, getAdminPassword, getMember } from "./access";
-import { changeAccess, createAccount, NotAllowed, setPassword, switchAccount } from "./accounts";
+import { changeAccess, createAccount, NotAllowed, Refused, setPassword, switchAccount } from "./accounts";
+import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
-import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setServices, setStatus } from "./manage-shops";
+import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
+import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setStatus } from "./manage-shops";
 import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable, setRecommended } from "./menu";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
+import { markSeen } from "./overview";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
+import { saveRules, switchFilter, switchSetting } from "./settings";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
 /* Everything here can be called by anybody from the internet. So each action checks the person and the input itself. */
@@ -71,8 +76,10 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", old_price: "error.oldPrice", highlight: "error.tooLong", highlight_en: "error.tooLong", weekdays: "error.choose", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
   food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
+  agreed: "setup.agreeFirst", state: "setup.stale", logo: "error.logo", email: "error.email", jib: "error.jib", vat_no: "error.vatNo", text: "error.note", radius_km: "error.numbers", late_minutes: "error.numbers", no_show_limit: "error.numbers",
+  many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
 };
-const LISTS = ["branches", "allergens", "labels", "types", "services", "weekdays"];
+const LISTS = ["branches", "foods", "allergens", "labels", "types", "services", "weekdays"];
 
 /** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
 function wrongField(issue: z.core.$ZodIssue | undefined): string {
@@ -92,6 +99,7 @@ async function run<S extends z.ZodType>(me: { id: string } | null, schema: S, da
     go = await work(me.id, input.data);
   } catch (error) {
     if (error instanceof NotAllowed) return { error: "error.notAllowed" };
+    if (error instanceof Refused) return { error: error.text };
     const code = (error as { code?: string }).code;
     if (code === "42501") return { error: "error.notAllowed" }; // refused by PostgreSQL
     if (code === "KL030") return { error: "error.oldPrice" }; // see the migration "menu_offers_and_drafts"
@@ -112,37 +120,40 @@ export const changeAccessAction = async (_: ActionResult, data: FormData) => run
 export const setPasswordAction = async (_: ActionResult, data: FormData) => run(await owner(), newPassword, data, setPassword);
 export const switchAccountAction = async (_: ActionResult, data: FormData) => run(await owner(), switchedAccount, data, switchAccount);
 
-// Menu, details and hours of a shop. PostgreSQL refuses people who may not change this shop.
+// Menu, details and hours of a shop, by its people or by Admin. PostgreSQL refuses people who may not change this shop.
+const worker = async () => (await getMember()) ?? (await getAdmin());
 const entry = z.object({ branch: z.uuid(), id: z.uuid() });
-export const saveCategoryAction = async (_: ActionResult, data: FormData) => run(await getMember(), category, data, saveCategory);
+export const saveCategoryAction = async (_: ActionResult, data: FormData) => run(await worker(), category, data, saveCategory);
 export const moveCategoryAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), entry.extend({ step: z.enum(["-1", "1"]).transform(Number) }), data, moveCategory);
-export const deleteCategoryAction = async (_: ActionResult, data: FormData) => run(await getMember(), entry, data, deleteCategory);
+  run(await worker(), entry.extend({ step: z.enum(["-1", "1"]).transform(Number) }), data, moveCategory);
+export const deleteCategoryAction = async (_: ActionResult, data: FormData) => run(await worker(), entry, data, deleteCategory);
 /** The photo comes with the dish, in two sizes that the browser made. */
 const withPhoto = <T extends z.output<typeof dishPhoto>>({ small, large, ...d }: T) => ({ ...d, photo: small && large ? { small, large } : undefined });
 export const saveDishAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), dish.and(dishPhoto), data, (me, d) => saveDish(me, withPhoto(d)));
+  run(await worker(), dish.and(dishPhoto), data, (me, d) => saveDish(me, withPhoto(d)));
 export const setRecommendedAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), entry.extend({ recommended: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setRecommended);
+  run(await worker(), entry.extend({ recommended: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setRecommended);
 export const deleteDishAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), entry, data, deleteDish);
+  run(await worker(), entry, data, deleteDish);
 export const saveDailyAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), dailyDish.and(dishPhoto), data, (me, d) => saveDaily(me, withPhoto(d)));
+  run(await worker(), dailyDish.and(dishPhoto), data, (me, d) => saveDaily(me, withPhoto(d)));
 const shopOnly = z.object({ branch: z.uuid() });
-export const startDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, startDraft);
-export const restoreMenuAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, restoreMenu);
-export const discardDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, discardDraft);
-export const publishDraftAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopOnly, data, publishDraft);
+export const startDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, startDraft);
+export const restoreMenuAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, restoreMenu);
+export const discardDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, discardDraft);
+export const publishDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, publishDraft);
 export const setAvailableAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), z.object({ id: z.uuid(), available: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setAvailable);
-export const saveDetailsAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopDetails, data, saveDetails);
-export const saveHoursAction = async (_: ActionResult, data: FormData) => run(await getMember(), openingHours, data, saveHours);
-export const addClosedDayAction = async (_: ActionResult, data: FormData) => run(await getMember(), closedDay, data, addClosedDay);
+  run(await worker(), z.object({ id: z.uuid(), available: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setAvailable);
+export const saveDetailsAction = async (_: ActionResult, data: FormData) => run(await worker(), shopDetails, data, saveDetails);
+export const saveHoursAction = async (_: ActionResult, data: FormData) => run(await worker(), openingHours, data, saveHours);
+export const addClosedDayAction = async (_: ActionResult, data: FormData) => run(await worker(), closedDay, data, addClosedDay);
 export const removeClosedDayAction = async (_: ActionResult, data: FormData) =>
-  run(await getMember(), z.object({ branch: z.uuid(), day: z.iso.date() }), data, removeClosedDay);
+  run(await worker(), z.object({ branch: z.uuid(), day: z.iso.date() }), data, removeClosedDay);
 
-export const savePhotoAction = async (_: ActionResult, data: FormData) => run(await getMember(), newPhoto, data, savePhoto);
-export const deletePhotoAction = async (_: ActionResult, data: FormData) => run(await getMember(), photoPlace, data, deletePhoto);
+export const savePhotoAction = async (_: ActionResult, data: FormData) => run(await worker(), newPhoto, data, savePhoto);
+export const deletePhotoAction = async (_: ActionResult, data: FormData) => run(await worker(), photoPlace, data, deletePhoto);
+
+export const askServicesAction = async (_: ActionResult, data: FormData) => run(await getMember(), servicesRequest, data, askServices);
 
 // Everybody: a new shop applies
 export async function applyAction(_: ActionResult, data: FormData): Promise<ActionResult> {
@@ -155,5 +166,23 @@ export const rejectApplicationAction = async (_: ActionResult, data: FormData) =
 export const deleteApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, deleteApplication);
 export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);
 export const setStatusAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopStatus, data, setStatus);
-export const setServicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopServices, data, setServices);
 export const setOwnerPasswordAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newPassword, data, setPassword);
+export const publishServicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), servicesPublished, data, publishServices);
+export const closeRequestAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopOnly, data, closeRequest);
+export const saveCompanyAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), companyData, data, saveCompany);
+export const addNoteAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), note, data, addNote);
+export const deleteNoteAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), entry, data, deleteNote);
+export const setReminderAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), reminder, data, setReminder);
+export const finishReminderAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopOnly, data, finishReminder);
+export const saveEntryAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), listItem, data, saveEntry);
+export const switchEntryAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), listSwitch, data, switchEntry);
+export const moveEntryAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), listMove, data, moveEntry);
+export const deleteEntryAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), listEntry, data, deleteEntry);
+export const switchFilterAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), filterSwitch, data, switchFilter);
+export const saveRulesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), platformRules, data, saveRules);
+export const switchSettingAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), platformSwitch, data, switchSetting);
+/** Without refresh(), so the marks "new" stay until the page is left. */
+export async function markSeenAction(): Promise<void> {
+  const me = await getAdmin();
+  if (me) await markSeen(me.id);
+}

@@ -14,16 +14,32 @@ One Next.js app serves three portals. The web address decides which one opens, a
 | Database | PGlite: real PostgreSQL inside the project | Supabase, Frankfurt |
 | Choice between them | No settings | `DATABASE_URL` is set |
 
-## Decisions and reasons
+Why it is built like this: [DECISIONS.md](DECISIONS.md).
 
-| Decision | Reason |
+## The way of one page
+
+1. `src/proxy.ts` looks at the address and the language cookie, and opens `src/app/[lang]/web`, `business` or `admin`. People never see these folder names in the address.
+2. A private page starts with `export const instant = false` and calls `requireMember`, `requireOwner`, `requireAdmin`, or `openShop` for a page of one shop.
+3. It reads with a function from `src/server`, which uses `asMember(me, …)`. A guest page uses `asVisitor(…)`. PostgreSQL then hides what this person may not see.
+4. Pages are server components. Only parts that react to a tap are client components, in `src/ui`.
+
+## The way of one change
+
+1. A form (`ActionForm`) or a button (`ActionButton`) calls an action in `src/server/actions.ts`.
+2. The action uses `run(guard, schema, data, work)`: who asks, is the input right (Zod schemas in `src/core`), do the work, turn known errors into a sentence.
+3. The work is a function in `src/server` with `asMember`. It writes to the activity with `logForShop` or `writeLog`.
+4. The answer is `{ done: true }`, `{ error: "a text key" }` or `{ go: "/page" }`. After `done` the page reads its data again by itself.
+
+## Things that surprise people
+
+| Thing | What to do |
 |---|---|
-| One app, not three | One thing to start, test and publish |
-| PGlite on our computers | No Docker to install. The same migrations and permission rules run as online |
-| Kysely and plain SQL | Not tied to Supabase |
-| Permissions in the server and in PostgreSQL | One mistake in the code does not open another shop's data |
-| Better Auth for sign-in | Free and in our own database. Its own web addresses stay closed |
-| Photos in the database | No extra service or key, and the same permission rules. One photo takes at most about 0.5 MB, usually much less. Supabase's free plan has 500 MB, so move them to file storage before there are about 500 photos |
-| Nothing special from Vercel | We can move the app later |
+| `redirect()` in an action opens the wrong portal | Return `{ go: "/page" }` |
+| `cacheComponents` is on: a page may not read the time or the database while it is built | Guest pages call `await connection()` inside `<Suspense>`. Private pages have `instant = false` |
+| The browser keeps the page before this one in the document | Do not use the same `id` on two pages. Add the name of the shop, as in the shop page |
+| The React compiler's lint rules are on | Do not read a ref or change something outside while rendering. Put such work in a function outside the component |
+| `notFound()` does not know the language | The page shows both languages |
+| PGlite has one connection and one program | Stop the app before `npm run db:reset`. A second program cannot open `.local-db` |
+| An empty menu translation | Guests see the Bosnian text. Use `say(lang, x)` |
 
 PGlite is one program with one connection. It cannot show problems that appear only when many people write at the same moment. Rules such as "one table, one reservation" must therefore also be tested on the online database.

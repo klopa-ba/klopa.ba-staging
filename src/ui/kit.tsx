@@ -34,9 +34,7 @@ export const Empty = ({ title, text, pic = "bowl", children }: { title: string; 
   <div className="empty"><Art spec={pic} /><h3>{title}</h3><p>{text}</p>{children}</div>
 );
 
-export const WorkTitle = ({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) => (
-  <header className="work-title"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className="row wrap">{children}</div></header>
-);
+export { WorkTitle } from "./WorkTitle";
 
 const LABEL_TONE: Record<Label, Tone> = { hot: "red", vegetarian: "green", vegan: "green", gluten_free: "blue", new: "blue", for_two: "amber" };
 type Labelled = { highlight_bs: string; highlight_en: string; labels: Label[] };

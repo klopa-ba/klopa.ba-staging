@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegments } from "next/navigation";
-import { translator, type Lang, type TextKey } from "@/i18n/texts";
+import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { signOutAction } from "@/server/actions";
 import { useAction } from "./ActionButton";
 import { Icon, type IconName } from "./Icon";
@@ -12,8 +12,10 @@ import { LanguageSwitch } from "./LanguageSwitch";
 type Shop = { slug: string; name: string; status: string; manages: boolean; link: string };
 type Item = { href: string; icon: IconName; text: TextKey; n?: number };
 type Group = { title?: TextKey; items: (Item | false | undefined)[] };
-type Props = { lang: Lang; person: string; role: string; children: ReactNode } &
-  ({ portal: "business"; shops: Shop[]; isOwner: boolean } | { portal: "admin"; waiting: number });
+type Props = { lang: Lang; person: string; role: string; english: boolean; children: ReactNode } &
+  ({ portal: "business"; shops: Shop[]; isOwner: boolean;
+    /** Admin looks at this one shop with the eyes of the shop. */
+    asShop?: boolean } | { portal: "admin"; waiting: number; news: { n: number; latest: number } });
 
 /** The frame of Business and Admin: menu on the left, a drawer on phones, and the head with the shop and the account. */
 export function Workspace(props: Props) {
@@ -22,8 +24,12 @@ export function Workspace(props: Props) {
   // On a page without a shop, such as "Accounts", the menu still belongs to the shop that was open before.
   const [last, setLast] = useState(slug);
   if (slug && slug !== last) setLast(slug);
-  const shops = props.portal === "business" ? props.shops : [], shop = shops.find((s) => s.slug === (slug ?? last)) ?? shops[0], base = shop && `/shop/${shop.slug}`;
-  const inShop = segments[0] === "shop", at = !inShop ? (segments[0] === "new" ? "/" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/";
+  const shops = props.portal === "business" ? props.shops : [], shop = shops.find((s) => s.slug === (slug ?? last)) ?? shops[0], asShop = props.portal === "business" && props.asShop, base = shop && `/${asShop ? "as" : "shop"}/${shop.slug}`;
+  const inShop = segments[0] === "shop", at = asShop ? `${base}${segments[0] ? `/${segments[0]}` : ""}` : !inShop ? (segments[0] === "new" ? "/shops" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/shops";
+  // The bell is quiet as soon as the page was opened, until something newer arrives.
+  const news = props.portal === "admin" ? props.news : null, onNews = segments[0] === "notifications", [heard, setHeard] = useState(0);
+  if (news && onNews && heard !== news.latest) setHeard(news.latest);
+  const unread = news && !onNews && heard !== news.latest ? news.n : 0, bell = unread ? fill(t("feed.newN"), { n: unread }) : t("feed.title");
 
   const groups: Group[] = props.portal === "business" ? [
     { items: [
@@ -38,8 +44,9 @@ export function Workspace(props: Props) {
       props.isOwner && { href: "/activity", icon: "history", text: "log.title" },
     ] },
   ] : [
-    { title: "nav.shopsGroup", items: [{ href: "/", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }] },
-    { title: "nav.systemGroup", items: [{ href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "bell", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
+    { items: [{ href: "/", icon: "grid", text: "adm.overview" }] },
+    { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }] },
+    { title: "nav.systemGroup", items: [{ href: "/catalog", icon: "tags", text: "cat.title" }, { href: "/settings", icon: "gear", text: "plat.title" }, { href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "flag", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
   ];
 
   return (
@@ -63,16 +70,17 @@ export function Workspace(props: Props) {
           <button type="button" className="icon-btn menu-toggle" aria-label={t("nav.open")} title={t("nav.open")} onClick={() => setOpen(!open)}><Icon name="burger" /></button>
           {shop ? (
             <>
-              <select id="venue-pick" aria-label={t("nav.pick")} value={shop.slug} onChange={(e) => router.push(`/shop/${e.target.value}`)}>{shops.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
+              <select id="venue-pick" aria-label={t("nav.pick")} value={shop.slug} disabled={asShop} onChange={(e) => router.push(`/shop/${e.target.value}`)}>{shops.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
               {shop.status !== "active" && <Pill tone={STATUS_TONE[shop.status]}>{t(`status.${shop.status}` as TextKey)}</Pill>}
             </>
           ) : <strong>{t("admin.platform")}</strong>}
           <span className="grow" />
           {shop?.status === "active" && <a className="link hide-mobile" href={shop.link} target="_blank" rel="noopener">{t("services.asGuest")}</a>}
-          <div className="head-tools"><LanguageSwitch lang={lang} /><Account lang={lang} name={person} sub={role} /></div>
+          <div className="head-tools"><LanguageSwitch lang={lang} english={props.english} />{news && <Link href="/notifications" className={`icon-btn bell ${onNews ? "active" : ""}`} aria-label={bell} title={bell} aria-current={onNews ? "page" : undefined}><Icon name="bell" /><Count n={unread} /></Link>}<Account lang={lang} name={person} sub={role} /></div>
         </header>
         <main className="work-body">
           {shop?.status === "pending" && <p className="notice amber" style={{ marginBottom: 16 }}>{t("shop.waiting")}</p>}
+          {asShop && <p className="notice amber row between wrap" style={{ marginBottom: 16 }}><span>{fill(t("adm.asText"), { n: shop.name })}</span><Link className="btn light small" href={`/shop/${shop.slug}`}>{t("adm.asBack")}</Link></p>}
           {children}
         </main>
       </div>

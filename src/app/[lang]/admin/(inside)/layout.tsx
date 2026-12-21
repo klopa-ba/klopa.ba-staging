@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { countApplications } from "@/server/applications";
+import { readNews } from "@/server/overview";
+import { englishIsOn } from "@/server/settings";
 import { TestBar } from "@/ui/frames";
 import { Workspace } from "@/ui/Workspace";
 
@@ -16,6 +18,6 @@ export default async function AdminLayout({ children, params }: Props) {
 }
 
 async function Frame({ lang, children }: { lang: Lang; children: ReactNode }) {
-  const me = await requireAdmin();
-  return <Workspace lang={lang} portal="admin" person={me.name} role="Klopa Admin" waiting={await countApplications(me.id)}>{children}</Workspace>;
+  const me = await requireAdmin(), [waiting, news, english] = await Promise.all([countApplications(me.id), readNews(me.id), englishIsOn()]);
+  return <Workspace lang={lang} portal="admin" person={me.name} role="Klopa Admin" english={english} waiting={waiting} news={{ n: news.filter((x) => x.fresh).length, latest: news[0]?.at.getTime() ?? 0 }}>{children}</Workspace>;
 }

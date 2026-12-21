@@ -12,9 +12,9 @@ export const instant = false; // private page: read fresh for each person
 
 /** The dashboard. It grows with orders and reservations; now it shows the menu, the hours and what is still missing. */
 export default async function ShopPage(props: ShopProps) {
-  const { me, lang, t, shop, manages } = await openShop(props);
+  const { me, lang, t, shop, manages, base } = await openShop(props);
   const [menu, daily, { hours, closedDays }, cover, link] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug)]);
-  const base = `/shop/${shop.slug}`, now = localTime(new Date()), dishes = menu.flatMap((c) => c.dishes), today = daily.filter((d) => d.weekdays!.includes(now.weekday)), off = [...dishes, ...today].filter((d) => !d.available);
+  const now = localTime(new Date()), dishes = menu.flatMap((c) => c.dishes), today = daily.filter((d) => d.weekdays!.includes(now.weekday)), off = [...dishes, ...today].filter((d) => !d.available);
   const h = closedDays.some((c) => c.day === now.day) ? undefined : hours.find((x) => x.weekday === now.weekday);
   const steps: [TextKey, boolean, string][] = [["shop.menu", dishes.length > 0, "menu"], ["hours.title", hours.length > 0, "settings"], ["dash.description", Boolean(shop.description_bs), "settings"], ["photo.cover", Boolean(cover), "settings"]];
   const number = (label: TextKey, value: string | number, note: string) => <div className="kpi"><small>{t(label)}</small><strong className="num">{value}</strong><small>{note}</small></div>;

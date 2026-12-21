@@ -30,7 +30,6 @@ export const newShop = z.object({ ...details, city: text(1, 40), types: z.array(
   ]));
 
 export const shopStatus = z.object({ branch: z.uuid(), status: z.enum(STATUSES), listed: onOff });
-export const shopServices = z.object({ branch: z.uuid(), services: z.array(z.enum(SERVICES)).min(1) });
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 /** The form sends on1, opens1, closes1 for Monday and so on. A day that is not ticked is closed. */

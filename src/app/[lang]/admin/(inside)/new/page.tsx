@@ -24,7 +24,7 @@ export default async function NewShopPage({ params, searchParams }: Props) {
   if (id && !a) notFound(); // unknown, or already decided
   return (
     <>
-      <Link href={a ? "/applications" : "/"} className="back"><Icon name="back" />{t(a ? "apply.list" : "shops.objects")}</Link>
+      <Link href={a ? "/applications" : "/shops"} className="back"><Icon name="back" />{t(a ? "apply.list" : "shops.objects")}</Link>
       <WorkTitle title={a ? `${t("apply.accept")}: ${a.name}` : t("admin.add")} sub={a ? t("apply.check") : undefined} />
       <section className="panel">
         <ActionForm lang={lang} action={createShopAction} button="admin.create">

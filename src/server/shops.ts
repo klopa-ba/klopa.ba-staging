@@ -9,14 +9,17 @@ import { asVisitor } from "@/db";
 const plainSql = (column: string) => sql`translate(lower(${sql.ref(column)}), 'čćšžđáàâäéèêëíìîïóòôöúùûü', 'ccszdaaaaeeeeiiiioooouuuu')`;
 
 /** Shops on the marketplace that fit the search, and the choices that lead to a shop. Shops that open only by their link are left out. */
-export const searchShops = (f: Find) =>
+export const searchShops = (wanted: Find) =>
   asVisitor(async (db) => {
+    // A filter that Admin switched off does not count, also when it is still in a shared web address.
+    const { filters_off: off } = await db.selectFrom("platform_settings").select("filters_off").executeTakeFirstOrThrow();
+    const f = { ...wanted, open: wanted.open && !off.includes("open"), diets: wanted.diets.filter((d) => !off.includes(d)) };
     const list = await db
       .selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").leftJoin("photos as p", (j) => j.onRef("p.branch_id", "=", "b.id").on("p.dish_id", "is", null))
       .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.city_id", "c.name as city", "p.id as cover"])
-      .where("b.listed", "=", true).orderBy("c.position").orderBy("b.name").execute();
+      .where("b.listed", "=", true).where("c.active", "=", true).orderBy("c.position").orderBy("b.name").execute();
     const ids = list.map((s) => s.id), towns = await db.selectFrom("cities").select(["id", "name"]).where("active", "=", true).orderBy("position").execute();
-    if (!ids.length) return { shops: [], towns, types: [], foods: [], services: [] };
+    if (!ids.length) return { find: f, off, shops: [], towns, types: [], foods: [], services: [] };
 
     const services = await db.selectFrom("branch_services").select(["branch_id", "service"]).where("branch_id", "in", ids).execute();
     const types = await db.selectFrom("branch_types as b").innerJoin("business_types as t", "t.id", "b.type_id")
@@ -47,5 +50,5 @@ export const searchShops = (f: Find) =>
       return choices.filter((x) => f[row].includes(x.id) || leads(x.id)).map((x) => ({ ...x, on: f[row].includes(x.id) }));
     };
     const unique = [...new Map(types.map((x) => [x.id, x])).values()].sort((a, b) => a.position - b.position);
-    return { shops: search(f), towns, types: offered("types", unique), foods: offered("foods", foods), services: SERVICES.filter((k) => all.some((s) => s.services.includes(k))) };
+    return { find: f, off, shops: search(f), towns, types: offered("types", unique), foods: offered("foods", foods), services: SERVICES.filter((k) => all.some((s) => s.services.includes(k))) };
   });

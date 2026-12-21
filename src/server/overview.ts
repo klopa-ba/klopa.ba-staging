@@ -1,0 +1,55 @@
+import "server-only";
+import { sql, type RawBuilder } from "kysely";
+import type { TextKey } from "@/i18n/texts";
+import { asMember } from "@/db";
+import type { IconName } from "@/ui/Icon";
+import type { Tone } from "@/ui/kit";
+
+export const NEWS_DAYS = 14;
+const TODAY = sql`(now() at time zone 'Europe/Sarajevo')::date`;
+
+export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; text: string; href: string };
+
+/** What happened in the last 14 days. It is read from the records themselves, so nothing is stored twice. Only "last seen" is saved. */
+export const readNews = (me: string) =>
+  asMember(me, async (db) => {
+    const since = sql<Date>`now() - make_interval(days => ${NEWS_DAYS}::integer)`, morning = sql<Date>`((c.remind_on + time '08:00') at time zone 'Europe/Sarajevo')`;
+    const applied = await db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").select(["a.id", "a.created_at", "a.name", "c.name as city"]).where("a.created_at", ">", since).execute();
+    const shops = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").select(["b.id", "b.slug", "b.created_at", "b.name", "c.name as city"]).where("b.created_at", ">", since).execute();
+    const asked = await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).execute();
+    const reminders = await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text", morning.as("at")])
+      .where(morning, ">", since).where(morning, "<=", sql<Date>`now()`).execute();
+    const seen = (await db.selectFrom("admin_seen").select("seen_at").where("user_id", "=", me).executeTakeFirst())?.seen_at ?? new Date(0);
+    const news: News[] = [
+      ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
+      ...shops.map((s): News => ({ id: s.id, at: s.created_at, icon: "store", tone: "green", title: "feed.shop", text: `${s.name}, ${s.city}`, href: `/shop/${s.slug}` })),
+      ...asked.map((s): News => ({ id: `${s.id}r`, at: s.at, icon: "tags", tone: "amber", title: "feed.request", text: s.name, href: `/shop/${s.slug}/services` })),
+      ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
+    ];
+    return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));
+  });
+
+export const markSeen = (me: string) =>
+  asMember(me, (tx) => tx.insertInto("admin_seen").values({ user_id: me }).onConflict((c) => c.column("user_id").doUpdateSet({ seen_at: new Date() })).execute());
+
+/** The first page of Admin. Orders, income and customers join when they exist. */
+export const readOverview = (me: string, days: number) =>
+  asMember(me, async (db) => {
+    const start = sql`(${TODAY} - ${days - 1}::integer)`, from = sql`(${start}::timestamp at time zone 'Europe/Sarajevo')`;
+    const one = async (query: RawBuilder<{ n: string }>) => Number((await query.execute(db)).rows[0].n);
+    const shops = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").select(["b.id", "b.slug", "b.name", "b.status", "c.name as city"]).orderBy("b.name").execute();
+    const types = await db.selectFrom("branch_types as x").innerJoin("business_types as t", "t.id", "x.type_id").innerJoin("branches as b", "b.id", "x.branch_id").select(["t.id", "t.name_bs", "t.name_en"]).where("b.status", "=", "active").execute();
+    const perDay = await sql<{ day: string; n: string }>`select d::date::text as day, (select count(*) from audit_log l where l.branch_id is not null and l.action <> 'opened_as_shop' and (l.at at time zone 'Europe/Sarajevo')::date = d::date) as n
+      from generate_series(${start}::timestamp, ${TODAY}::timestamp, interval '1 day') d order by d`.execute(db);
+    const busy = await sql<{ id: string; n: string; last: Date }>`select branch_id as id, count(*) as n, max(at) as last from audit_log where branch_id is not null and action <> 'opened_as_shop' and at >= ${from} group by branch_id order by count(*) desc, max(at) desc limit 8`.execute(db);
+    return {
+      shops, types, perDay: perDay.rows.map((r) => ({ day: r.day, n: Number(r.n) })), busy: busy.rows.map((x) => ({ n: Number(x.n), last: x.last, shop: shops.find((s) => s.id === x.id)! })),
+      applied: await one(sql`select count(*) as n from applications where created_at >= ${from}`),
+      dishes: await one(sql`select count(*) as n from dishes where not draft`),
+      photos: await one(sql`select count(*) as n from photos`),
+      accounts: await one(sql`select count(distinct m.user_id) as n from memberships m join users u on u.id = m.user_id where not u.disabled`),
+      open: await db.selectFrom("applications").select(["id", "name"]).where("status", "=", "new").orderBy("created_at").execute(),
+      asked: await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name"]).orderBy("r.at").execute(),
+      reminders: await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text"]).where(sql<boolean>`c.remind_on <= ${TODAY}`).orderBy("c.remind_on").execute(),
+    };
+  });

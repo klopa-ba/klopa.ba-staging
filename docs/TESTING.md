@@ -1,6 +1,6 @@
 # What is tested
 
-`npm run check` runs everything below. GitHub will run the same for every change, once the project is there.
+`npm run check` runs everything below. GitHub runs the same, and the build, for every push (`.github/workflows`).
 
 | Test | Proves |
 |---|---|

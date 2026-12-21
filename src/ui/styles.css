@@ -20,3 +20,7 @@ form:has(select[name="business"] option:checked:not([value=""])) .new-business {
 /* On a phone the name of a dish gets the whole line, and the price and buttons go below. */
 @media (max-width: 640px) { .menu-row { flex-wrap: wrap; } .menu-row .grow { flex: 1 0 calc(100% - 64px); } }
 .hero + .filters { margin-top: var(--s4); }
+/* Pages of a shop inside Admin: the name of the shop is the first heading there. */
+.shop-embed .work-title h2 { font-size: 1.35rem; }
+input[type="color"] { min-height: 44px; padding: 4px; }
+legend.label { margin-bottom: 6px; }

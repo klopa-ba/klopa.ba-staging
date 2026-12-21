@@ -4,6 +4,22 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Admin portal i dokumenti za nastavak rada", "Admin portal and documents for continuing the work"],
+    items: [
+      { area: "admin", bs: "Nova početna stranica „Pregled platforme”: brojevi, izmjene po danima, šta čeka na vas i najaktivniji objekti.", en: "New first page “Platform dashboard”: numbers, changes per day, what waits for you and the most active shops." },
+      { area: "admin", bs: "Zvonce s obavještenjima: nove registracije, novi objekti, zahtjevi i podsjetnici.", en: "A bell with notifications: new registrations, new shops, requests and reminders." },
+      { area: "admin", bs: "Lista objekata je sada na stranici „Objekti”. Vidi se ko traži usluge, ko ima podsjetnik i ko 14 dana nije ništa mijenjao.", en: "The list of shops is now on the page “Shops”. It shows who asks for services, who has a reminder and who has not changed anything in 14 days." },
+      { area: "admin", bs: "Stranica objekta ima kartice: pregled, usluge, podaci, bilješke i historija. Klopa može urediti i meni, dnevnu ponudu i postavke umjesto objekta.", en: "The page of a shop has tabs: overview, services, details, notes and history. Klopa can also edit the menu, the daily offer and the settings for the shop." },
+      { area: "admin", bs: "„Otvori kao objekat” pokazuje portal kako ga vidi objekat. Vlasnik u Aktivnostima vidi da je Klopa bila tu.", en: "“Open as the shop” shows the portal as the shop sees it. The owner sees in Activity that Klopa was there." },
+      { area: "admin", bs: "Grad, vrsta, logo i boje objekta mogu se mijenjati, a dodani su kontakt i podaci za račun.", en: "Town, type, logo and colours of a shop can be changed, and there are contact and billing details." },
+      { area: "admin", bs: "Nova stranica „Kategorije i gradovi”: dodavanje, skrivanje, redoslijed i brisanje, i filteri koje gosti vide.", en: "New page “Categories and towns”: adding, hiding, ordering and deleting, and the filters that guests see." },
+      { area: "admin", bs: "Nova stranica „Postavke platforme”: pravila, odobravanje novih objekata i engleski jezik.", en: "New page “Platform settings”: rules, approval of new shops and the English language." },
+      { area: "business", bs: "Vlasnik ili menadžer može zatražiti druge usluge. Klopa ih objavljuje nakon dogovora, a objekat vidi historiju.", en: "The owner or manager can ask for other services. Klopa publishes them after an agreement, and the shop sees the history." },
+      { area: "web", bs: "Objekti u skrivenom gradu nisu u pretrazi, a njihov link i QR kod i dalje rade.", en: "Shops in a hidden town are not in the search, and their link and QR code still work." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Izgled kao u prototipu i lista napretka", "The look of the prototype and the list of progress"],
     items: [
       { area: "web", bs: "Početna stranica, stranica objekta, dnevna ponuda i registracija izgledaju kao u prototipu.", en: "The home page, the shop page, the daily offer and the registration look like in the prototype." },
@@ -82,3 +98,12 @@ export const CHANGES: { date: string; title: [string, string]; items: Change[] }
     items: [{ area: "web", bs: "Spisak testnih objekata, na bosanskom i engleskom.", en: "List of the test shops, in Bosnian and English." }],
   },
 ];
+
+/** The text of docs/CHANGELOG.md. */
+export const changelogPage = () => `# Change log
+
+Do not edit this page. It is written from \`src/i18n/changes.ts\` with \`npm run progress\`. The same list is in the Admin portal under "Promjene".
+${CHANGES.map((c, i) => `
+## ${CHANGES.length - i}. ${c.title[1]} (${c.date})
+
+${c.items.map((x) => `- **${{ web: "Guests", business: "Business", admin: "Admin" }[x.area]}:** ${x.en}\n`).join("")}`).join("")}`;

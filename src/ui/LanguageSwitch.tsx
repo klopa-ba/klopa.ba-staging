@@ -1,6 +1,13 @@
+"use client";
+import { useEffect, useRef } from "react";
 import { LANGS, translator, type Lang } from "@/i18n/texts";
 
-export function LanguageSwitch({ lang }: { lang: Lang }) {
+/** The choice BS/EN. When Admin switched English off, it is not shown, and a page in English goes back to Bosnian by itself. */
+export function LanguageSwitch({ lang, english }: { lang: Lang; english: boolean }) {
+  const back = useRef<HTMLFormElement>(null), leave = !english && lang === "en";
+  useEffect(() => { if (leave) back.current?.submit(); }, [leave]);
+  if (leave) return <form ref={back} action="/api/v1/language" method="post"><input type="hidden" name="lang" value="bs" /></form>;
+  if (!english) return null;
   return (
     <form action="/api/v1/language" method="post" className="segment lang-switch" role="group" aria-label={translator(lang)("app.language")}>
       {LANGS.map((l) => <button key={l} name="lang" value={l} className={l === lang ? "active" : ""} aria-pressed={l === lang}>{l.toUpperCase()}</button>)}

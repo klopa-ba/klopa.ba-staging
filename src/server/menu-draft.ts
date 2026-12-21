@@ -37,7 +37,7 @@ export const restoreMenu = (me: string, { branch }: { branch: string }) =>
       insert into dishes (branch_id, category_id, name_bs, name_en, description_bs, description_en, price, old_price, recommended, highlight_bs, highlight_en, allergens, labels, art, food_id, food_auto, position, created_at, draft, original_id)
       select ${branch}, c.new_id, d.name_bs, d.name_en, d.description_bs, d.description_en, d.price,
         case when d.old_price <= (select min(p.price) from dish_prices p where p.dish_id = l.id and (p.until is null or p.until > now() - interval '30 days')) then d.old_price end,
-        d.recommended, d.highlight_bs, d.highlight_en, d.allergens, d.labels, coalesce(d.art, l.art, 'mixed'), case when d.food_auto is null then l.food_id else d.food_id end, coalesce(d.food_auto, l.food_auto, true), d.position, d.created_at, true, l.id
+        d.recommended, d.highlight_bs, d.highlight_en, d.allergens, d.labels, coalesce(d.art, l.art, 'mixed'), (select f.id from food_types f where f.id = case when d.food_auto is null then l.food_id else d.food_id end), coalesce(d.food_auto, l.food_auto, true), d.position, d.created_at, true, l.id
       from version, jsonb_populate_recordset(null::dishes, menu -> 'dishes') d join cats c on c.id = d.category_id left join dishes l on l.id = d.id and not l.draft`.execute(tx);
     await logForShop(tx, me, branch, "menu_draft", "");
   });

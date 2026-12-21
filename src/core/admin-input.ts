@@ -53,3 +53,4 @@ export function newKey(name: string, taken: string[]) {
     if (!taken.includes(id)) return id;
   }
 }
+export const customerBlock = z.object({ key: z.string().regex(/^[0-9]{6,15}$/), name: z.string().trim().max(80).default(""), decision: z.enum(["block", "unblock", "leave"]) });

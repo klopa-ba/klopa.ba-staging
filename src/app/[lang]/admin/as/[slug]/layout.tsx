@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { logVisit } from "@/server/admin-shops";
+import { bookingsAhead } from "@/server/bookings";
 import { guestLink } from "@/server/manage-shops";
 import { getMyShop } from "@/server/my-shops";
 import { englishIsOn } from "@/server/settings";
@@ -21,6 +22,6 @@ async function Frame({ lang, params, children }: Props & { lang: Lang }) {
   const me = await requireAdmin(), { slug } = await params, shop = await getMyShop(me.id, slug);
   if (!shop) notFound();
   await logVisit(me.id, shop.id);
-  const [english, link] = await Promise.all([englishIsOn(), guestLink(slug)]);
-  return <Workspace lang={lang} portal="business" asShop english={english} person={me.name} role="Klopa Admin" isOwner={false} shops={[{ slug, name: shop.name, status: shop.status, manages: true, link }]}>{children}</Workspace>;
+  const [english, link, ahead] = await Promise.all([englishIsOn(), guestLink(slug), bookingsAhead(me.id, [shop.id])]);
+  return <Workspace lang={lang} portal="business" asShop english={english} person={me.name} role="Klopa Admin" isOwner={false} shops={[{ slug, name: shop.name, status: shop.status, manages: true, link, books: shop.services.includes("reservations") || ahead.length > 0, waiting: ahead.filter((b) => b.waiting).length }]}>{children}</Workspace>;
 }

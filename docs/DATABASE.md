@@ -10,7 +10,7 @@ PostgreSQL: Supabase online, PGlite in the folder `.local-db` on our computers. 
 |---|---|---|
 | `anon` | `asVisitor` | Guests. Only active shops, and only listed columns |
 | `app_member` | `asMember` | Staff, owners and Admin. The policies ask `app.user_id` |
-| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits and new applications |
+| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications and reservations of guests |
 
 Helper functions for the policies are in the schema `private`, such as `private.manages_branch(id)`.
 
@@ -76,6 +76,22 @@ Notifications are not stored. They are read from the applications, shops, reques
 
 A town or type that a shop uses cannot be deleted, only hidden. A food group can: its dishes go back to "automatic". A cuisine can too: it is taken from its shops.
 
+## Reservations
+
+| Table | What it holds | Who reaches it |
+|---|---|---|
+| `booking_rules` | Rules of a shop: seats, length of a visit, largest group, shortest notice, automatic confirmation | Staff read, owner and manager change |
+| `floor_plans`, `shop_tables` | The drawing, and one row for each table. A removed table stays as `removed`, because old reservations point to it | Staff read, owner and manager change |
+| `bookings`, `booking_tables` | Reservations and their tables | Owner, manager, waiter and Admin. Not the kitchen or drivers |
+| `booking_blocks` | Times without reservations | The same people read, owner and manager change |
+| `phone_blocks` | Blocked numbers of one shop. Without a shop it counts for all shops, and only Admin makes it | Owner and manager of the shop, and Admin |
+
+Guests have no rights on these tables. The server works for them in `src/server/guest-bookings.ts` and shows only free times and tables, never a name.
+
+**Two guests, one table.** Everything that takes a table first waits for the lock of its shop (`oneAtATime`), then reads what is free, then saves. So requests for one shop go one after the other.
+
+**The guest without an account.** Each reservation has a secret link. The device keeps it in a cookie, the database only its hash. `branches.paused` lists services that are paused.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.
@@ -85,4 +101,4 @@ A town or type that a shop uses cannot be deleted, only hidden. A food group can
 5. History is added, never overwritten.
 6. Times in UTC.
 7. Every new order carries a one-time key against double taps.
-8. The database itself refuses two reservations for the same table and time.
+8. Everything that takes a table goes through one lock for each shop, so two reservations cannot get the same table and time.

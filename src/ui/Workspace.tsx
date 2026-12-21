@@ -9,13 +9,13 @@ import { Icon, type IconName } from "./Icon";
 import { Count, Logo, Pill, STATUS_TONE } from "./kit";
 import { LanguageSwitch } from "./LanguageSwitch";
 
-type Shop = { slug: string; name: string; status: string; manages: boolean; link: string };
+type Shop = { slug: string; name: string; status: string; manages: boolean; link: string; books: boolean; waiting: number };
 type Item = { href: string; icon: IconName; text: TextKey; n?: number };
 type Group = { title?: TextKey; items: (Item | false | undefined)[] };
 type Props = { lang: Lang; person: string; role: string; english: boolean; children: ReactNode } &
   ({ portal: "business"; shops: Shop[]; isOwner: boolean;
     /** Admin looks at this one shop with the eyes of the shop. */
-    asShop?: boolean } | { portal: "admin"; waiting: number; news: { n: number; latest: number } });
+    asShop?: boolean } | { portal: "admin"; waiting: number; reported: number; news: { n: number; latest: number } });
 
 /** The frame of Business and Admin: menu on the left, a drawer on phones, and the head with the shop and the account. */
 export function Workspace(props: Props) {
@@ -35,6 +35,7 @@ export function Workspace(props: Props) {
     { items: [
       shops.length > 1 && { href: "/", icon: "store", text: "shops.mine" },
       shop && { href: base, icon: "grid", text: "nav.overview" },
+      shop?.books && { href: `${base}/reservations`, icon: "calendar", text: "service.reservations", n: shop.waiting },
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },
     ] },
     { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.manages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
@@ -46,6 +47,7 @@ export function Workspace(props: Props) {
   ] : [
     { items: [{ href: "/", icon: "grid", text: "adm.overview" }] },
     { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }] },
+    { title: "cust.title", items: [{ href: "/customers", icon: "users", text: "cust.title", n: props.reported }] },
     { title: "nav.systemGroup", items: [{ href: "/catalog", icon: "tags", text: "cat.title" }, { href: "/settings", icon: "gear", text: "plat.title" }, { href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "flag", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
   ];
 

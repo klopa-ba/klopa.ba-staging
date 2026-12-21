@@ -39,7 +39,13 @@ export const migrate = (db: Db) => together(db, () => applyMigrations(db, "local
 
 const run = (db: Db, file: string) => db.exec(readFileSync(`supabase/${file}`, "utf8"));
 export const seedMenus = (db: Db) => run(db, "seed-menus.sql");
+/** Also for a database from phase 2, which has the test shops but no tables. */
+export const seedTables = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'bistro-park' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from shop_tables)")).rows.length;
+  if (missing) await run(db, "seed-tables.sql");
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
+  await seedTables(db);
 }

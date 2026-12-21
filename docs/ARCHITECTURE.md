@@ -42,4 +42,4 @@ Why it is built like this: [DECISIONS.md](DECISIONS.md).
 | PGlite has one connection and one program | Stop the app before `npm run db:reset`. A second program cannot open `.local-db` |
 | An empty menu translation | Guests see the Bosnian text. Use `say(lang, x)` |
 
-PGlite is one program with one connection. It cannot show problems that appear only when many people write at the same moment. Rules such as "one table, one reservation" must therefore also be tested on the online database.
+PGlite is one program with one connection. It cannot show problems that appear only when many people write at the same moment. Rules such as "one table, one reservation" are therefore tested on GitHub with a real PostgreSQL (`tests/two-guests.test.ts`).

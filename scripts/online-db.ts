@@ -3,7 +3,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { hosts } from "../src/config/portals";
 import { isOpenToAll } from "../src/core/test-access";
 import { password, username } from "../src/core/accounts";
-import { applyMigrations, seed, together, type Db } from "./local-db";
+import { applyMigrations, seed, seedTables, together, type Db } from "./local-db";
 import { addAdmin, LOCAL_PASSWORD, seedStaff } from "./seed-accounts";
 
 type Settings = Record<string, string | undefined>;
@@ -89,6 +89,10 @@ export const prepareOnline = (db: Db, env: Settings) =>
     if (await isEmpty("businesses")) {
       await seed(db);
       lines.push("Added the 5 test shops.");
+    }
+    if (await isEmpty("shop_tables")) {
+      await seedTables(db);
+      lines.push("Added the tables of the test shops.");
     }
     if (await isEmpty("users")) {
       await seedStaff(db, randomBytes(32).toString("hex")); // nobody knows it

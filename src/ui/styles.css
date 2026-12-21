@@ -24,3 +24,8 @@ form:has(select[name="business"] option:checked:not([value=""])) .new-business {
 .shop-embed .work-title h2 { font-size: 1.35rem; }
 input[type="color"] { min-height: 44px; padding: 4px; }
 legend.label { margin-bottom: 6px; }
+/* Waiters see the floor plan but do not change its settings. */
+.fe-root.only-view #fe-settingsBtn { display: none; }
+.book-mine { gap: var(--s2); margin: 6px 0; }
+/* The end of a visit goes under its beginning. */
+.book-time small { display: block; margin-top: 4px; }

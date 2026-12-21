@@ -37,6 +37,53 @@ export interface AuditLog {
   branch_id: string | null;
 }
 
+export interface BookingBlocks {
+  id: Generated<string>;
+  branch_id: string;
+  starts_at: Timestamp;
+  ends_at: Timestamp;
+}
+
+export interface BookingRules {
+  branch_id: string;
+  auto: Generated<boolean>;
+  seats: Generated<number>;
+  hold_minutes: Generated<number>;
+  max_guests: Generated<number>;
+  lead_minutes: Generated<number>;
+  soon_minutes: Generated<number>;
+  grid_size: Generated<number>;
+}
+
+export interface BookingTables {
+  booking_id: string;
+  branch_id: string;
+  table_id: string;
+  position: Generated<number>;
+}
+
+export interface Bookings {
+  id: Generated<string>;
+  branch_id: string;
+  at: Timestamp;
+  duration: number;
+  guests: number;
+  name: string;
+  phone: Generated<string>;
+  phone_key: Generated<string>;
+  note: Generated<string>;
+  area: Generated<string>;
+  status: string;
+  source: string;
+  reason: string | null;
+  closed_by: string | null;
+  seated_at: Timestamp | null;
+  completed_at: Timestamp | null;
+  created_at: GeneratedTimestamp;
+  answered_at: Timestamp | null;
+  secret_hash: string | null;
+}
+
 export interface BranchCuisines {
   branch_id: string;
   cuisine_id: string;
@@ -78,6 +125,7 @@ export interface Branches {
   languages: Generated<string[]>;
   halal: Generated<boolean>;
   prep_minutes: Generated<number>;
+  paused: Generated<string[]>;
 }
 
 export interface BusinessTypes {
@@ -171,6 +219,12 @@ export interface Dishes {
   translations: Generated<unknown>;
 }
 
+export interface FloorPlans {
+  branch_id: string;
+  floors: unknown;
+  revision: Generated<number>;
+}
+
 export interface FoodTypes {
   id: string;
   name_bs: string;
@@ -219,6 +273,17 @@ export interface OpeningHours {
   weekday: number;
   opens: string;
   closes: string;
+}
+
+export interface PhoneBlocks {
+  id: Generated<string>;
+  branch_id: string | null;
+  phone_key: string;
+  name: Generated<string>;
+  note: Generated<string>;
+  reported_at: Timestamp | null;
+  user_id: string;
+  at: GeneratedTimestamp;
 }
 
 export interface Photos {
@@ -300,6 +365,25 @@ export interface ShopNotes {
   at: GeneratedTimestamp;
 }
 
+export interface ShopTables {
+  branch_id: string;
+  id: string;
+  floor_id: string;
+  area: string;
+  name: string;
+  seats: number;
+  reservable: Generated<boolean>;
+  shape: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rot: Generated<number>;
+  position: Generated<number>;
+  code: Generated<string>;
+  removed: Generated<boolean>;
+}
+
 export interface TwoFactors {
   id: string;
   user_id: string;
@@ -337,6 +421,10 @@ export interface Database {
   admin_seen: AdminSeen;
   applications: Applications;
   audit_log: AuditLog;
+  booking_blocks: BookingBlocks;
+  booking_rules: BookingRules;
+  booking_tables: BookingTables;
+  bookings: Bookings;
   branch_cuisines: BranchCuisines;
   branch_foods: BranchFoods;
   branch_services: BranchServices;
@@ -350,12 +438,14 @@ export interface Database {
   cuisine_types: CuisineTypes;
   dish_prices: DishPrices;
   dishes: Dishes;
+  floor_plans: FloorPlans;
   food_types: FoodTypes;
   memberships: Memberships;
   menu_categories: MenuCategories;
   menu_drafts: MenuDrafts;
   menu_versions: MenuVersions;
   opening_hours: OpeningHours;
+  phone_blocks: PhoneBlocks;
   photos: Photos;
   platform_admins: PlatformAdmins;
   platform_settings: PlatformSettings;
@@ -365,6 +455,7 @@ export interface Database {
   sessions: Sessions;
   shop_crm: ShopCrm;
   shop_notes: ShopNotes;
+  shop_tables: ShopTables;
   two_factors: TwoFactors;
   users: Users;
   verifications: Verifications;

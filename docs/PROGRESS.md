@@ -8,13 +8,13 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
 | 2 | 40 | 18 | 0 | 58 |
-| 3 | 0 | 0 | 28 | 28 |
+| 3 | 23 | 5 | 0 | 28 |
 | 4 | 0 | 3 | 51 | 54 |
 | 5 | 0 | 0 | 23 | 23 |
 | 6 | 0 | 1 | 7 | 8 |
 | 7 | 0 | 0 | 17 | 17 |
 | 8 | 0 | 0 | 39 | 39 |
-| **All** | 45 | 23 | 165 | 233 |
+| **All** | 68 | 28 | 137 | 233 |
 
 5 functions are only for the demo and are not counted.
 
@@ -34,7 +34,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-HOME-10 | Favourite shop | 5 | – | – |  |
 | C-HOME-11 | Shop outside the marketplace | 2 | Done | Done |  |
 | C-SHOP-1 | Shop page | 2 | Partly | Partly | No rating, notice, zones and reviews. |
-| C-SHOP-2 | Service links | 2 | Partly | Done | Only Menu and Opening hours. The button of a service comes with that service. |
+| C-SHOP-2 | Service links | 2 | Partly | Done | Reservations, Menu and Opening hours. The button of another service comes with that service. |
 | C-SHOP-3 | Menu only | 2 | Done | Done |  |
 | C-SHOP-4 | Search the menu | 2 | Done | Done |  |
 | C-SHOP-5 | Jump to a category | 2 | Done | Done |  |
@@ -74,14 +74,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-TABLE-3 | Call the waiter or ask for the bill | 4 | – | – |  |
 | C-TABLE-4 | Send an order to the waiter | 4 | – | – |  |
 | C-TABLE-5 | Request status | 4 | – | – |  |
-| C-RESERVE-1 | Reserve | 3 | – | – |  |
-| C-RESERVE-2 | Reserve without an account | 3 | – | – |  |
-| C-RESERVE-3 | Choose an area or a table | 3 | – | – |  |
-| C-RESERVE-4 | Large group | 3 | – | – |  |
-| C-RESERVE-5 | My reservations | 3 | – | – |  |
-| C-RESERVE-6 | Change a reservation | 3 | – | – |  |
-| C-RESERVE-7 | Cancel a reservation | 3 | – | – |  |
-| C-RESERVE-8 | Limits | 3 | – | – |  |
+| C-RESERVE-1 | Reserve | 3 | Done | Done |  |
+| C-RESERVE-2 | Reserve without an account | 3 | Done | Done |  |
+| C-RESERVE-3 | Choose an area or a table | 3 | Done | Done |  |
+| C-RESERVE-4 | Large group | 3 | Done | Done |  |
+| C-RESERVE-5 | My reservations | 3 | Partly | Done | The guest sees the answer on this page. No message is sent yet, that comes with messages in phase 8. |
+| C-RESERVE-6 | Change a reservation | 3 | Done | Done |  |
+| C-RESERVE-7 | Cancel a reservation | 3 | Done | Done |  |
+| C-RESERVE-8 | Limits | 3 | Done | Done |  |
 | C-ACCOUNT-1 | Sign in with Google | 5 | – | – |  |
 | C-ACCOUNT-2 | Sign in with an email code | 5 | – | – |  |
 | C-ACCOUNT-3 | First sign-in | 5 | – | – |  |
@@ -103,7 +103,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-HOME-2 | Choose the shop | 1 | Done | Done |  |
 | B-HOME-3 | Menu on a phone | 1 | Done | Done |  |
 | B-HOME-4 | Accept orders on or off | 4 | – | – |  |
-| B-HOME-5 | Pause one service | 3 | – | – |  |
+| B-HOME-5 | Pause one service | 3 | Partly | Done | Reservations can be paused. The other services get the same button when they are built. |
 | B-SERVICES-1 | Services page | 2 | Partly | Done | Services, link and history. No staff screens. |
 | B-SERVICES-2 | Ask for other services | 2 | Done | Done |  |
 | B-SERVICES-3 | Marketplace or direct link | 2 | Done | Done |  |
@@ -159,23 +159,23 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-HISTORY-2 | Order details | 4 | – | – |  |
 | B-HISTORY-3 | Internal note | 4 | – | – |  |
 | B-HISTORY-4 | Print a receipt | 4 | – | – |  |
-| B-RESERVATIONS-1 | Reservations page | 3 | – | – |  |
-| B-RESERVATIONS-2 | Confirm or decline | 3 | – | – |  |
-| B-RESERVATIONS-3 | Choose tables | 3 | – | – |  |
-| B-RESERVATIONS-4 | New reservation by staff | 3 | – | – |  |
-| B-RESERVATIONS-5 | Guest arrived, finished, did not come | 3 | – | – |  |
-| B-RESERVATIONS-6 | Manual or automatic confirmation | 3 | – | – |  |
-| B-RESERVATIONS-7 | Rules | 3 | – | – |  |
-| B-RESERVATIONS-8 | Block a time | 3 | – | – |  |
-| B-RESERVATIONS-9 | Open the table editor | 3 | – | – |  |
-| B-FLOOR-1 | Edit the plan | 3 | – | – |  |
-| B-FLOOR-2 | Editing tools | 3 | – | – |  |
-| B-FLOOR-3 | Import and export | 3 | – | – |  |
-| B-FLOOR-4 | Live view | 3 | – | – |  |
-| B-FLOOR-5 | Seat guests | 3 | – | – |  |
-| B-FLOOR-6 | Calendar | 3 | – | – |  |
-| B-FLOOR-7 | Reservation window | 3 | – | – |  |
-| B-FLOOR-8 | Plan settings | 3 | – | – |  |
+| B-RESERVATIONS-1 | Reservations page | 3 | Done | Done |  |
+| B-RESERVATIONS-2 | Confirm or decline | 3 | Partly | Done | The guest sees the reason under “My reservations”. No notification is sent yet. |
+| B-RESERVATIONS-3 | Choose tables | 3 | Done | Done |  |
+| B-RESERVATIONS-4 | New reservation by staff | 3 | Done | Done |  |
+| B-RESERVATIONS-5 | Guest arrived, finished, did not come | 3 | Done | Done |  |
+| B-RESERVATIONS-6 | Manual or automatic confirmation | 3 | Done | Done |  |
+| B-RESERVATIONS-7 | Rules | 3 | Partly | Done | No switches for email and SMS, because we do not send messages yet. |
+| B-RESERVATIONS-8 | Block a time | 3 | Done | Done |  |
+| B-RESERVATIONS-9 | Open the table editor | 3 | Done | Done |  |
+| B-FLOOR-1 | Edit the plan | 3 | Done | Done |  |
+| B-FLOOR-2 | Editing tools | 3 | Done | Done |  |
+| B-FLOOR-3 | Import and export | 3 | Done | Done |  |
+| B-FLOOR-4 | Live view | 3 | Done | Done |  |
+| B-FLOOR-5 | Seat guests | 3 | Done | Done |  |
+| B-FLOOR-6 | Calendar | 3 | Done | Done |  |
+| B-FLOOR-7 | Reservation window | 3 | Done | Done |  |
+| B-FLOOR-8 | Plan settings | 3 | Done | Done |  |
 | B-TABLES-1 | Add tables | 4 | – | – |  |
 | B-TABLES-2 | Change or delete a table | 4 | – | – |  |
 | B-TABLES-3 | New QR code | 4 | – | – |  |
@@ -244,8 +244,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-INVOICES-4 | Paid or not paid | 7 | – | – |  |
 | A-INVOICES-5 | Export and print | 7 | – | – |  |
 | A-INVOICES-6 | Price list | 7 | – | – |  |
-| A-CUSTOMERS-1 | Customers | 3 | – | – |  |
-| A-CUSTOMERS-2 | Block or unblock | 3 | – | – |  |
+| A-CUSTOMERS-1 | Customers | 3 | Partly | Done | Orders come with phases 4 to 6. Until then a customer is risky from 3 missed reservations. |
+| A-CUSTOMERS-2 | Block or unblock | 3 | Done | Done |  |
 | A-CUSTOMERS-3 | Complaints | 8 | – | – |  |
 | A-MARKETING-1 | Overview | 8 | – | – |  |
 | A-MARKETING-2 | Requests | 8 | – | – |  |

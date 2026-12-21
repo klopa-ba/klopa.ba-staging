@@ -26,3 +26,25 @@ export function openUntil(hours: Hours[], closedDays: string[], at: Date): strin
   if (yesterday && yesterday.closes < yesterday.opens && now.time < yesterday.closes) return yesterday.closes;
   return null;
 }
+
+export const MIN = 60_000;
+/** Another day, some days later or earlier. */
+export const dayPlus = (day: string, n: number) => new Date(Date.parse(`${day}T00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+export const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** The moment when the clock in Sarajevo shows this many minutes after midnight. It also knows summer time. */
+export function moment(day: string, minutes: number): number {
+  const wanted = Date.parse(`${day}T00:00Z`) + minutes * MIN;
+  let at = wanted;
+  for (let i = 0; i < 2; i++) {
+    const shown = localTime(new Date(at));
+    at += wanted - Date.parse(`${shown.day}T${shown.time}Z`);
+  }
+  return at;
+}
+
+/** Minutes after midnight of this day. The day after counts on from 1440, the day before is 0. */
+export function minuteOf(at: number, day: string): number {
+  const { day: shown, time } = localTime(new Date(at));
+  return shown < day ? 0 : toMinutes(time) + (shown > day ? 1440 : 0);
+}

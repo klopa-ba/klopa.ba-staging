@@ -4,13 +4,15 @@
 
 - Online, the whole staging site needs one shared test password (`STAGING_PASSWORD`). Without it the site stays closed. The user name can be anything. With the word `open` there is no shared password: everybody with the address sees the guest site and the sign-in pages. Accounts, permissions and the second check of Admin stay the same, and search engines are asked not to show the site.
 - Visitors can only read active shops, with their menu, photos and hours. They cannot read a draft of a menu or the history of prices. They cannot see businesses or which shops have the same owner.
+- Guests reserve with a name and phone number. They see free times and tables, never who reserved. Only the device with the secret link sees and changes a reservation. One visitor can send 20 in 10 minutes, and one number has one reservation a day in a shop.
 - Tests check every table, also future ones: row-level security is on, and visitors cannot change anything.
 
 ## Accounts
 
 | Role | Sees now | Later |
 |---|---|---|
-| Waiter, kitchen, driver | Own shops. Can mark a dish sold out | Only what the work needs |
+| Waiter | Own shops. Can mark a dish sold out and work with reservations | Only what the work needs |
+| Kitchen, driver | Own shops. Can mark a dish sold out. No reservations or guests | Only what the work needs |
 | Manager | Own shops. Can change the menu, photos, details and hours | Tables, reports of the shop |
 | Owner | All own shops, accounts, activity. Can change the same as a manager | Reports, invoices |
 | Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
@@ -36,17 +38,18 @@
 
 1. `src/server/access.ts` finds out who asks, on every page and every action.
 2. `asMember` in `src/db` gives that person to PostgreSQL, which shows and changes only what they may.
-3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them.
+3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts` and `guest-bookings.ts` also work with all rights, for people without an account.
 
 ## Not done yet
 
 - **The certificate of the online database.** The connection is encrypted, but we do not check yet that Supabase is on the other side. Needed before real guests.
-- **Worker PINs.** They come in phase 3. Until then the activity of a shared tablet shows only the account, not the person.
+- **Worker PINs.** They are the next small task. Until then the activity of a shared tablet shows only the account, not the person.
 - **Some changes are not in the activity:** categories, sold out and closed days.
 
 ## Personal data
 
 - Staging: invented names and phone numbers only.
+- Reservations contain a name and phone number. The owner, manager and waiters of that shop and Admin see them. The activity says only the time, never the name. They are not deleted automatically yet: decide how long to keep them before real guests.
 - Requests of new shops contain a name and phone number. Only Admin sees them, and can delete the data after deciding.
 - Before real guests: legal advice on the data protection law (Official Gazette of BiH 12/25), and a developer's review.
 

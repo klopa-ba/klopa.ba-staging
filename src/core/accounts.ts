@@ -17,6 +17,8 @@ type Place = { business_id: string; id: string };
 export const roleIn = (roles: { business_id: string; branch_id: string | null; role: Role }[], shop: Place) =>
   roles.find((r) => r.branch_id === shop.id || (!r.branch_id && r.business_id === shop.business_id))?.role;
 export const canManage = (role?: Role) => role === "owner" || role === "manager";
+/** Works with reservations and sees who comes. PostgreSQL checks the same in private.hosts_branch. */
+export const canHost = (role?: Role) => canManage(role) || role === "waiter";
 
 const access = { role: z.enum(STAFF_ROLES), branches: z.array(z.uuid()).min(1).max(50) };
 /**

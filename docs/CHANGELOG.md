@@ -2,6 +2,17 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 10. Reservations (2026-12-21)
+
+- **Guests:** Guests reserve a table on the page of the shop without an account: number of guests, day, time, name and phone.
+- **Guests:** Guests can choose an area or a free table on the floor plan.
+- **Guests:** New page “My reservations”: the answer of the shop, changing, cancelling and a private link for another device. We do not send messages to guests yet.
+- **Business:** New page “Reservations”: new requests, list, live view, calendar and table editor. The number in the menu shows how many requests wait.
+- **Business:** Staff confirm, decline, choose tables, enter guests who call and note who arrived or did not come.
+- **Business:** Two guests cannot get the same table at the same time.
+- **Business:** The owner and manager set the rules, block times and phone numbers, and pause reservations. The kitchen and drivers do not see guests.
+- **Admin:** New page “Customers”: who reserves, who did not come and which numbers shops reported. Klopa can block a number in all shops.
+
 ## 9. German and Turkish menu, cuisines and new filters (2026-12-21)
 
 - **Business:** New page “Menu languages”: add German or Turkish and see how much is translated.

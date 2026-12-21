@@ -57,4 +57,8 @@ All from 21 December 2026.
 | Styles and drawings are copied from the prototype by a script | They can never drift apart by hand |
 | Nothing special from Vercel (database, storage, timed jobs) | We can move the app later |
 | Migrations run before each online build | Nobody needs the online database password at home. A failed one changes nothing |
-| Worker PINs (B-LOYALTY-7) come in phase 3 | They matter first when several people use one tablet for reservations |
+| Worker PINs (B-LOYALTY-7) come after phase 3, before phase 4. This replaces "in phase 3" | Reservations work without them, and they are a separate piece of work |
+| One lock for each shop, not a rule in the table, stops two guests from getting one table | The rules also count all seats, blocked times and guests who stay longer. A test on real PostgreSQL proves it |
+| A guest without an account is known by a secret link in a cookie | No password, and it can be opened on another device |
+| A risky customer has 3 missed reservations. In the prototype it is 3 orders | There are no orders yet |
+| The floor plan is the code of the prototype, copied by the script | It was already agreed and tried. Writing it again would bring new mistakes |

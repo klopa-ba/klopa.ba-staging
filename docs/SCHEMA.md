@@ -47,6 +47,69 @@ Who may do what: admin decides on applications (UPDATE, app_member); admin delet
 
 Who may do what: owner and admin read the log (SELECT, app_member); write only in own name (INSERT, app_member).
 
+## booking_blocks
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `starts_at` | timestamp with time zone | no | CHECK ((starts_at < ends_at)) |  |
+| `ends_at` | timestamp with time zone | no | CHECK ((starts_at < ends_at)) |  |
+
+Who may do what: manager blocks a time (INSERT, app_member); manager frees a time (DELETE, app_member); staff read blocked times (SELECT, app_member).
+
+## booking_rules
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `auto` | boolean | no |  | True: a reservation that fits at one table is confirmed at once. |
+| `seats` | integer | no | CHECK ((max_guests <= seats)); CHECK (((seats >= 1) AND (seats <= 500))) | Most guests with a reservation at the same time. |
+| `hold_minutes` | integer | no | CHECK ((hold_minutes = ANY (ARRAY[60, 90, 120, 150, 180, 240]))) |  |
+| `max_guests` | integer | no | CHECK ((max_guests <= seats)); CHECK (((max_guests >= 1) AND (max_guests <= 50))) |  |
+| `lead_minutes` | integer | no | CHECK ((lead_minutes = ANY (ARRAY[30, 60, 120, 240, 1440]))) |  |
+| `soon_minutes` | integer | no | CHECK ((soon_minutes = ANY (ARRAY[0, 15, 30, 45, 60, 90, 120]))) | The floor plan shows a table as reserved this long before the guests come. |
+| `grid_size` | integer | no | CHECK ((grid_size = ANY (ARRAY[5, 10, 20, 25]))) |  |
+
+Who may do what: manager adds rules (INSERT, app_member); manager changes rules (UPDATE, app_member); staff read rules (SELECT, app_member).
+
+## booking_tables
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `booking_id` | uuid | no | PRIMARY KEY (booking_id, table_id); FOREIGN KEY (booking_id, branch_id) REFERENCES bookings(id, branch_id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | FOREIGN KEY (booking_id, branch_id) REFERENCES bookings(id, branch_id) ON DELETE CASCADE; FOREIGN KEY (branch_id, table_id) REFERENCES shop_tables(branch_id, id) ON DELETE CASCADE |  |
+| `table_id` | text | no | PRIMARY KEY (booking_id, table_id); FOREIGN KEY (branch_id, table_id) REFERENCES shop_tables(branch_id, id) ON DELETE CASCADE |  |
+| `position` | integer | no |  |  |
+
+Who may do what: hosts choose tables (INSERT, app_member); hosts free tables (DELETE, app_member); hosts read chosen tables (SELECT, app_member).
+
+## bookings
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+| `duration` | integer | no | CHECK (((duration >= 1) AND (duration <= 1440))) |  |
+| `guests` | integer | no | CHECK (((guests >= 1) AND (guests <= 60))) |  |
+| `name` | text | no | CHECK (((length(name) >= 1) AND (length(name) <= 80))) |  |
+| `phone` | text | no | CHECK ((length(phone) <= 20)) |  |
+| `phone_key` | text | no | CHECK ((phone_key ~ '^[0-9]*$'::text)) | Only the digits, always written in the same way, to find the same guest again. |
+| `note` | text | no | CHECK ((length(note) <= 120)) |  |
+| `area` | text | no | CHECK ((length(area) <= 80)) | The floor that the guest asked for. |
+| `status` | text | no | CHECK ((status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'seated'::text, 'done'::text, 'declined'::text, 'cancelled'::text, 'noshow'::text]))) |  |
+| `source` | text | no | CHECK ((source = ANY (ARRAY['guest'::text, 'staff'::text]))) |  |
+| `reason` | text | yes | CHECK ((reason = ANY (ARRAY['full'::text, 'closed'::text, 'other'::text]))) |  |
+| `closed_by` | text | yes | CHECK ((closed_by = ANY (ARRAY['guest'::text, 'shop'::text]))) |  |
+| `seated_at` | timestamp with time zone | yes |  |  |
+| `completed_at` | timestamp with time zone | yes |  |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `answered_at` | timestamp with time zone | yes |  |  |
+| `secret_hash` | text | yes | UNIQUE (secret_hash) | The private link of the guest. Only a hash, so nobody can read the link from here. |
+
+Who may do what: hosts add reservations (INSERT, app_member); hosts change reservations (UPDATE, app_member); hosts read reservations (SELECT, app_member).
+
 ## branch_cuisines
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -107,6 +170,7 @@ Who may do what: everybody reads types of active shops (SELECT, anon, authentica
 | `languages` | text[] | no | CHECK (((languages <@ ARRAY['de'::text, 'tr'::text]) AND (cardinality(languages) <= 2))) | More languages of the menu, beside Bosnian and English. |
 | `halal` | boolean | no |  | All food in the shop is halal. The shop says so itself. |
 | `prep_minutes` | integer | no | CHECK (((prep_minutes >= 5) AND (prep_minutes <= 120))) | Usual preparation time. Counts only for shops that take orders. |
+| `paused` | text[] | no | CHECK ((paused <@ ARRAY['reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text])) | Services that the shop stopped for now. They stay published. |
 
 Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 
@@ -233,6 +297,16 @@ Who may do what: staff read prices (SELECT, app_member).
 
 Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
 
+## floor_plans
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `floors` | jsonb | no | CHECK (((jsonb_typeof(floors) = 'array'::text) AND (length((floors)::text) <= 500000))) | Floors with their sections and objects such as walls. The tables are in shop_tables. |
+| `revision` | integer | no |  | Goes up with every saving, so two people cannot overwrite each other. |
+
+Who may do what: manager adds the plan (INSERT, app_member); manager changes the plan (UPDATE, app_member); staff read the plan (SELECT, app_member).
+
 ## food_types
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -306,6 +380,21 @@ Who may do what: manager reads the previous menu (SELECT, app_member); manager r
 | `closes` | time without time zone | no | CHECK ((closes <> opens)) | Earlier than "opens" means the next day, for example 18:00 to 02:00. |
 
 Who may do what: everybody reads hours of active shops (SELECT, anon, authenticated); manager adds hours (INSERT, app_member); manager deletes hours (DELETE, app_member); staff read hours (SELECT, app_member).
+
+## phone_blocks
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | yes | UNIQUE NULLS NOT DISTINCT (branch_id, phone_key); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE | Empty: blocked by Klopa in all shops. |
+| `phone_key` | text | no | UNIQUE NULLS NOT DISTINCT (branch_id, phone_key); CHECK ((phone_key ~ '^[0-9]{6,15}$'::text)) |  |
+| `name` | text | no | CHECK ((length(name) <= 80)) |  |
+| `note` | text | no | CHECK ((length(note) <= 160)) |  |
+| `reported_at` | timestamp with time zone | yes |  | The shop asked Klopa to look at this number. Klopa decides about all shops. |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: manager blocks a number (INSERT, app_member); manager reads blocked numbers (SELECT, app_member); manager reports a number (UPDATE, app_member); manager unblocks a number (DELETE, app_member).
 
 ## photos
 
@@ -421,6 +510,29 @@ Who may do what: only admin adds contacts (INSERT, app_member); only admin chang
 | `at` | timestamp with time zone | no |  |  |
 
 Who may do what: only admin adds notes (INSERT, app_member); only admin deletes notes (DELETE, app_member); only admin reads notes (SELECT, app_member).
+
+## shop_tables
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `id` | text | no | PRIMARY KEY (branch_id, id); CHECK ((id ~ '^[A-Za-z0-9_-]{1,80}$'::text)) |  |
+| `floor_id` | text | no |  |  |
+| `area` | text | no | CHECK (((length(area) >= 1) AND (length(area) <= 80))) | Name of the floor. Guests can ask for it. |
+| `name` | text | no | CHECK (((length(name) >= 1) AND (length(name) <= 8))) |  |
+| `seats` | integer | no | CHECK (((seats >= 1) AND (seats <= 30))) |  |
+| `reservable` | boolean | no |  |  |
+| `shape` | text | no | CHECK ((shape = ANY (ARRAY['square'::text, 'rect'::text, 'round'::text]))) |  |
+| `x` | double precision | no |  |  |
+| `y` | double precision | no |  |  |
+| `w` | double precision | no | CHECK ((w > (0)::double precision)) |  |
+| `h` | double precision | no | CHECK ((h > (0)::double precision)) |  |
+| `rot` | double precision | no |  |  |
+| `position` | integer | no |  |  |
+| `code` | text | no | UNIQUE (code) | For the QR code of the table (phase 4). |
+| `removed` | boolean | no |  | Taken from the plan. The row stays, because old reservations point to it. |
+
+Who may do what: manager adds tables (INSERT, app_member); manager changes tables (UPDATE, app_member); staff read tables (SELECT, app_member).
 
 ## two_factors
 

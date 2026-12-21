@@ -4,6 +4,20 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Rezervacije", "Reservations"],
+    items: [
+      { area: "web", bs: "Gost rezerviše sto na stranici objekta bez naloga: broj gostiju, dan, vrijeme, ime i telefon.", en: "Guests reserve a table on the page of the shop without an account: number of guests, day, time, name and phone." },
+      { area: "web", bs: "Gost može izabrati dio objekta ili slobodan sto na tlocrtu.", en: "Guests can choose an area or a free table on the floor plan." },
+      { area: "web", bs: "Nova stranica „Moje rezervacije”: odgovor objekta, promjena, otkazivanje i privatni link za drugi uređaj. Poruke gostima još ne šaljemo.", en: "New page “My reservations”: the answer of the shop, changing, cancelling and a private link for another device. We do not send messages to guests yet." },
+      { area: "business", bs: "Nova stranica „Rezervacije”: novi zahtjevi, lista, prikaz uživo, kalendar i uređivač stolova. Broj u meniju pokazuje koliko zahtjeva čeka.", en: "New page “Reservations”: new requests, list, live view, calendar and table editor. The number in the menu shows how many requests wait." },
+      { area: "business", bs: "Osoblje potvrđuje, odbija, bira stolove, upisuje goste koji zovu i bilježi ko je stigao ili nije došao.", en: "Staff confirm, decline, choose tables, enter guests who call and note who arrived or did not come." },
+      { area: "business", bs: "Dva gosta ne mogu dobiti isti sto u isto vrijeme.", en: "Two guests cannot get the same table at the same time." },
+      { area: "business", bs: "Vlasnik i menadžer određuju pravila, blokiraju termine i brojeve telefona, i pauziraju rezervacije. Kuhinja i dostavljači ne vide goste.", en: "The owner and manager set the rules, block times and phone numbers, and pause reservations. The kitchen and drivers do not see guests." },
+      { area: "admin", bs: "Nova stranica „Kupci”: ko rezerviše, ko nije došao i koje brojeve su objekti prijavili. Klopa može blokirati broj u svim objektima.", en: "New page “Customers”: who reserves, who did not come and which numbers shops reported. Klopa can block a number in all shops." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Njemački i turski meni, kuhinje i novi filteri", "German and Turkish menu, cuisines and new filters"],
     items: [
       { area: "business", bs: "Nova stranica „Jezici menija”: dodajte njemački ili turski i vidite koliko je prevedeno.", en: "New page “Menu languages”: add German or Turkish and see how much is translated." },

@@ -4,8 +4,9 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
-import { companyData, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
+import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
+import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { category, dailyDish, dish } from "@/core/menu-input";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
@@ -14,10 +15,14 @@ import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, Refused, setPassword, switchAccount } from "./accounts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
+import { addByStaff, blockPhone, blockTime, chooseTables, freeTime, pauseService, refuseBooking, reportPhone, saveApproval, saveRules as saveBookingRules, unblockPhone, visitStep } from "./bookings";
 import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, saveKinds, setStatus } from "./manage-shops";
+import { decideCustomer } from "./customers";
+import { cancelMine, reserve } from "./guest-bookings";
 import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable, setRecommended } from "./menu";
+import { allowed, visitorAddress } from "./limits";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { markSeen } from "./overview";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
@@ -79,9 +84,10 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
   prep_minutes: "error.prep", food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
   agreed: "setup.agreeFirst", state: "setup.stale", logo: "error.logo", email: "error.email", jib: "error.jib", vat_no: "error.vatNo", text: "error.note", radius_km: "error.numbers", late_minutes: "error.numbers", no_show_limit: "error.numbers",
+  at: "book.needTime", guests: "book.badGuests", tables: "book.fitTables", seats: "error.booking", max_guests: "error.booking", from: "book.badBlock", until: "book.badBlock", note: "error.tooLong", blockNote: "error.tooLong",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
 };
-const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays"];
+const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables"];
 
 /** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
 function wrongField(issue: z.core.$ZodIssue | undefined): string {
@@ -172,7 +178,31 @@ export async function applyAction(_: ActionResult, data: FormData): Promise<Acti
   return run({ id: "" }, application, data, async (_me, a) => { await sendApplication(a); return "/register/sent"; });
 }
 
+// Reservations: guests without an account
+export async function reserveAction(_: ActionResult, data: FormData): Promise<ActionResult & { status?: string; at?: number }> {
+  if (!(await allowed(`reserve:${await visitorAddress()}`, 20)) || !(await allowed("reserve", 300))) return { error: "error.tooMany" };
+  let saved = {};
+  const result = await run({ id: "" }, guestBooking, data, async (_me, d) => { saved = await reserve(d); });
+  return { ...result, ...saved };
+}
+export const cancelMyBookingAction = async (_: ActionResult, data: FormData) => run({ id: "" }, z.object({ id: z.uuid() }), data, (_me, d) => cancelMine(d));
+
+// Reservations: the shop. Waiters work with the list, only the owner or manager changes rules, tables and blocks.
+export const addBookingAction = async (_: ActionResult, data: FormData) => run(await worker(), staffBooking, data, addByStaff);
+export const chooseTablesAction = async (_: ActionResult, data: FormData) => run(await worker(), chosenTables, data, chooseTables);
+export const refuseBookingAction = async (_: ActionResult, data: FormData) => run(await worker(), refusal, data, refuseBooking);
+export const visitAction = async (_: ActionResult, data: FormData) => run(await worker(), visit, data, visitStep);
+export const approvalAction = async (_: ActionResult, data: FormData) => run(await worker(), approval, data, saveApproval);
+export const bookingRulesAction = async (_: ActionResult, data: FormData) => run(await worker(), bookingRules, data, saveBookingRules);
+export const blockTimeAction = async (_: ActionResult, data: FormData) => run(await worker(), blockedTime, data, blockTime);
+export const freeTimeAction = async (_: ActionResult, data: FormData) => run(await worker(), bookingRef, data, freeTime);
+export const pauseServiceAction = async (_: ActionResult, data: FormData) => run(await worker(), pause, data, pauseService);
+export const blockPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), phoneBlock, data, blockPhone);
+export const reportPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), bookingRef, data, reportPhone);
+export const unblockPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), bookingRef, data, unblockPhone);
+
 // Klopa
+export const decideCustomerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), customerBlock, data, decideCustomer);
 export const rejectApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, rejectApplication);
 export const deleteApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, deleteApplication);
 export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);

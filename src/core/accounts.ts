@@ -32,4 +32,9 @@ export type ActionResult = { error?: TextKey; done?: true; go?: string };
 export const newAccount = z.object({ name: z.string().trim().min(2).max(60), username, password, ...access });
 export const changedAccess = z.object({ user: z.uuid(), ...access });
 export const newPassword = z.object({ user: z.uuid(), password });
+/** Changes of an Admin account also need the own password of the Admin who does it. */
+const own = z.string().min(1).max(128);
+export const newAdmin = z.object({ name: z.string().trim().min(2).max(60), username, password, own });
+export const adminPassword = newPassword.extend({ own });
 export const switchedAccount = z.object({ user: z.uuid(), disabled: z.enum(["true", "false"]).transform((x) => x === "true") });
+export const switchedAdmin = switchedAccount.extend({ own });

@@ -4,6 +4,15 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Svi nalozi u Adminu", "All accounts in Admin"],
+    items: [
+      { area: "admin", bs: "Nova stranica „Nalozi”: svi vlasnici i osoblje svih objekata, s pretragom. Admin im može postaviti novu lozinku ili isključiti nalog.", en: "New page “Accounts”: all owners and staff of all shops, with a search. Admin can set a new password for them or turn the account off." },
+      { area: "admin", bs: "Dugme „Novi Admin” dodaje još jednog Admina. Za to upisujete i svoju lozinku.", en: "The button “New Admin” adds one more Admin. You also enter your own password for it." },
+      { area: "business", bs: "Vlasnik u „Aktivnostima” vidi kad je Klopa promijenila lozinku ili isključila nalog.", en: "The owner sees under “Activity” when Klopa changed a password or turned an account off." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Narudžbe za stolom", "Table orders"],
     items: [
       { area: "web", bs: "Gost skenira QR kod na stolu, bira jela i šalje narudžbu konobaru. Ne treba nalog ni aplikacija.", en: "Guests scan the QR code on the table, choose dishes and send the order to the waiter. No account or app is needed." },

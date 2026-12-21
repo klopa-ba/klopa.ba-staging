@@ -59,9 +59,9 @@ If Vercel does not accept a second `vercel.app` address, stop and ask. The other
 
 ### If Admin cannot sign in
 
-This also helps when the phone is lost.
+This also helps when the phone is lost. If there is another Admin, they set a new password under **Nalozi**, and these steps are not needed.
 
-1. In Vercel add `RESET_ADMIN_PASSWORD` for Production, with a new password of at least 10 characters. Check `FIRST_ADMIN_USERNAME` too: the Admin gets that username.
+1. In Vercel add `RESET_ADMIN_PASSWORD` for Production, with a new password of at least 10 characters. Check `FIRST_ADMIN_USERNAME` too: the Admin gets that username. With several Admins it must be the username of the one who needs the new password.
 2. **Deployments → three dots → Redeploy**, on the top line of the list. The log says that the new password is set.
 3. Sign in with the username from `FIRST_ADMIN_USERNAME` and the new password, and connect the app again.
 4. Delete `RESET_ADMIN_PASSWORD` in Vercel. Each value works only once.
@@ -70,8 +70,12 @@ This also helps when the phone is lost.
 
 The 5 test shops and 10 staff accounts are there, but nobody knows their passwords.
 
-1. Admin opens a shop, then **Vlasnici**, and sets a password for the owner.
-2. The owner signs in at the Business address and sets passwords for the staff in **Nalozi**.
+1. In the Admin portal open **Nalozi**, choose the person and set a password. Tell it by phone or in person.
+2. The owner signs in at the Business address and adds or changes the staff in **Nalozi**.
+
+## 6. One more Admin
+
+In the Admin portal open **Nalozi**, then **Novi Admin**. The new Admin connects an own authenticator app at the first sign-in and saves the backup codes. Do not share one Admin account.
 
 ## Check
 

@@ -235,6 +235,7 @@ describe("the staff", () => {
   });
   test("history finds by number, name, table and dish, also without marks", async () => {
     await byStaff({ name: "Šejla Čaušević" });
+    later(1); // at the same moment their order would be random
     await byStaff();
     const find = async (q: string, more = {}) => (await shop.searchOrders(me.konobar, branch, input.orderSearch.parse({ q, ...more }), q.toLowerCase()))!.orders.map((o) => o.number);
     expect([await find("K-1002"), await find("sejla causevic"), await find("margarita"), await find("nothing"), await find("", { status: "completed" })]).toEqual([[1002], [1001], [1002, 1001], [], []]);

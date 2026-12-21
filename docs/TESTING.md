@@ -7,7 +7,7 @@
 | `tests/access.test.ts` | The right portal opens for each address. The test password works. Every text has two languages |
 | `tests/permissions.test.ts` | Real PostgreSQL refuses what visitors may not see or change |
 | `tests/shop-isolation.test.ts` | **Shop A cannot reach shop B.** Who sees which shops and accounts, and who may give roles |
-| `tests/accounts.test.ts` | Sign-in, too many tries, the second check of Admin, accounts made by the owner, signing out all devices |
+| `tests/accounts.test.ts` | Sign-in, too many tries, the second check of Admin, accounts made by the owner, signing out all devices, all accounts and other Admins for Admin |
 | `tests/menu-permissions.test.ts` | Who may change a menu, photos, hours, status and services. Guests see only the menu of active shops |
 | `tests/menu-draft.test.ts` | Old price and the 30 days, draft, publishing, previous menu, daily offer |
 | `tests/order-rules.test.ts` | Price of a dish with size and extras, steps, colours of waiting, wrong input |

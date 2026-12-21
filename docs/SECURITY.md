@@ -18,7 +18,8 @@
 | Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
 | Customer | – | Own orders and data (phase 5) |
 
-- Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop, and can give them a new password. Nobody can make another Admin in the app.
+- Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop. Admin can give every owner and staff member a new password and turn the account off, on the page **Nalozi**. The owner sees it in the activity.
+- An Admin can add another Admin, give them a new password and turn them off. Each time the own password is asked again, and it is written in the activity. Nobody can turn off the own Admin account, so one always stays.
 - Everybody can send the form for a new shop. It creates no account and no shop. One visitor can send 10 in 10 minutes, all together 60, and at most 200 can wait. A hidden field stops simple spam programs.
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
@@ -30,8 +31,8 @@
 ## First accounts online
 
 - The first Admin comes from two settings in Vercel, only while there is no Admin. Delete the password there after the first sign-in.
-- **Admin forgot the password or lost the phone and the codes:** set `RESET_ADMIN_PASSWORD` in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md). It appears in the activity.
-- The staff of the test shops get a random password that nobody knows. Admin sets one for the owners, and they set it for their staff.
+- **Admin forgot the password or lost the phone and the codes:** another Admin sets a new password under **Nalozi**. This also disconnects the old app. When there is no other Admin, set `RESET_ADMIN_PASSWORD` in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md). It appears in the activity.
+- The staff of the test shops get a random password that nobody knows. Admin sets one under **Nalozi**. Owners can also set it for their staff.
 - The test password from the public code opens nothing online.
 
 ## How the server and the database share the work

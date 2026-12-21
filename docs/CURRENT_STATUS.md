@@ -31,7 +31,7 @@ Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md
 
 - **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. Pages in Bosnian and English, menus also in German and Turkish.
 - **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications.
-- **Admin:** overview, notifications, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
+- **Admin:** overview, notifications, all accounts with new passwords and more Admins, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
 
 Pickup and delivery can already be chosen as services of a shop, but **guests cannot use them yet**. The pages say so.
 

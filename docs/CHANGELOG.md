@@ -2,6 +2,12 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 12. All accounts in Admin (2026-12-21)
+
+- **Admin:** New page “Accounts”: all owners and staff of all shops, with a search. Admin can set a new password for them or turn the account off.
+- **Admin:** The button “New Admin” adds one more Admin. You also enter your own password for it.
+- **Business:** The owner sees under “Activity” when Klopa changed a password or turned an account off.
+
 ## 11. Table orders (2026-12-21)
 
 - **Guests:** Guests scan the QR code on the table, choose dishes and send the order to the waiter. No account or app is needed.

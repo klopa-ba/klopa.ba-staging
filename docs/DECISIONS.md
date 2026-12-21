@@ -13,6 +13,7 @@ All from 21 December 2026.
 | Decision | Reason |
 |---|---|
 | **Klopa only sends the order of a table to the staff.** No open table bill, no "paid" button. Guests pay at the cash register of the shop | Simpler, and the shop needs its fiscal cash register anyway |
+| Admin can set a new password for every owner and staff member, and there can be several Admins | Klopa must be able to help every shop. Before, only the owner could do it for the staff |
 | Worker PINs for a shared tablet can wait | Table orders are more useful first |
 | Staging copies the functions **and the look** of the prototype. A difference must have a reason in the list of progress | The first staging pages looked different, and the prototype had already been agreed |
 | One list of progress for all functions, with function and look apart | Nothing of the prototype may be forgotten |

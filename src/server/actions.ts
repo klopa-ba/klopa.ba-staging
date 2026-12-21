@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
 import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
-import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
+import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
 import { accepting, changedTable, guestCall, guestOrder, lateLimit, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, qrRules, screens, sound, staffOrder, tableRef, workflow } from "@/core/order-input";
@@ -13,7 +13,7 @@ import { languageOnly, languageSwitch, translationForm } from "@/core/languages"
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
 import { getAdmin, getAdminPassword, getMember } from "./access";
-import { changeAccess, createAccount, NotAllowed, Refused, setPassword, switchAccount } from "./accounts";
+import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { addByStaff, blockPhone, blockTime, chooseTables, freeTime, pauseService, refuseBooking, reportPhone, saveApproval, saveRules as saveBookingRules, unblockPhone, visitStep } from "./bookings";
@@ -85,7 +85,7 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
 }
 
 const FIELD_ERRORS: Record<string, TextKey> = {
-  name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", old_price: "error.oldPrice", highlight: "error.tooLong", highlight_en: "error.tooLong", weekdays: "error.choose", labels: "error.labels",
+  name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", own: "error.password", branches: "error.branches", price: "error.price", old_price: "error.oldPrice", highlight: "error.tooLong", highlight_en: "error.tooLong", weekdays: "error.choose", labels: "error.labels",
   description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
   prep_minutes: "error.prep", food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
   agreed: "setup.agreeFirst", state: "setup.stale", logo: "error.logo", email: "error.email", jib: "error.jib", vat_no: "error.vatNo", text: "error.note", radius_km: "error.numbers", late_minutes: "error.numbers", no_show_limit: "error.numbers",
@@ -265,6 +265,10 @@ export const deleteApplicationAction = async (_: ActionResult, data: FormData) =
 export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);
 export const setStatusAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopStatus, data, setStatus);
 export const setOwnerPasswordAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newPassword, data, setPassword);
+export const switchShopAccountAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), switchedAccount, data, switchAccount);
+export const createAdminAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newAdmin, data, createAdmin);
+export const setAdminPasswordAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), adminPassword, data, setAdminPassword);
+export const switchAdminAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), switchedAdmin, data, switchAdmin);
 export const publishServicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), servicesPublished, data, publishServices);
 export const closeRequestAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopOnly, data, closeRequest);
 export const saveCompanyAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), companyData, data, saveCompany);

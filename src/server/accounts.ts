@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { hashPassword } from "better-auth/crypto";
+import { hashPassword, verifyPassword } from "better-auth/crypto";
 import type { Transaction } from "kysely";
 import type { z } from "zod";
-import type { changedAccess, newAccount, newPassword, Role, StaffRole, switchedAccount } from "@/core/accounts";
+import type { adminPassword, changedAccess, newAccount, newAdmin, newPassword, Role, StaffRole, switchedAccount, switchedAdmin } from "@/core/accounts";
 import { asMember, asSystem } from "@/db";
 import type { Database } from "@/db/types";
 import type { TextKey } from "@/i18n/texts";
+import { allowed } from "./limits";
 
 /* Every function works with the rights of the person `me`. PostgreSQL refuses accounts and shops of other businesses. */
 
@@ -92,6 +93,88 @@ export const switchAccount = (me: string, a: z.output<typeof switchedAccount>) =
     const { username, business } = await touch(tx, a.user, { disabled: a.disabled });
     if (a.disabled) await asSystem(tx, () => signOutEverywhere(tx, a.user));
     await writeLog(tx, me, business, a.disabled ? "account_off" : "account_on", { username });
+  });
+
+/* ---------- Only Admin ---------- */
+
+async function mustBeAdmin(tx: Tx, me: string) {
+  if (!(await tx.selectFrom("platform_admins").select("user_id").where("user_id", "=", me).executeTakeFirst())) throw new NotAllowed();
+}
+
+/** Owners and staff of all shops, and the Admins. Never a password: only a new one can be set. */
+export const listAllAccounts = (me: string) =>
+  asMember(me, async (tx) => {
+    await mustBeAdmin(tx, me);
+    const users = await tx.selectFrom("users").select(["id", "name", "username", "disabled"]).orderBy("name").execute();
+    const roles = await tx.selectFrom("memberships as m").innerJoin("branches as b", (j) => j.onRef("b.business_id", "=", "m.business_id").on((e) => e.or([e("m.branch_id", "is", null), e("m.branch_id", "=", e.ref("b.id"))])))
+      .select(["m.user_id", "m.role", "b.name as shop"]).orderBy("b.name").execute();
+    const admins = await asSystem(tx, () => tx.selectFrom("platform_admins as a").innerJoin("users as u", "u.id", "a.user_id").select(["u.id", "u.two_factor_enabled"]).execute());
+    return users.flatMap((u) => {
+      const own = roles.filter((r) => r.user_id === u.id), admin = admins.find((a) => a.id === u.id), role = admin ? "admin" as const : own[0]?.role as Role | undefined;
+      return role ? [{ ...u, username: u.username ?? "", role, shops: [...new Set(own.map((r) => r.shop))], app: Boolean(admin?.two_factor_enabled) }] : [];
+    });
+  });
+
+/**
+ * Work on Admin accounts. It needs the own password again, because an Admin reaches every shop.
+ * All such work waits for each other, so two Admins cannot turn each other off at the same moment.
+ */
+async function onAdmins(me: string, own: string, work: (tx: Tx) => Promise<void>) {
+  if (!(await allowed(`password:${me}`, 8))) throw new Refused("error.tooMany");
+  await asMember(me, async (tx) => {
+    const mine = await asSystem(tx, async () => {
+      await tx.selectFrom("platform_admins").select("user_id").orderBy("user_id").forUpdate().execute();
+      return tx.selectFrom("credentials").select("password").where("user_id", "=", me).where("provider_id", "=", "credential").executeTakeFirst();
+    });
+    await mustBeAdmin(tx, me);
+    if (!mine?.password || !(await verifyPassword({ hash: mine.password, password: own }))) throw new Refused("error.password");
+    await work(tx);
+  });
+}
+
+/** Another Admin, not me. My own password has its own page, and nobody can turn off the last Admin. Needs all rights. */
+async function otherAdmin(tx: Tx, me: string, user: string) {
+  const row = await tx.selectFrom("platform_admins as a").innerJoin("users as u", "u.id", "a.user_id").select("u.username").where("a.user_id", "=", user).executeTakeFirst();
+  if (!row || user === me) throw new NotAllowed();
+  return row.username ?? "";
+}
+
+export async function createAdmin(me: string, a: z.output<typeof newAdmin>) {
+  const id = randomUUID(), hash = await hashPassword(a.password);
+  await onAdmins(me, a.own, async (tx) => {
+    await asSystem(tx, async () => {
+      await insertUser(tx, { id, name: a.name, username: a.username, hash });
+      await tx.insertInto("platform_admins").values({ user_id: id }).execute();
+    });
+    await writeLog(tx, me, null, "admin_created", { username: a.username });
+  });
+}
+
+/** Also disconnects the app for codes, because a lost phone is the usual reason. The next sign-in connects it again. */
+export async function setAdminPassword(me: string, a: z.output<typeof adminPassword>) {
+  const hash = await hashPassword(a.password);
+  await onAdmins(me, a.own, async (tx) => {
+    const username = await asSystem(tx, async () => {
+      const name = await otherAdmin(tx, me, a.user);
+      await tx.updateTable("credentials").set({ password: hash, updated_at: new Date() }).where("user_id", "=", a.user).where("provider_id", "=", "credential").execute();
+      await tx.updateTable("users").set({ two_factor_enabled: false, updated_at: new Date() }).where("id", "=", a.user).execute();
+      await tx.deleteFrom("two_factors").where("user_id", "=", a.user).execute();
+      await signOutEverywhere(tx, a.user);
+      return name;
+    });
+    await writeLog(tx, me, null, "admin_password", { username });
+  });
+}
+
+export const switchAdmin = (me: string, a: z.output<typeof switchedAdmin>) =>
+  onAdmins(me, a.own, async (tx) => {
+    const username = await asSystem(tx, async () => {
+      const name = await otherAdmin(tx, me, a.user);
+      await tx.updateTable("users").set({ disabled: a.disabled, updated_at: new Date() }).where("id", "=", a.user).execute();
+      if (a.disabled) await signOutEverywhere(tx, a.user);
+      return name;
+    });
+    await writeLog(tx, me, null, a.disabled ? "admin_off" : "admin_on", { username });
   });
 
 /** The last 50 lines that I may see: an owner of the own businesses, Admin of all. */

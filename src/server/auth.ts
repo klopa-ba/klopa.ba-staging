@@ -5,26 +5,45 @@ import { nextCookies } from "better-auth/next-js";
 import { emailOTP, twoFactor, username } from "better-auth/plugins";
 import { CamelCasePlugin } from "kysely";
 import { BRAND } from "@/config/brand";
+import { googleKey } from "@/config/google";
 import { CODE_ON_SCREEN } from "@/config/sign-in";
 import { isLocalDb, systemDb } from "@/db";
+import { isStaff } from "./account-kind";
 
 /**
  * Sign-in with the library Better Auth: passwords, sessions and codes from an authenticator app.
- * Its web addresses (/api/auth/…) are not opened on purpose. Only our own server actions call it,
- * so nobody can register an account or change an email from outside. Customers sign in with a code for their email address (customer.ts).
+ * Its web addresses (/api/auth/…) are not opened on purpose, except the one where Google sends customers back (google.ts).
+ * Only our own server actions call it, so nobody can register an account or change an email from outside.
+ * Customers sign in with a code for their email address (customer.ts) or with Google. Shops and Admin use a username and password.
  */
 function create() {
   const secret = process.env.AUTH_SECRET || (isLocalDb() ? "only-for-the-local-test-database-0123456789" : "");
   if (secret.length < 32) throw new Error("AUTH_SECRET is not set or is too short.");
+  const google = googleKey();
   return betterAuth({
     appName: BRAND.name,
     secret,
     baseURL: "http://localhost", // needed by the library, but we send no links
     telemetry: { enabled: false },
     database: { db: systemDb().withPlugin(new CamelCasePlugin()), type: "postgres" },
-    user: { modelName: "users" },
+    user: {
+      modelName: "users",
+      /** Who may enter with Google. Asked before every sign-in, before a new account and before an old account gets Google. */
+      validateUserInfo: async ({ user, source }) => {
+        if (source.method !== "oauth") return;
+        if (source.oauth?.profile?.email_verified !== true) return { error: "email_not_verified" };
+        if (await isStaff(String(user.email).toLowerCase(), user.id ? String(user.id) : undefined)) return { error: "staff" };
+      },
+    },
     session: { modelName: "sessions", expiresIn: 60 * 60 * 24 * 30, disableSessionRefresh: true },
-    account: { modelName: "credentials" },
+    account: { modelName: "credentials", updateAccountOnSignIn: false },
+    socialProviders: google ? { google: { clientId: google.id, clientSecret: google.secret, redirectURI: google.back, prompt: "select_account", mapProfileToUser: (p) => ({ name: (p.name ?? "").slice(0, 60), image: undefined }) } } : {},
+    databaseHooks: { account: { create: {
+      before: async (account) => ({ data: { ...account, accessToken: null, refreshToken: null, idToken: null } }), // we only need to know who it is, so no key to the Google account is kept
+      // Somebody else may have opened this account with a code from the screen before. Now only the owner of the Google account stays signed in.
+      after: async (account) => { if (account.providerId === "google") await systemDb().deleteFrom("sessions").where("user_id", "=", account.userId).execute(); },
+    } } },
+    rateLimit: { enabled: false }, // we count tries ourselves (limits.ts)
     verification: { modelName: "verifications" },
     emailAndPassword: { enabled: true, autoSignIn: false, minPasswordLength: 10 },
     advanced: { database: { generateId: () => randomUUID() }, useSecureCookies: Boolean(process.env.VERCEL), cookiePrefix: "klopa" },

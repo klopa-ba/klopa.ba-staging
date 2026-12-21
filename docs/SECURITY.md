@@ -24,6 +24,9 @@
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
 - Customers sign in with an email and a code of 6 digits. It is valid for 10 minutes and 5 tries, works once, and is saved only as a hash. Accounts of staff and Admin cannot be opened with a code. **On the test site the code is shown on the screen**, so it does not prove who owns the email. This must end before real customers (`CODE_ON_SCREEN`).
+- Customers can also sign in with Google (`src/server/google.ts`). Google must confirm the email. The sign-in works once and only in the browser that started it, and returns only to our own pages. Accounts of staff and Admin, and accounts that are turned off, are refused.
+- **An account that has used Google cannot be opened with the code** while codes are on the screen. The first Google sign-in ends all other sessions of that account, because somebody else may have opened it with a code before. What was saved in the profile until then stays.
+- With Google, real names and emails come into the database. We save no picture and no Google tokens.
 - One phone number belongs to one customer. We cannot check the number without SMS.
 - Staff and customers stay signed in for 30 days, Admin for 12 hours.
 - Admin also needs a code from an authenticator app. Online, nothing opens before that is set up. On our own computers it can be skipped.
@@ -41,7 +44,7 @@
 
 1. `src/server/access.ts` finds out who asks, on every page and every action.
 2. `asMember` in `src/db` gives that person to PostgreSQL, which shows and changes only what they may.
-3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts` and `customer-news.ts` for customers.
+3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `account-kind.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts` and `customer-news.ts` for customers.
 
 ## Not done yet
 

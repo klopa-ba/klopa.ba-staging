@@ -7,6 +7,7 @@ import { CODE_ON_SCREEN } from "@/config/sign-in";
 import { phoneKey } from "@/core/bookings";
 import type { checkCode, details, firstDetails, heart } from "@/core/customer";
 import { systemDb } from "@/db";
+import { isStaff, usesGoogle } from "./account-kind";
 import { NotAllowed, Refused } from "./accounts";
 import { auth } from "./auth";
 import { allowed, visitorAddress } from "./limits";
@@ -14,11 +15,11 @@ import { allowed, visitorAddress } from "./limits";
 /* Sign-in and profile of a customer. Customers have no rights in the database, so every function here works only with the id
    of the person who is signed in (getCustomer in access.ts). Staff and Admin accounts cannot be opened this way. */
 
-const isStaff = async (email: string) => {
-  const user = await systemDb().selectFrom("users as u").leftJoin("memberships as m", "m.user_id", "u.id").leftJoin("platform_admins as a", "a.user_id", "u.id")
-    .select(["u.disabled", "m.user_id as member", "a.user_id as admin"]).where("u.email", "=", email).executeTakeFirst();
-  return Boolean(user && (user.disabled || user.member || user.admin));
-};
+/** While codes are shown on the screen they prove nothing, so an account that uses Google opens only with Google. */
+async function mayUseCode(email: string) {
+  if (await isStaff(email)) throw new Refused("login.staff");
+  if (CODE_ON_SCREEN && (await usesGoogle(email))) throw new Refused("login.useGoogle");
+}
 const tooMany = async (what: string, email: string) => {
   const address = await visitorAddress();
   return !(await allowed(`${what}:${address}`, 30)) || !(await allowed(`${what}:${email}`, 8));
@@ -27,7 +28,7 @@ const tooMany = async (what: string, email: string) => {
 /** Makes a code for this address. It is valid for 10 minutes and 5 tries. Gives it back only while we send no emails. */
 export async function askForCode(email: string): Promise<string | undefined> {
   if (await tooMany("mail", email)) throw new Refused("error.tooMany");
-  if (await isStaff(email)) throw new Refused("login.staff");
+  await mayUseCode(email);
   const code = await auth().api.createVerificationOTP({ body: { email, type: "sign-in" } });
   return CODE_ON_SCREEN ? code : undefined;
 }
@@ -35,7 +36,7 @@ export async function askForCode(email: string): Promise<string | undefined> {
 /** The right code signs in. Somebody new gets an account, and then fills in the name and phone. */
 export async function signInWithCode(d: z.output<typeof checkCode>): Promise<{ id: string; name: string; ready: boolean }> {
   if (await tooMany("mail-code", d.email)) throw new Refused("error.tooMany");
-  if (await isStaff(d.email)) throw new Refused("login.staff");
+  await mayUseCode(d.email);
   try {
     const { user } = await auth().api.signInEmailOTP({ body: { email: d.email, otp: d.code.replace(/\s/g, "") }, headers: await headers() });
     const known = await systemDb().selectFrom("customers").select("user_id").where("user_id", "=", user.id).executeTakeFirst();

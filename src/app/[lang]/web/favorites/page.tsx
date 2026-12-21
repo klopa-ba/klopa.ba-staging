@@ -27,6 +27,6 @@ async function List({ lang }: { lang: Lang }) {
   await connection();
   const t = translator(lang), me = await getCustomer(), hearts = await myFavourites(me?.ready ? me.id : undefined), now = new Date();
   const shops = hearts.size ? (await searchShops(readFind({ town: "all" }, undefined))).shops.filter((s) => hearts.has(s.id)) : [];
-  if (!shops.length) return <Empty title={t("fav.noneTitle")} text={t("fav.noneText")} pic="cake">{me?.ready ? <Link className="btn" href="/">{t("cart.browse")}</Link> : <SignInButton lang={lang} half={me?.email} />}</Empty>;
+  if (!shops.length) return <Empty title={t("fav.noneTitle")} text={t("fav.noneText")} pic="cake">{me?.ready ? <Link className="btn" href="/">{t("cart.browse")}</Link> : <SignInButton lang={lang} half={me?.half} />}</Empty>;
   return <div className="venue-grid">{shops.map((s) => <VenueCard key={s.id} lang={lang} shop={{ ...s, until: openUntil(s.hours, s.closedDays, now) }} viewer={{ hearts, guest: false }} />)}</div>;
 }

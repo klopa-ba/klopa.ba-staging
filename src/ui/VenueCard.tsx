@@ -3,11 +3,12 @@ import { translator, type Lang } from "@/i18n/texts";
 import type { searchShops } from "@/server/shops";
 import { Heart } from "./Heart";
 import { Icon } from "./Icon";
+import type { Half } from "./SignIn";
 import { Cover, Pill, say, SERVICE_ICON, VenueLogo } from "./kit";
 
 export type FoundShop = Awaited<ReturnType<typeof searchShops>>["shops"][number] & { until: string | null };
 /** Who looks at the cards: their favourites, or a guest. */
-export type Viewer = { hearts: Set<string>; guest: boolean; half?: string };
+export type Viewer = { hearts: Set<string>; guest: boolean; half?: Half };
 
 /** One shop in the search and among the favourites. */
 export function VenueCard({ lang, shop: s, viewer }: { lang: Lang; shop: FoundShop; viewer: Viewer }) {

@@ -26,7 +26,7 @@ export default async function MyNotificationsPage({ params, searchParams }: Prop
 async function News({ lang, searchParams }: { lang: Lang; searchParams: Props["searchParams"] }) {
   await connection();
   const t = translator(lang), query = await searchParams, me = await getCustomer(), show = KINDS.find((k) => k === query.show) ?? "all", most = Math.min(3000, Math.max(PAGE, Number(query.n) || PAGE)), today = localTime(new Date()).day;
-  if (!me?.ready) return <section className="panel stack"><div><h2>{t("guest.title")}</h2><p className="muted">{t("guest.text")}</p></div><SignInBox lang={lang} half={me?.email} /></section>;
+  if (!me?.ready) return <section className="panel stack"><div><h2>{t("guest.title")}</h2><p className="muted">{t("guest.text")}</p></div><SignInBox lang={lang} half={me?.half} /></section>;
   const all = (await readMyNews(me)).filter((n) => show === "all" || n.kind === show), list = all.slice(0, most), dayOf = (n: CustomerNews) => localTime(new Date(n.at)).day;
   const text = (n: CustomerNews) => (n.booking ? [`${n.shop}: ${whenLabel(lang, n.booking.at, today)}, ${plural(lang, n.booking.guests, "guests")}`, n.booking.reason && t(`book.reason.${n.booking.reason}` as TextKey)] : [`${n.shop}, ${n.order}`, reasonText(lang, { reason: n.reason ?? null, reasonText: n.reasonText ?? "" })]).filter(Boolean).join(". ");
   return (

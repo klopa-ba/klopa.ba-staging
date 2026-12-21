@@ -4,6 +4,14 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Prijava preko Googlea", "Sign-in with Google"],
+    items: [
+      { area: "web", bs: "Kupac se može prijaviti dugmetom „Nastavi s Google računom”. Prvi put upiše samo telefon, a ime je već popunjeno. Dugme se vidi kad vlasnici uključe Google.", en: "Customers can sign in with the button “Continue with Google”. The first time they only enter the phone, the name is already filled in. The button appears when the owners switch Google on." },
+      { area: "web", bs: "Profil koji koristi Google više se ne može otvoriti kodom s ekrana. Nalozi objekata i Admina i dalje imaju korisničko ime i lozinku.", en: "A profile that uses Google can no longer be opened with the code from the screen. Accounts of shops and Admin still have a username and password." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Preuzimanje, profil kupca i kasa", "Pickup, customer profile and cash"],
     items: [
       { area: "web", bs: "Kupac se prijavljuje emailom i kodom, a prvi put upiše ime i telefon. Na testnoj stranici se kod vidi na ekranu, jer emailove još ne šaljemo.", en: "Customers sign in with an email and a code, and enter their name and phone the first time. On the test site the code is shown on the screen, because we send no emails yet." },

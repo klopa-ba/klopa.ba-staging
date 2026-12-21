@@ -77,6 +77,21 @@ The 5 test shops and 10 staff accounts are there, but nobody knows their passwor
 
 In the Admin portal open **Nalozi**, then **Novi Admin**. The new Admin connects an own authenticator app at the first sign-in and saves the backup codes. Do not share one Admin account.
 
+## 7. "Continue with Google" for customers
+
+Not required. Without these settings the button is hidden and customers use the email code.
+
+1. On [console.cloud.google.com](https://console.cloud.google.com) make a project and open **Google Auth Platform**. Audience: **External**. Leave it in **Testing**, and add the Google addresses of everybody who may try it under **Test users** (at most 100).
+2. Under **Clients** create a client of the type **Web application**. Leave "Authorized JavaScript origins" empty. Under **Authorized redirect URIs** add exactly:
+   - `https://klopa-ba-staging.vercel.app/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google`
+3. In Vercel add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Production. The secret goes nowhere else.
+4. **Redeploy**. The log says whether Google is on, and which address it uses. That address must be in the list from step 2.
+
+On your own computer the same two settings go into `.env.local`. To switch Google off, delete both in Vercel and redeploy. Customers who used Google then cannot sign in until it is on again, because the code on the screen would not be safe for them.
+
+If Google says `redirect_uri_mismatch`, the address in step 2 is not the same as in the log. If it says that access is blocked, the person is not in the list of test users.
+
 ## Check
 
 - A guest page opens on a phone with mobile data, after the test password.

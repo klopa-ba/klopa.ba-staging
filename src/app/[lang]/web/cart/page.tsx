@@ -27,5 +27,5 @@ async function Cart({ lang, searchParams }: { lang: Lang; searchParams: Props["s
     dishes: [...shop.menu.flatMap((c) => c.dishes), ...shop.daily.filter((d) => d.weekdays!.includes(weekday))], place: `${shop.address}, ${shop.city}`,
     table: state?.slug === shop.slug ? state : null, pickup: await pickupNow(shop, ready),
   } : null;
-  return <SiteFrame lang={lang} alone={shop ? !shop.listed : false} at="cart"><title>{translator(lang)("cart.title")}</title><CartView lang={lang} asked={slug ?? ""} here={here} me={ready && { name: ready.name, phone: ready.phone }} half={me && !ready ? me.email : undefined} /></SiteFrame>;
+  return <SiteFrame lang={lang} alone={shop ? !shop.listed : false} at="cart"><title>{translator(lang)("cart.title")}</title><CartView lang={lang} asked={slug ?? ""} here={here} me={ready && { name: ready.name, phone: ready.phone }} half={me?.half} /></SiteFrame>;
 }

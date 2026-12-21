@@ -6,6 +6,13 @@ import { isCleanJpeg, PROFILE_PHOTO } from "./photo";
 
 export const email = z.string().trim().toLowerCase().max(120).regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/).refine((x) => !x.endsWith(".invalid")); // ".invalid" belongs to the accounts of shops
 export const askCode = z.object({ email });
+/** The page where the person was before Google. Only a page of this website, never "//other-site". */
+export const googleStart = z.object({ back: z.string().max(300).transform((x) => {
+  const url = URL.canParse(x, "http://page") ? new URL(x, "http://page") : null;
+  if (!url || !x.startsWith("/") || url.origin !== "http://page" || url.pathname.startsWith("//") || url.pathname.startsWith("/api/")) return "/profile";
+  for (const name of ["google", "error"]) url.searchParams.delete(name);
+  return url.pathname + url.search;
+}) });
 export const checkCode = z.object({ email, code: z.string().trim().max(12) });
 
 const phone = z.string().trim().regex(PHONE).refine((x) => phoneKey(x).length >= 6);

@@ -22,7 +22,7 @@ Every function, with what is missing, is in [PROGRESS.md](PROGRESS.md) and in th
 
 ### Left in phase 5
 
-Real emails with the code (needs our own domain and an email service), and sign-in with Google if the owners want it. What is marked "partly" waits for delivery, messages or codes.
+Real emails with the code (needs our own domain and an email service), and trying the sign-in with a real Google account. What is marked "partly" waits for delivery, messages or codes.
 
 ### Left in phase 4
 

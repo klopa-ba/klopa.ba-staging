@@ -172,7 +172,7 @@ describe("the customer follows the order", () => {
     expect([trackKey(now), stepIndex(now)]).toEqual(["ready", 3]);
     await step(o, "ready");
     expect(Object.keys((await orders.myOrder(ANA, o))!.steps)).toEqual(["new", "accepted", "preparing", "ready", "completed"]);
-    const news = await readMyNews({ ...ana, email: "", ready: true, offers: false, photo: null, seenAt: new Date(0) });
+    const news = await readMyNews({ ...ana, email: "", ready: true, half: undefined, offers: false, photo: null, seenAt: new Date(0) });
     expect(news.map((n) => n.title).sort()).toEqual(["feed.done.pickup", "track.now.accepted", "track.now.ready"]);
     expect(await orders.myOrder(IVO, o)).toBeNull();
     expect(await orders.myOrders(IVO)).toEqual([]);

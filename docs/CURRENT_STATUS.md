@@ -29,13 +29,13 @@ Every push to `main` runs the checks on GitHub, applies new migrations and publi
 
 Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md). What was finished in each update is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. With a profile (email and code): order for pickup now or at a chosen time, follow and cancel the order, order again, favourites, notifications, profile. Pages in Bosnian and English, menus also in German and Turkish.
+- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. With a profile (email and code, or Google when it is switched on): order for pickup now or at a chosen time, follow and cancel the order, order again, favourites, notifications, profile. Pages in Bosnian and English, menus also in German and Turkish.
 - **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications. Pickup: on the same board with a filter, money received, did not come, corrections, completion by time, and the cash page with closing the day.
 - **Admin:** overview, notifications, all accounts with new passwords and more Admins, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
 
 Delivery can already be chosen as a service of a shop, but **guests cannot use it yet**. The cart says that it is coming soon.
 
-**The sign-in code of customers is shown on the screen**, because we send no emails (`src/config/sign-in.ts`). So anybody who knows a test email address can open that test account. Use only invented data.
+**The sign-in code of customers is shown on the screen**, because we send no emails (`src/config/sign-in.ts`). So anybody who knows a test email address can open that test account. Use only invented data. An account that has used Google is protected: it no longer opens with the code.
 
 Klopa only sends a table order to the staff. Guests pay at the cash register of the shop, and nothing here is a fiscal receipt.
 
@@ -51,7 +51,8 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | Photos are in the database | The free plan has 500 MB, about 500 photos | Before about 500 photos |
 | Changes of categories, sold-out dishes and closed days are not in the activity | An owner cannot see who did it | With the worker PINs |
 | **Customers see their sign-in code on the screen** | It proves nothing about the email. Set `CODE_ON_SCREEN` to false only after an email service is connected in `src/server/auth.ts` | Before real customers. Needs our own domain |
-| No sign-in with Google (C-ACCOUNT-1) | It needs a Google project and a key | If the owners want it |
+| Sign-in with Google was not tried with a real Google account (C-ACCOUNT-1) | It is built and tested with an imitated Google. The button is hidden until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md) | Owners, after the next upload |
+| With Google, real names and emails of testers are in the database | Everything else in staging is invented. Only the owners and invited testers should use it | Before real customers: privacy text and legal advice |
 | Customers cannot delete their account or change their email themselves | The law asks for a way to do it | Before real customers |
 | Guests get no email or SMS about a reservation or order | The answer is only in the app, so staff should call the guest about a refusal | Messages are phase 8 |
 | Sound works only while a page of the shop is open, and after one tap on it | Browsers do not allow more. A sleeping tablet hears nothing. The order board asks for news every 8 seconds, other pages every 30 | An app or push messages, if shops need it |
@@ -86,6 +87,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 - Everything that takes or moves a table goes through `oneAtATime` in `src/server/bookings.ts`. Without it two guests can win. `tests/two-guests.test.ts` checks this on GitHub with a real PostgreSQL. At home it is skipped.
 - Everything that adds or changes an order goes through `oneOrderAtATime` in `src/server/orders.ts`, and first calls `closeByTime`. No program runs in the background: what the clock should close is closed before every reading.
 - Customers have no rights in the database. `src/server/customer.ts`, `customer-orders.ts` and `customer-news.ts` work for them, and every query must filter by the id of the signed-in customer.
+- Google returns to one fixed address made from `WEB_URL` (`src/config/google.ts`). On another port or a preview address of Vercel the sign-in starts, but cannot finish.
 - `Me` from `getCustomer` can be half finished (`ready: false`): signed in, but without name and phone. Use `getReadyCustomer` in actions.
 - A pickup order that is not paid stays on the board, also from days before. The cash of a day counts the moment of payment, not of the order.
 - A page that is made on the server cannot call a function from a file with `"use client"`, only show its components. The checks do not find this, only opening the page does. Plain texts of orders are therefore in `src/ui/order-text.ts`.

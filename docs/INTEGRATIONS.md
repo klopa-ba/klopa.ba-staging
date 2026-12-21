@@ -9,7 +9,7 @@ Connected: GitHub, Supabase and Vercel. The others wait for their phase.
 | **Vercel**, free plan | Online address. Every push to `main` publishes | Works | The site is offline, data is safe |
 | Email (Resend) | The sign-in code of customers, and messages. Needs our own domain | Before real customers | Now the code is shown on the screen, and the status is visible in the app |
 | Push notifications | New order on a locked screen | 4 | Sound while the page is open |
-| Google sign-in | Customers | Later, if wanted | Email code |
+| Google sign-in | Customers. Free. Needs the key from [GOING-ONLINE.md](GOING-ONLINE.md) | Built, waits for the key | New customers use the email code. Those who used Google wait |
 | Maps | Zones and addresses | 6 | No new addresses |
 
 ## Going online

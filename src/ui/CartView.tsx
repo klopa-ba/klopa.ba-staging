@@ -19,7 +19,7 @@ import { Field, Select, TextField } from "./Field";
 import { Icon } from "./Icon";
 import { Empty, say, Thumb } from "./kit";
 import type { Seller } from "./OrderToTable";
-import { SignInBox, SignInButton } from "./SignIn";
+import { type Half, SignInBox, SignInButton } from "./SignIn";
 import { TableBar } from "./TableBar";
 import { toast } from "./toast";
 
@@ -31,7 +31,7 @@ export function Extras({ lang, options, without, note }: { lang: Lang; options: 
 
 /** The shop of the cart as it is now. With `table` the guest sits there, otherwise the order is picked up. */
 export type CartShop = { shop: Seller; dishes: Dish[]; place: string; table: TableState | null; pickup: PickupNow };
-type Props = { lang: Lang; /** The shop that the page was read for. */ asked: string; here: CartShop | null; me: { name: string; phone: string } | null; half?: string };
+type Props = { lang: Lang; /** The shop that the page was read for. */ asked: string; here: CartShop | null; me: { name: string; phone: string } | null; half?: Half };
 type Details = { later: boolean; slot: string; note: string; change: boolean; from: string };
 
 /** The whole order on one page. Dishes that are gone leave the cart as soon as it opens. */

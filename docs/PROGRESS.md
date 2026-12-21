@@ -10,13 +10,13 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | 2 | 40 | 18 | 0 | 58 |
 | 3 | 24 | 4 | 0 | 28 |
 | 4 | 44 | 5 | 0 | 49 |
-| 5 | 16 | 6 | 0 | 22 |
+| 5 | 16 | 7 | 0 | 23 |
 | 6 | 0 | 1 | 7 | 8 |
 | 7 | 0 | 0 | 17 | 17 |
 | 8 | 0 | 1 | 38 | 39 |
-| **All** | 129 | 36 | 62 | 227 |
+| **All** | 129 | 37 | 62 | 228 |
 
-11 functions are not needed in staging and are not counted. Their note says why.
+10 functions are not needed in staging and are not counted. Their note says why.
 
 ## Customer website
 
@@ -82,7 +82,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-RESERVE-6 | Change a reservation | 3 | Done | Done |  |
 | C-RESERVE-7 | Cancel a reservation | 3 | Done | Done |  |
 | C-RESERVE-8 | Limits | 3 | Done | Done |  |
-| C-ACCOUNT-1 | Sign in with Google | 5 | Not needed | – | Waits. It needs a Google project and a key. Until then customers sign in with a code. |
+| C-ACCOUNT-1 | Sign in with Google | 5 | Partly | Done | Built, but not yet tried with a real Google account. The button appears only when the key is in Vercel. |
 | C-ACCOUNT-2 | Sign in with an email code | 5 | Partly | Done | As in the prototype, the code is shown on the screen. Real emails come when we have our own domain and an email service. |
 | C-ACCOUNT-3 | First sign-in | 5 | Done | Done |  |
 | C-ACCOUNT-4 | Sign out | 5 | Done | Done |  |

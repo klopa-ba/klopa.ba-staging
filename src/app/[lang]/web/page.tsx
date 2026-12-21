@@ -29,7 +29,7 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   // The remembered town may not exist any more.
   if (find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
 
-  const me = await getCustomer(), viewer = { hearts: await myFavourites(me?.ready ? me.id : undefined), guest: !me?.ready, half: me && !me.ready ? me.email : undefined };
+  const me = await getCustomer(), viewer = { hearts: await myFavourites(me?.ready ? me.id : undefined), guest: !me?.ready, half: me?.half };
   find = result.find; // without the filters that Admin switched off
   const filtered = Boolean(find.q || find.types.length || find.foods.length || countFilters(find)), town = result.towns.find((x) => x.id === find.town);
   // Open shops first, then the order that the guest chose.

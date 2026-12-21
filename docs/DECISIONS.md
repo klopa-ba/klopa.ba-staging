@@ -13,7 +13,7 @@ All from 21 December 2026.
 | Decision | Reason |
 |---|---|
 | **Customers sign in with an email and a code, and the test site shows the code on the screen** | Same steps as in the prototype, and nothing to set up. Everybody who knows a test address can open it, so only invented data. Real emails before real customers |
-| Google sign-in waits | It needs a Google project and a key |
+| **Customers can also sign in with Google**, for now only the owners and invited testers. Replaces "Google sign-in waits" | No new account to remember. Real emails and names come with it, so not everybody yet |
 | **Klopa only sends the order of a table to the staff.** No open table bill, no "paid" button. Guests pay at the cash register of the shop | Simpler, and the shop needs its fiscal cash register anyway |
 | Admin can set a new password for every owner and staff member, and there can be several Admins | Klopa must be able to help every shop. Before, only the owner could do it for the staff |
 | Worker PINs for a shared tablet can wait | Table orders are more useful first |
@@ -35,6 +35,9 @@ All from 21 December 2026.
 
 | Decision | Reason |
 |---|---|
+| An account that used Google no longer opens with the email code, while codes are shown on the screen. The first Google sign-in also signs out all other devices of that account | Otherwise anybody who knows the email could open the account of a real person |
+| Of Google we keep only the name, the email and Google's number of the person. No picture and no key to the Google account | We need nothing more |
+| Only the one address where Google returns is open from the sign-in library | Its other addresses could make accounts from outside |
 | Translations are saved with the category or dish, in one column for all languages | A draft and "the previous menu" copy them too. A new language needs only a small change |
 | Taking a language away keeps its translations | As in the prototype. Nothing has to be written twice |
 | The link `?lang=de` saves the language and opens the page without it | The QR code opens the right language, and the guest can still change it |

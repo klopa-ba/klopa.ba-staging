@@ -4,10 +4,10 @@ import { fill, translator, type Lang } from "@/i18n/texts";
 import { heartAction } from "@/server/actions";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
-import { SignInBox } from "./SignIn";
+import { type Half, SignInBox } from "./SignIn";
 import { toast } from "./toast";
 
-type Props = { lang: Lang; shop: { slug: string; name: string }; on: boolean; guest: boolean; half?: string };
+type Props = { lang: Lang; shop: { slug: string; name: string }; on: boolean; guest: boolean; half?: Half };
 
 /** Keeps a shop among the favourites. They belong to the profile, so a guest signs in first. */
 export function Heart({ lang, shop, on: saved, guest, half }: Props) {

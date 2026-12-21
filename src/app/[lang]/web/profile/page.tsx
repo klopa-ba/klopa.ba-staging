@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
+import { usesGoogle } from "@/server/account-kind";
 import { isBlocked } from "@/server/customer";
 import { myOrders } from "@/server/customer-orders";
 import { SiteFrame } from "@/ui/frames";
@@ -22,18 +23,18 @@ async function Profile({ lang }: { lang: Lang }) {
     <>
       <h1 className="page-title">{t("guest.signIn")}</h1>
       <div className="stack">
-        <section className="panel stack"><div><h2>{t("guest.title")}</h2><p className="muted">{t("guest.text")}</p></div><SignInBox lang={lang} half={me?.email} /></section>
+        <section className="panel stack"><div><h2>{t("guest.title")}</h2><p className="muted">{t("guest.text")}</p></div><SignInBox lang={lang} half={me?.half} /></section>
         <section className="panel"><h2>{t("guest.why")}</h2><ul className="ticks">{(["guest.why0", "guest.why2", "guest.why3"] as const).map((k) => <li key={k}><Icon name="check" />{t(k)}</li>)}</ul></section>
       </div>
     </>
   );
-  const [done, blocked] = await Promise.all([myOrders(me.id), isBlocked(me.phoneKey)]);
+  const [done, blocked, google] = await Promise.all([myOrders(me.id), isBlocked(me.phoneKey), usesGoogle(me.email)]);
   return (
     <>
       <h1 className="page-title">{t("nav.profile")}</h1>
       {blocked && <p className="notice red" style={{ marginBottom: 16 }}>{t("checkout.blocked")}</p>}
       <div className="kpis"><div className="kpi"><span>{t("profile.orders")}</span><b className="num">{done.filter((o) => o.status === "completed").length}</b></div></div>
-      <div className="stack"><ProfileForm lang={lang} me={{ id: me.id, name: me.name, email: me.email, phone: me.phone, photo: me.photo, offers: me.offers }} /></div>
+      <div className="stack"><ProfileForm lang={lang} me={{ id: me.id, name: me.name, email: me.email, phone: me.phone, photo: me.photo, offers: me.offers, google }} /></div>
     </>
   );
 }

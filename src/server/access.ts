@@ -31,7 +31,7 @@ export const getCustomer = cache(async () => {
     .where((e) => e.not(e.exists(e.selectFrom("memberships as m").select("m.user_id").whereRef("m.user_id", "=", "u.id")))).where((e) => e.not(e.exists(e.selectFrom("platform_admins as a").select("a.user_id").whereRef("a.user_id", "=", "u.id")))).executeTakeFirst();
   if (!row) return null;
   const { id, name, email, phone, phone_key, offers, photo, seen_at } = row;
-  return { id, name, email, ready: phone !== null, phone: phone ?? "", phoneKey: phone_key ?? "", offers: offers ?? false, photo, seenAt: seen_at ?? new Date(0) };
+  return { id, name, email, ready: phone !== null, /** Only while the name and phone are missing, for the sign-in window. */ half: phone === null ? { email, name } : undefined, phone: phone ?? "", phoneKey: phone_key ?? "", offers: offers ?? false, photo, seenAt: seen_at ?? new Date(0) };
 });
 export type Me = NonNullable<Awaited<ReturnType<typeof getCustomer>>>;
 /** Only with a name and phone. */

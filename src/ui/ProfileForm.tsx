@@ -12,7 +12,7 @@ import { smallPicture } from "./shrink";
 import { Toggle } from "./Toggle";
 import { toast } from "./toast";
 
-type Me = { id: string; name: string; email: string; phone: string; photo: string | null; offers: boolean };
+type Me = { id: string; name: string; email: string; phone: string; photo: string | null; offers: boolean; google: boolean };
 
 /** My details: picture, name, phone and whether offers may come. */
 export function ProfileForm({ lang, me }: { lang: Lang; me: Me }) {
@@ -32,7 +32,7 @@ export function ProfileForm({ lang, me }: { lang: Lang; me: Me }) {
       <ActionForm lang={lang} action={saveMyDetailsAction} button="shop.save" keep onDone={() => router.refresh()}>
         <div className="field-row"><Field label={t("book.name")} name="name" defaultValue={me.name} maxLength={60} autoComplete="name" /><Field label={t("shop.phone")} name="phone" type="tel" defaultValue={me.phone} maxLength={20} autoComplete="tel" /></div>
       </ActionForm>
-      <p className="sm muted">{fill(t("login.as.email"), { n: me.email })}</p>
+      <p className="sm muted">{fill(t(me.google ? "login.as.google" : "login.as.email"), { n: me.email })}</p>
       <div><Toggle lang={lang} action={saveMyOffersAction} fields={{}} on={me.offers} name={t("msg.optIn")} yes="msg.optIn" no="msg.optIn" said={["msg.offersOn", "msg.offersOff"]} /><p className="sm muted">{t("msg.optInHint")}</p></div>
       <div><button type="button" className="btn light" disabled={leaving} onClick={leave}>{t("guest.signOut")}</button></div>
     </section>

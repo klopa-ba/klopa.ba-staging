@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache, Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { googleKey } from "@/config/google";
 import { isMenuLang, MENU_LANG_COOKIE } from "@/core/languages";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
@@ -13,7 +14,7 @@ import { CartButton, CustomerMenu, LiveOrders, SaidOut, TabBar, type Tab } from 
 import { Icon } from "./Icon";
 import { Count, Logo } from "./kit";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { SignInButton } from "./SignIn";
+import { AfterGoogle, GoogleSwitch, SignInButton } from "./SignIn";
 
 export const TestBar = ({ lang }: { lang: Lang }) => <div className="demo-bar"><span className="demo-examples">TEST</span><span>{translator(lang)("app.test")}</span></div>;
 
@@ -28,7 +29,7 @@ async function AskedLanguages({ lang }: { lang: Lang }) {
 const readHead = cache(async () => {
   await connection();
   const me = await getCustomer();
-  if (!me?.ready) return { me: null, half: me?.email, live: 0, version: "", news: 0 };
+  if (!me?.ready) return { me: null, half: me?.half, live: 0, version: "", news: 0 };
   const [pulse, news] = await Promise.all([myPulse(me.id), readMyNews(me)]);
   return { me: { id: me.id, name: me.name, email: me.email, photo: me.photo }, half: undefined, ...pulse, news: news.filter((n) => n.fresh).length };
 });
@@ -47,15 +48,24 @@ async function Tabs({ lang, at }: { lang: Lang; at?: Tab }) {
   const { me, live } = await readHead();
   return <TabBar lang={lang} at={at} live={live} guest={!me} />;
 }
+async function BackFromGoogle({ lang }: { lang: Lang }) {
+  const { me, half } = await readHead();
+  return <AfterGoogle lang={lang} half={half} name={me?.name} />;
+}
 async function ProfileWord({ lang }: { lang: Lang }) {
   return translator(lang)((await readHead()).me ? "nav.profile" : "guest.signIn");
 }
 
 type Place = Tab | "news";
+type Frame = { lang: Lang; alone?: boolean; at?: Place; children: ReactNode };
 const NAV = [["home", "/", "nav.home"], ["orders", "/orders", "orders.mine"], ["favorites", "/favorites", "nav.favorites"], ["profile", "/profile", "nav.profile"]] as const;
 
 /** Page of the guest website: head, content, footer and the bar at the bottom of a phone. `alone` is for a shop that is not in the search: nothing leads away from it. */
-export function SiteFrame({ lang, alone, at, children }: { lang: Lang; alone?: boolean; at?: Place; children: ReactNode }) {
+export function SiteFrame(props: Frame) {
+  const google = googleKey() !== null;
+  return <GoogleSwitch on={google}><Site {...props} />{google && <Suspense fallback={null}><BackFromGoogle lang={props.lang} /></Suspense>}</GoogleSwitch>;
+}
+function Site({ lang, alone, at, children }: Frame) {
   const t = translator(lang), tab = at === "news" ? undefined : at;
   if (alone) return <><TestBar lang={lang} /><header className="site-head"><div className="inner"><Logo /><span className="grow" /><CartLink lang={lang} /><Languages lang={lang} /></div></header><main>{children}</main></>;
   return (

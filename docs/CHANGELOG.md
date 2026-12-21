@@ -2,6 +2,11 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 14. Sign-in with Google (2026-12-21)
+
+- **Guests:** Customers can sign in with the button “Continue with Google”. The first time they only enter the phone, the name is already filled in. The button appears when the owners switch Google on.
+- **Guests:** A profile that uses Google can no longer be opened with the code from the screen. Accounts of shops and Admin still have a username and password.
+
 ## 13. Pickup, customer profile and cash (2026-12-21)
 
 - **Guests:** Customers sign in with an email and a code, and enter their name and phone the first time. On the test site the code is shown on the screen, because we send no emails yet.

@@ -8,7 +8,7 @@ import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove
 import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
-import { askCode, checkCode, details, firstDetails, heart, myOffers, myPhoto } from "@/core/customer";
+import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers, myPhoto } from "@/core/customer";
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, pickupOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import type { Line } from "@/core/orders";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
@@ -21,6 +21,7 @@ import { deleteApplication, mayApply, rejectApplication, sendApplication } from 
 import { addByStaff, blockPhone, blockTime, chooseTables, freeTime, pauseService, refuseBooking, reportPhone, saveApproval, saveRules as saveBookingRules, unblockPhone, visitStep } from "./bookings";
 import { closeCashDay, openCashDay } from "./cash";
 import { askForCode, markMySeen, saveFirstDetails, saveMyDetails, saveMyOffers, saveMyPhoto, setHeart, signInWithCode } from "./customer";
+import { startGoogle } from "./google";
 import { cancelMyOrder, orderPickup, sameAgain } from "./customer-orders";
 import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, saveKinds, setStatus } from "./manage-shops";
@@ -246,6 +247,13 @@ export async function checkCodeAction(_: ActionResult, data: FormData): Promise<
   if ((await portal()) !== "web") return { error: "error.notAllowed" };
   let more = {};
   const result = await run({ id: "" }, checkCode, data, async (_me, d) => { more = { person: await signInWithCode(d) }; });
+  return { ...result, ...more };
+}
+/** The browser then goes to `url`, the sign-in page of Google. */
+export async function startGoogleAction(_: ActionResult, data: FormData): Promise<ActionResult & { url?: string }> {
+  if ((await portal()) !== "web") return { error: "error.notAllowed" };
+  let more = {};
+  const result = await run({ id: "" }, googleStart, data, async (_me, d) => { more = { url: await startGoogle(d.back) }; });
   return { ...result, ...more };
 }
 const customer = getReadyCustomer;

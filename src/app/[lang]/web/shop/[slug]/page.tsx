@@ -41,7 +41,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
         {shop.listed && <Link className="back" href="/"><Icon name="back" />{t("venue.all")}</Link>}
         <div className="venue-hero"><Cover shop={shop} size="large" /></div>
         <div className="venue-top">
-          <div className="row between"><VenueLogo shop={shop} /><div className="row" style={{ alignSelf: "end" }}><CopyLink lang={lang} link={`/shop/${shop.slug}`} look="icon-btn" />{shop.listed && <Heart lang={lang} shop={{ slug: shop.slug, name: shop.name }} on={hearts.has(shop.id)} guest={!me?.ready} half={me && !me.ready ? me.email : undefined} />}</div></div>
+          <div className="row between"><VenueLogo shop={shop} /><div className="row" style={{ alignSelf: "end" }}><CopyLink lang={lang} link={`/shop/${shop.slug}`} look="icon-btn" />{shop.listed && <Heart lang={lang} shop={{ slug: shop.slug, name: shop.name }} on={hearts.has(shop.id)} guest={!me?.ready} half={me?.half} />}</div></div>
           <div className="stack tight">
             <div className="row wrap"><h1>{shop.name}</h1><Pill tone={until ? "green" : "red"}>{until ? `${t("hours.openNow")} ${until}` : t("venue.closed")}</Pill></div>
             <p>{lang === "en" ? shop.description_en || shop.description_bs : shop.description_bs}</p>

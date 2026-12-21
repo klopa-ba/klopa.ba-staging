@@ -5,6 +5,7 @@
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { migrate, seed } from "./local-db";
+import { seedAccounts } from "./seed-accounts";
 
 const FOLDER = ".local-db";
 const command = process.argv[2] ?? "setup";
@@ -22,6 +23,7 @@ else {
   const db = await PGlite.create(FOLDER);
   const added = await migrate(db);
   if (isNew) await seed(db);
+  if (!(await db.query("select 1 from users limit 1")).rows.length) await seedAccounts(db);
   await db.close();
   console.log(added.length ? `Database ready. New migrations: ${added.join(", ")}` : "Database ready.");
 }
@@ -53,11 +55,12 @@ async function generate() {
     const base = TYPES[r.type];
     if (!base) throw new Error(`Add the type "${r.type}" to TYPES in scripts/db.ts (${r.table}.${r.column})`);
     const type = r.nullable ? `${base} | null` : base;
-    return r.has_default ? `Generated<${type}>` : type;
+    if (!r.has_default) return type;
+    return type === "Timestamp" ? "GeneratedTimestamp" : `Generated<${type}>`;
   };
   const body = tables.map((t) => `export interface ${pascal(t)} {\n${rows.filter((r) => r.table === t).map((r) => `  ${r.column}: ${tsType(r)};`).join("\n")}\n}`).join("\n\n");
   const uses = ["ColumnType", "Generated"].filter((n) => n === "ColumnType" ? body.includes("Timestamp") : body.includes("Generated<"));
-  writeFileSync("src/db/types.ts", `// Written by \`npm run db:generate\`. Do not change by hand.\nimport type { ${uses.join(", ")} } from "kysely";\n\n${body.includes("Timestamp") ? "type Timestamp = ColumnType<Date, Date | string, Date | string>;\n\n" : ""}${body}\n\nexport interface Database {\n${tables.map((t) => `  ${t}: ${pascal(t)};`).join("\n")}\n}\n`);
+  writeFileSync("src/db/types.ts", `// Written by \`npm run db:generate\`. Do not change by hand.\nimport type { ${uses.join(", ")} } from "kysely";\n\n${body.includes("Timestamp") ? "type Timestamp = ColumnType<Date, Date | string, Date | string>;\ntype GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;\n\n" : ""}${body}\n\nexport interface Database {\n${tables.map((t) => `  ${t}: ${pascal(t)};`).join("\n")}\n}\n`);
 
   const cell = (s: string | null) => (s ?? "").replaceAll("|", "\\|");
   writeFileSync("docs/SCHEMA.md", `# Tables and columns\n\nWritten by \`npm run db:generate\` from the migrations. Do not change by hand.\n\n${tables.map((t) => `## ${t}\n\n| Column | Type | Can be empty | Rules and links | Note |\n|---|---|---|---|---|\n${rows.filter((r) => r.table === t).map((r) => `| \`${r.column}\` | ${r.type} | ${r.nullable ? "yes" : "no"} | ${cell(r.key)} | ${cell(r.note)} |`).join("\n")}\n\nWho may do what: ${policies.filter((p) => p.table === t).map((p) => `${p.name} (${p.command}, ${p.roles})`).join("; ") || "closed for everybody except the server"}.`).join("\n\n")}\n`);

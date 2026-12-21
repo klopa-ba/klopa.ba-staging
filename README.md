@@ -15,6 +15,17 @@ The test version of Klopa: digital menus, reservations and orders for restaurant
 
 Close the black window to stop the app.
 
+## Test accounts
+
+All have the same password. It is in `scripts/seed-accounts.ts` (`LOCAL_PASSWORD`), together with all 10 staff accounts and Admin. They exist only on your computer.
+
+| Try | Username | Portal |
+|---|---|---|
+| Owner with two shops | `roma.vlasnik` | Business |
+| Waiter in one shop | `roma.konobar` | Business |
+| Shared tablet | `panonika.tablet` | Business |
+| Klopa | `klopa.admin` | Admin |
+
 Everyone has their own database, in the folder `.local-db`. You cannot break anything online.
 
 ## Commands
@@ -23,7 +34,7 @@ Everyone has their own database, in the folder `.local-db`. You cannot break any
 |---|---|
 | `npm run dev` | Starts the app |
 | `npm run check` | Runs all checks. Do this before every publish |
-| `npm run db:reset` | Puts the test shops back. Stop the app first |
+| `npm run db:reset` | Puts the test shops and accounts back. Stop the app first |
 | `npm run db:generate` | Updates the list of tables after a new migration |
 
 ## Documents

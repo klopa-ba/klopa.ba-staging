@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { translator, type Lang } from "@/i18n/texts";
 import { listShops } from "@/server/shops";
 import { PortalFrame } from "@/ui/PortalFrame";
+import { ShopCard } from "@/ui/ShopCard";
 
 export default async function HomePage({ params }: { params: Promise<{ lang: Lang }> }) {
   const { lang } = await params, t = translator(lang);
@@ -21,15 +22,10 @@ async function Shops({ lang }: { lang: Lang }) {
   return (
     <ul className="cards">
       {shops.map((s) => (
-        <li key={s.id} className="card">
-          <span className="shop-logo" style={{ background: s.color }} aria-hidden="true">{s.logo_text}</span>
-          <div>
-            <h2>{s.name}</h2>
-            <p className="muted">{s.address}, {s.city}</p>
-            <p>{lang === "en" ? s.description_en || s.description_bs : s.description_bs}</p>
-            <ul className="pills">{s.services.map((k) => <li key={k}>{t(`service.${k}`)}</li>)}</ul>
-          </div>
-        </li>
+        <ShopCard key={s.id} shop={s}>
+          <p>{lang === "en" ? s.description_en || s.description_bs : s.description_bs}</p>
+          <ul className="pills">{s.services.map((k) => <li key={k}>{t(`service.${k}`)}</li>)}</ul>
+        </ShopCard>
       ))}
     </ul>
   );

@@ -1,3 +1,3 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ resolve: { tsconfigPaths: true }, test: { include: ["tests/**/*.test.ts"] } });
+export default defineConfig({ resolve: { tsconfigPaths: true }, test: { include: ["tests/**/*.test.ts"], server: { deps: { inline: ["better-auth"] } } } });

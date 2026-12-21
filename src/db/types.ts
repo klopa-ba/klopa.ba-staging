@@ -2,6 +2,16 @@
 import type { ColumnType, Generated } from "kysely";
 
 type Timestamp = ColumnType<Date, Date | string, Date | string>;
+type GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;
+
+export interface AuditLog {
+  id: Generated<string>;
+  at: GeneratedTimestamp;
+  user_id: string;
+  business_id: string | null;
+  action: string;
+  details: Generated<unknown>;
+}
 
 export interface BranchServices {
   branch_id: string;
@@ -28,7 +38,7 @@ export interface Branches {
   color: Generated<string>;
   status: Generated<string>;
   listed: Generated<boolean>;
-  created_at: Generated<Timestamp>;
+  created_at: GeneratedTimestamp;
 }
 
 export interface BusinessTypes {
@@ -42,7 +52,7 @@ export interface BusinessTypes {
 export interface Businesses {
   id: Generated<string>;
   name: string;
-  created_at: Generated<Timestamp>;
+  created_at: GeneratedTimestamp;
 }
 
 export interface Cities {
@@ -52,11 +62,99 @@ export interface Cities {
   active: Generated<boolean>;
 }
 
+export interface Credentials {
+  id: string;
+  account_id: string;
+  provider_id: string;
+  user_id: string;
+  access_token: string | null;
+  refresh_token: string | null;
+  id_token: string | null;
+  access_token_expires_at: Timestamp | null;
+  refresh_token_expires_at: Timestamp | null;
+  scope: string | null;
+  password: string | null;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export interface Memberships {
+  id: Generated<string>;
+  user_id: string;
+  business_id: string;
+  branch_id: string | null;
+  role: string;
+  created_at: GeneratedTimestamp;
+}
+
+export interface PlatformAdmins {
+  user_id: string;
+}
+
+export interface RateLimits {
+  key: string;
+  count: number;
+  until: Timestamp;
+}
+
+export interface Sessions {
+  id: string;
+  token: string;
+  user_id: string;
+  expires_at: Timestamp;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export interface TwoFactors {
+  id: string;
+  user_id: string;
+  secret: string;
+  backup_codes: string;
+  verified: boolean | null;
+  failed_verification_count: number | null;
+  locked_until: Timestamp | null;
+}
+
+export interface Users {
+  id: string;
+  name: string;
+  email: string;
+  email_verified: Generated<boolean>;
+  image: string | null;
+  username: string | null;
+  display_username: string | null;
+  two_factor_enabled: Generated<boolean | null>;
+  disabled: Generated<boolean>;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export interface Verifications {
+  id: string;
+  identifier: string;
+  value: string;
+  expires_at: Timestamp;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
 export interface Database {
+  audit_log: AuditLog;
   branch_services: BranchServices;
   branch_types: BranchTypes;
   branches: Branches;
   business_types: BusinessTypes;
   businesses: Businesses;
   cities: Cities;
+  credentials: Credentials;
+  memberships: Memberships;
+  platform_admins: PlatformAdmins;
+  rate_limits: RateLimits;
+  sessions: Sessions;
+  two_factors: TwoFactors;
+  users: Users;
+  verifications: Verifications;
 }

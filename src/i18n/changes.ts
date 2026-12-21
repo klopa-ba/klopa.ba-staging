@@ -1,0 +1,21 @@
+type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
+
+/** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
+export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
+  {
+    date: "2026-12-21",
+    title: ["Prijava i nalozi", "Sign-in and accounts"],
+    items: [
+      { area: "business", bs: "Prijava korisničkim imenom i lozinkom. Svako vidi samo svoje objekte.", en: "Sign-in with a username and password. Everybody sees only their own shops." },
+      { area: "business", bs: "Vlasnik vidi sve svoje objekte na jednom mjestu.", en: "An owner sees all their shops in one place." },
+      { area: "business", bs: "Vlasnik pravi naloge za osoblje ili zajednički tablet, bira ulogu i objekte, mijenja lozinku i isključuje nalog.", en: "The owner creates accounts for staff or a shared tablet, chooses the role and shops, sets a new password and turns an account off." },
+      { area: "business", bs: "Aktivnosti: ko se prijavio i šta je promijenjeno na nalozima.", en: "Activity: who signed in and what was changed on accounts." },
+      { area: "admin", bs: "Prijava s kodom iz aplikacije, spisak svih objekata i aktivnosti.", en: "Sign-in with a code from an app, a list of all shops, and activity." },
+    ],
+  },
+  {
+    date: "2026-12-21",
+    title: ["Početak", "Start"],
+    items: [{ area: "web", bs: "Spisak testnih objekata, na bosanskom i engleskom.", en: "List of the test shops, in Bosnian and English." }],
+  },
+];

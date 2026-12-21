@@ -22,6 +22,7 @@ One Next.js app serves three portals. The web address decides which one opens, a
 | PGlite on our computers | No Docker to install. The same migrations and permission rules run as online |
 | Kysely and plain SQL | Not tied to Supabase |
 | Permissions in the server and in PostgreSQL | One mistake in the code does not open another shop's data |
+| Better Auth for sign-in | Free and in our own database. Its own web addresses stay closed |
 | Nothing special from Vercel | We can move the app later |
 
 PGlite is one program with one connection. It cannot show problems that appear only when many people write at the same moment. Rules such as "one table, one reservation" must therefore also be tested on the online database.

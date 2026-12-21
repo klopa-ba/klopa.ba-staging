@@ -1,6 +1,6 @@
 # How programs talk to Klopa
 
-All addresses start with `/api/v1`. The pages use the same functions in `src/server`, so a mobile app can follow later.
+All addresses start with `/api/v1`. The pages use the same functions in `src/server`, so a mobile app can follow later. Sign-in and accounts have no address yet: only our own pages use them.
 
 | Address | What it does |
 |---|---|

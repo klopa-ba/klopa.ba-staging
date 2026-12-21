@@ -5,7 +5,7 @@ import { translator, type Lang } from "@/i18n/texts";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 /** Header and page width that all three portals share. */
-export function PortalFrame({ lang, label, children }: { lang: Lang; label?: string; children: ReactNode }) {
+export function PortalFrame({ lang, label, nav, children }: { lang: Lang; label?: string; nav?: ReactNode; children: ReactNode }) {
   return (
     <>
       <p className="test-note">{translator(lang)("app.test")}</p>
@@ -17,6 +17,7 @@ export function PortalFrame({ lang, label, children }: { lang: Lang; label?: str
         </Link>
         <LanguageSwitch lang={lang} />
       </header>
+      {nav}
       <main className="page">{children}</main>
     </>
   );

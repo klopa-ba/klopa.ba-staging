@@ -25,19 +25,22 @@ The owners are two people without development experience. Explain in simple word
 ## Rules that must not be broken
 
 1. The server checks every permission, price and step. Never trust the browser.
-2. Read data with the rights of the person who asks (`asVisitor` in `src/db`), so PostgreSQL also checks.
+2. Read data with the rights of the person who asks (`asVisitor` or `asMember` in `src/db`), so PostgreSQL also checks.
 3. Every new table: row-level security on, explicit grants, and a permission test, all in the same change.
-4. A migration that is already in `main` is never changed. Add a new one. See `docs/MIGRATIONS.md`.
-5. Money is in whole feninga (12,50 KM = 1250). Times are stored in UTC and shown in Sarajevo time.
-6. No real people, shops, phone numbers, passwords or keys in the code, tests or seed.
-7. Do not use Vercel's own database, storage or timed jobs, so that we can move.
+4. Every private page calls `requireMember`, `requireOwner` or `requireAdmin` itself, and every action calls `getMember` or `getAdmin`. The layout does not protect anything.
+5. In an action return `{ go: "/page" }`. `redirect()` there opens the wrong portal.
+6. A migration that is already in `main` is never changed. Add a new one. See `docs/MIGRATIONS.md`.
+7. Money is in whole feninga (12,50 KM = 1250). Times are stored in UTC and shown in Sarajevo time.
+8. No real people, shops, phone numbers, passwords or keys in the code, tests or seed.
+9. Do not use Vercel's own database, storage or timed jobs, so that we can move.
 
 ## Finishing a task
 
 1. Write the permission or rule test first, then the feature.
 2. After a migration run `npm run db:generate`.
 3. Run `npm run check` and `npm run build`. Then open the page and try it, also at phone width.
-4. In the same change, update the documents that became wrong and mark the function numbers as done in `docs/ROADMAP.md`.
+4. Add what people can see or use to `src/i18n/changes.ts`, for colleagues who do not read code.
+5. In the same change, update the documents that became wrong and mark the function numbers as done in `docs/ROADMAP.md`.
 
 ## When something fails
 

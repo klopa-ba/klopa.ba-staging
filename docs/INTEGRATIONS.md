@@ -5,7 +5,7 @@ None is connected yet.
 | Service | For | From phase | If it does not work |
 |---|---|---|---|
 | GitHub | Code and automatic checks | 0 | We continue on our computers |
-| Supabase | Database, sign-in, photos | 1–2 | The site shows an error |
+| Supabase | Database, photos | 1–2 | The site shows an error |
 | Vercel, free plan | Online address | 2 | The site is offline, data is safe |
 | Email (Resend) | Messages. Needs our own domain | 3 | The status is still visible in the app |
 | Push notifications | New order on a locked screen | 4 | Sound while the page is open |

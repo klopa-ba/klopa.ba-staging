@@ -9,6 +9,14 @@ business (the owner's company)
         └─ services: menu, reservations, tables, pickup, delivery
 ```
 
+```
+user ── membership (role) ── business or one of its shops
+  └─ sessions, credentials, two_factors: only for sign-in, closed for everybody
+audit_log: who did what and when. Rows are only added
+```
+
+An owner has one membership for the whole business. Everybody else has one for each shop.
+
 One business can have several branches. Test data: "Test Roma d.o.o." owns Pizzeria Roma and Kafe Panonika.
 
 | Shop status | Meaning |

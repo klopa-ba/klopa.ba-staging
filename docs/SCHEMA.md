@@ -2,6 +2,19 @@
 
 Written by `npm run db:generate` from the migrations. Do not change by hand.
 
+## audit_log
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `business_id` | uuid | yes | FOREIGN KEY (business_id) REFERENCES businesses(id) |  |
+| `action` | text | no |  |  |
+| `details` | jsonb | no |  |  |
+
+Who may do what: owner and admin read the log (SELECT, app_member); write only in own name (INSERT, app_member).
+
 ## branch_services
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -10,7 +23,7 @@ Written by `npm run db:generate` from the migrations. Do not change by hand.
 | `service` | text | no | PRIMARY KEY (branch_id, service); CHECK ((service = ANY (ARRAY['menu'::text, 'reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
 | `paused` | boolean | no |  |  |
 
-Who may do what: everybody reads services of active shops (SELECT, anon, authenticated).
+Who may do what: everybody reads services of active shops (SELECT, anon, authenticated); members read services of their shops (SELECT, app_member).
 
 ## branch_types
 
@@ -19,14 +32,14 @@ Who may do what: everybody reads services of active shops (SELECT, anon, authent
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id, type_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `type_id` | text | no | PRIMARY KEY (branch_id, type_id); FOREIGN KEY (type_id) REFERENCES business_types(id) |  |
 
-Who may do what: everybody reads types of active shops (SELECT, anon, authenticated).
+Who may do what: everybody reads types of active shops (SELECT, anon, authenticated); members read types of their shops (SELECT, app_member).
 
 ## branches
 
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
-| `id` | uuid | no | PRIMARY KEY (id) |  |
-| `business_id` | uuid | no | FOREIGN KEY (business_id) REFERENCES businesses(id) |  |
+| `id` | uuid | no | UNIQUE (id, business_id); PRIMARY KEY (id) |  |
+| `business_id` | uuid | no | UNIQUE (id, business_id); FOREIGN KEY (business_id) REFERENCES businesses(id) |  |
 | `city_id` | text | no | FOREIGN KEY (city_id) REFERENCES cities(id) |  |
 | `slug` | text | no | UNIQUE (slug); CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)) | Part of the web address. Printed in QR codes, so it must not change later. |
 | `name` | text | no | CHECK ((length(TRIM(BOTH FROM name)) >= 2)) |  |
@@ -40,7 +53,7 @@ Who may do what: everybody reads types of active shops (SELECT, anon, authentica
 | `listed` | boolean | no |  | False: opens only by its link or QR code, and is not on the marketplace. |
 | `created_at` | timestamp with time zone | no |  |  |
 
-Who may do what: everybody reads active shops (SELECT, anon, authenticated).
+Who may do what: everybody reads active shops (SELECT, anon, authenticated); members read their shops (SELECT, app_member).
 
 ## business_types
 
@@ -52,7 +65,7 @@ Who may do what: everybody reads active shops (SELECT, anon, authenticated).
 | `position` | integer | no |  |  |
 | `active` | boolean | no |  |  |
 
-Who may do what: everybody reads active types (SELECT, anon, authenticated).
+Who may do what: everybody reads active types (SELECT, anon, authenticated); members read types (SELECT, app_member).
 
 ## businesses
 
@@ -62,7 +75,7 @@ Who may do what: everybody reads active types (SELECT, anon, authenticated).
 | `name` | text | no |  |  |
 | `created_at` | timestamp with time zone | no |  |  |
 
-Who may do what: closed for everybody except the server.
+Who may do what: members read their business (SELECT, app_member).
 
 ## cities
 
@@ -73,4 +86,115 @@ Who may do what: closed for everybody except the server.
 | `position` | integer | no |  |  |
 | `active` | boolean | no |  |  |
 
-Who may do what: everybody reads active towns (SELECT, anon, authenticated).
+Who may do what: everybody reads active towns (SELECT, anon, authenticated); members read towns (SELECT, app_member).
+
+## credentials
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `account_id` | text | no | UNIQUE (provider_id, account_id) |  |
+| `provider_id` | text | no | UNIQUE (provider_id, account_id) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `access_token` | text | yes |  |  |
+| `refresh_token` | text | yes |  |  |
+| `id_token` | text | yes |  |  |
+| `access_token_expires_at` | timestamp with time zone | yes |  |  |
+| `refresh_token_expires_at` | timestamp with time zone | yes |  |  |
+| `scope` | text | yes |  |  |
+| `password` | text | yes |  | Only a scrypt hash. Nobody can read the password from it. |
+| `created_at` | timestamp with time zone | no |  |  |
+| `updated_at` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## memberships
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `user_id` | uuid | no | UNIQUE (user_id, branch_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `business_id` | uuid | no | FOREIGN KEY (branch_id, business_id) REFERENCES branches(id, business_id); FOREIGN KEY (business_id) REFERENCES businesses(id) |  |
+| `branch_id` | uuid | yes | UNIQUE (user_id, branch_id); FOREIGN KEY (branch_id, business_id) REFERENCES branches(id, business_id); CHECK (((role = 'owner'::text) = (branch_id IS NULL))) |  |
+| `role` | text | no | CHECK (((role = 'owner'::text) = (branch_id IS NULL))); CHECK ((role = ANY (ARRAY['owner'::text, 'manager'::text, 'waiter'::text, 'kitchen'::text, 'driver'::text]))) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+
+Who may do what: owner gives staff roles (INSERT, app_member); owner takes staff roles (DELETE, app_member); read own and staff roles (SELECT, app_member).
+
+## platform_admins
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+
+Who may do what: own admin right (SELECT, app_member).
+
+## rate_limits
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `key` | text | no | PRIMARY KEY (key) |  |
+| `count` | integer | no |  |  |
+| `until` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## sessions
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `token` | text | no | UNIQUE (token) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `expires_at` | timestamp with time zone | no |  |  |
+| `ip_address` | text | yes |  |  |
+| `user_agent` | text | yes |  |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `updated_at` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## two_factors
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `secret` | text | no |  |  |
+| `backup_codes` | text | no |  |  |
+| `verified` | boolean | yes |  |  |
+| `failed_verification_count` | integer | yes |  |  |
+| `locked_until` | timestamp with time zone | yes |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## users
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `name` | text | no |  |  |
+| `email` | text | no | UNIQUE (email) | Shop accounts have no email: username@accounts.invalid |
+| `email_verified` | boolean | no |  |  |
+| `image` | text | yes |  |  |
+| `username` | text | yes | UNIQUE (username) |  |
+| `display_username` | text | yes |  |  |
+| `two_factor_enabled` | boolean | yes |  |  |
+| `disabled` | boolean | no |  | Turned off by the owner. The person is signed out and cannot sign in. |
+| `created_at` | timestamp with time zone | no |  |  |
+| `updated_at` | timestamp with time zone | no |  |  |
+
+Who may do what: owner changes staff accounts (UPDATE, app_member); read own and managed accounts (SELECT, app_member).
+
+## verifications
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `identifier` | text | no |  |  |
+| `value` | text | no |  |  |
+| `expires_at` | timestamp with time zone | no |  |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `updated_at` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.

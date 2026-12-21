@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { isMenuLang, MENU_LANG_COOKIE } from "@/core/languages";
 import { translator, type Lang } from "@/i18n/texts";
 import { englishIsOn } from "@/server/settings";
+import { CartLink } from "./CartLink";
 import { Logo } from "./kit";
 import { LanguageSwitch } from "./LanguageSwitch";
 
@@ -20,14 +21,14 @@ async function AskedLanguages({ lang }: { lang: Lang }) {
 /** Page of the guest website: header, content and footer. `alone` is for a shop that is not in the search: nothing leads away from it. */
 export function SiteFrame({ lang, alone, elsewhere, children }: { lang: Lang; alone?: boolean; elsewhere?: boolean | "reservations"; children: ReactNode }) {
   const t = translator(lang);
-  if (alone) return <><TestBar lang={lang} /><header className="site-head"><div className="inner"><Logo /><span className="grow" /><Languages lang={lang} /></div></header><main>{children}</main></>;
+  if (alone) return <><TestBar lang={lang} /><header className="site-head"><div className="inner"><Logo /><span className="grow" /><CartLink lang={lang} /><Languages lang={lang} /></div></header><main>{children}</main></>;
   return (
     <>
       <TestBar lang={lang} />
       <header className="site-head"><div className="inner">
         <Link href="/" aria-label="Klopa"><Logo /></Link>
         <nav className="site-nav" aria-label={t("nav.main")}><Link href="/" className={elsewhere ? "" : "active"}>{t("app.home")}</Link><Link href="/reservations" className={elsewhere === "reservations" ? "active" : ""}>{t("book.mine")}</Link></nav>
-        <span className="grow" /><Languages lang={lang} />
+        <span className="grow" /><CartLink lang={lang} /><Languages lang={lang} />
       </div></header>
       <main>{children}</main>
       <footer className="site-foot"><div className="inner"><span>{t("foot.text")}</span><Link className="link" href="/register">{t("foot.partner")}</Link></div></footer>

@@ -26,7 +26,7 @@ export function TranslateForm({ lang, branch, page: { languages, groups } }: { l
     if (error) toast(t(error), true);
     else toast(fill(t(left ? "lang.autoLeft" : "lang.autoDone"), { n: added, m: left }));
   });
-  const titleOf = (g: Group) => (g.title ? say(lang, g.title) : t(g.id === "daily" ? "daily.title" : "lang.categories"));
+  const titleOf = (g: Group) => (g.title ? say(lang, g.title) : t(g.id === "daily" ? "daily.title" : g.id === "options" ? "opt.title" : "lang.categories"));
   // The key contains the saved text, so a field shows what "translate automatically" filled in, and the other fields keep what is typed.
   const line = (x: Group["rows"][number]) => {
     const words = x.words[tab] ?? { name: "", desc: "" };

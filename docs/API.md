@@ -6,6 +6,8 @@ All addresses start with `/api/v1`. The pages use the same functions in `src/ser
 |---|---|
 | `GET /api/v1/health` | `{"ok": true}` when the app and the database work, otherwise status 503 |
 | `GET /api/v1/photos/{id}?size=small` or `large` | One JPEG photo, or 404. Guests get it for active shops, staff and Admin also before that |
+| `GET /api/v1/table?shop={slug}` | For the guest at a table: table, and the answer to the last request. `null` without a visit |
+| `GET /api/v1/orders/{branch id}` | For open pages of a shop: new orders, calls and reservations, and a version that changes with every change. 403 when not signed in, and empty for people who do not work with orders |
 | `POST /api/v1/language` | Saves the language in a cookie and goes back to the same page |
 
 ## Rules for new addresses

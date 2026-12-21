@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { WEEK } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
+import type { Group } from "@/core/orders";
 import { translator, type Lang } from "@/i18n/texts";
 import { deleteDishAction } from "@/server/actions";
 import type { Dish, Menu } from "@/server/menu";
@@ -11,10 +12,10 @@ import { Icon } from "./Icon";
 import { Pill, say, Thumb, WorkTitle } from "./kit";
 import { Available } from "./MenuEditor";
 
-type Props = { lang: Lang; branch: string; manages: boolean; today: number; daily: Dish[]; menu: Menu; children: ReactNode };
+type Props = { lang: Lang; branch: string; manages: boolean; today: number; daily: Dish[]; menu: Menu; groups: Group[]; children: ReactNode };
 
 /** Dishes for chosen weekdays, day by day. The children are the card with the link. */
-export function DailyEditor({ lang, branch, manages, today, daily, menu, children }: Props) {
+export function DailyEditor({ lang, branch, manages, today, daily, menu, groups, children }: Props) {
   const t = translator(lang), [open, setOpen] = useState<{ dish?: Dish; days: number[] }>();
   return (
     <>
@@ -53,7 +54,7 @@ export function DailyEditor({ lang, branch, manages, today, daily, menu, childre
         </div>
         <div className="stack">{children}</div>
       </div>
-      {open && <DishForm lang={lang} branch={branch} dish={open.dish} daily={open.days} menu={menu} onClose={() => setOpen(undefined)} />}
+      {open && <DishForm lang={lang} branch={branch} dish={open.dish} daily={open.days} menu={menu} groups={groups} onClose={() => setOpen(undefined)} />}
     </>
   );
 }

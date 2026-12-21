@@ -7,7 +7,8 @@ import { portalFor } from "@/config/portals";
 import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
-import { category, dailyDish, dish } from "@/core/menu-input";
+import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
+import { accepting, changedTable, guestCall, guestOrder, lateLimit, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, qrRules, screens, sound, staffOrder, tableRef, workflow } from "@/core/order-input";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
@@ -20,13 +21,17 @@ import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, saveKinds, setStatus } from "./manage-shops";
 import { decideCustomer } from "./customers";
 import { cancelMine, reserve } from "./guest-bookings";
+import { callFromTable, endVisit, orderFromTable } from "./guest-orders";
 import { saveTranslations, switchLanguage, translateByList } from "./languages";
-import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDaily, saveDish, setAvailable, setRecommended } from "./menu";
+import { deleteCategory, deleteDish, deleteGroup, moveCategory, saveCategory, saveDaily, saveDish, saveGroup, setAvailable, setRecommended } from "./menu";
 import { allowed, visitorAddress } from "./limits";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
+import { acceptOrder, addOrderNote, fixOrder, moreTime, orderByStaff, rejectOrder, saveLate, saveQrRules, saveScreens, saveSound, setAccepting, setWorkflow, stepOrder } from "./orders";
 import { markSeen } from "./overview";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
+import { markShopSeen } from "./shop-news";
 import { saveRules, switchFilter, switchSetting } from "./settings";
+import { addTables, changeTable, deleteTable, newCode } from "./tables";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
 /* Everything here can be called by anybody from the internet. So each action checks the person and the input itself. */
@@ -85,9 +90,12 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   prep_minutes: "error.prep", food: "error.choose", small: "error.photo", large: "error.photo", types: "error.choose", city: "error.choose", description: "error.tooLong", services: "error.choose", company: "error.name", owner: "error.name",
   agreed: "setup.agreeFirst", state: "setup.stale", logo: "error.logo", email: "error.email", jib: "error.jib", vat_no: "error.vatNo", text: "error.note", radius_km: "error.numbers", late_minutes: "error.numbers", no_show_limit: "error.numbers",
   at: "book.needTime", guests: "book.badGuests", tables: "book.fitTables", seats: "error.booking", max_guests: "error.booking", from: "book.badBlock", until: "book.badBlock", note: "error.tooLong", blockNote: "error.tooLong",
+  choices: "error.choices", parts: "error.parts", lines: "error.cart", table: "error.choose", number: "error.tableName", area: "error.tableName", first: "error.numbers", count: "error.numbers", minutes: "error.numbers",
+  reason: "error.choose", reason_text: "error.reason", missing: "error.missing", late_order: "error.late",
+  session_minutes: "error.numbers", call_pause: "error.numbers", order_pause: "error.numbers", remind_minutes: "error.numbers", escalate_minutes: "error.numbers", close_minutes: "error.limits",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
 };
-const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables"];
+const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens"];
 
 /** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
 function wrongField(issue: z.core.$ZodIssue | undefined): string {
@@ -145,6 +153,8 @@ export const deleteDishAction = async (_: ActionResult, data: FormData) =>
   run(await worker(), entry, data, deleteDish);
 export const saveDailyAction = async (_: ActionResult, data: FormData) =>
   run(await worker(), dailyDish.and(dishPhoto), data, (me, d) => saveDaily(me, withPhoto(d)));
+export const saveGroupAction = async (_: ActionResult, data: FormData) => run(await worker(), optionGroup, data, saveGroup);
+export const deleteGroupAction = async (_: ActionResult, data: FormData) => run(await worker(), entry, data, deleteGroup);
 const shopOnly = z.object({ branch: z.uuid() });
 export const startDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, startDraft);
 export const restoreMenuAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, restoreMenu);
@@ -200,6 +210,53 @@ export const pauseServiceAction = async (_: ActionResult, data: FormData) => run
 export const blockPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), phoneBlock, data, blockPhone);
 export const reportPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), bookingRef, data, reportPhone);
 export const unblockPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), bookingRef, data, unblockPhone);
+
+// Orders from a table: guests without an account. Many guests share the internet address of the shop, so the limit per address is high;
+// the pause per table is checked with the order itself.
+type Sent = ActionResult & { wait?: number };
+const guestLimit = async () => (await allowed(`table:${await visitorAddress()}`, 150)) && (await allowed("table", 2000));
+export async function orderFromTableAction(_: ActionResult, data: FormData): Promise<Sent> {
+  if (!(await guestLimit())) return { error: "error.tooMany" };
+  let more = {};
+  const result = await run({ id: "" }, guestOrder, data, async (_me, d) => { more = await orderFromTable(d); });
+  return { ...result, ...more };
+}
+export async function callFromTableAction(_: ActionResult, data: FormData): Promise<Sent> {
+  if (!(await guestLimit())) return { error: "error.tooMany" };
+  let more = {};
+  const result = await run({ id: "" }, guestCall, data, async (_me, d) => { more = await callFromTable(d); });
+  return { ...result, ...more };
+}
+export const leaveTableAction = async (_: ActionResult, data: FormData) => run({ id: "" }, z.object({}), data, endVisit);
+
+// Orders: the staff. Rules and tables only by the owner or manager.
+export const acceptOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderAccept, data, acceptOrder);
+export const stepOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderStep, data, stepOrder);
+export const moreTimeAction = async (_: ActionResult, data: FormData) => run(await worker(), orderRef, data, moreTime);
+export const rejectOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderReject, data, rejectOrder);
+export const fixOrderAction = async (_: ActionResult, data: FormData) => run(await worker(), orderFix, data, fixOrder);
+export const orderNoteAction = async (_: ActionResult, data: FormData) => run(await worker(), orderNote, data, addOrderNote);
+export async function staffOrderAction(_: ActionResult, data: FormData): Promise<ActionResult & { number?: number }> {
+  let more = {};
+  const result = await run(await worker(), staffOrder, data, async (me, d) => { more = { number: await orderByStaff(me, d) }; });
+  return { ...result, ...more };
+}
+export const acceptingAction = async (_: ActionResult, data: FormData) => run(await worker(), accepting, data, setAccepting);
+export const workflowAction = async (_: ActionResult, data: FormData) => run(await worker(), workflow, data, setWorkflow);
+export const screensAction = async (_: ActionResult, data: FormData) => run(await worker(), screens, data, saveScreens);
+export const soundAction = async (_: ActionResult, data: FormData) => run(await worker(), sound, data, saveSound);
+export const lateAction = async (_: ActionResult, data: FormData) => run(await worker(), lateLimit, data, saveLate);
+export const qrRulesAction = async (_: ActionResult, data: FormData) => run(await worker(), qrRules, data, saveQrRules);
+export const addTablesAction = async (_: ActionResult, data: FormData) => run(await worker(), newTables, data, addTables);
+export const changeTableAction = async (_: ActionResult, data: FormData) => run(await worker(), changedTable, data, changeTable);
+export const deleteTableAction = async (_: ActionResult, data: FormData) => run(await worker(), tableRef, data, deleteTable);
+export const newCodeAction = async (_: ActionResult, data: FormData) => run(await worker(), tableRef, data, newCode);
+
+/** Without refresh(), so the marks "new" stay until the page is left. */
+export async function markShopSeenAction(branch: unknown): Promise<void> {
+  const me = await worker(), id = z.uuid().safeParse(branch);
+  if (me && id.success) await markShopSeen(me.id, id.data);
+}
 
 // Klopa
 export const decideCustomerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), customerBlock, data, decideCustomer);

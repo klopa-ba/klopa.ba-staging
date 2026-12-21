@@ -171,6 +171,7 @@ Who may do what: everybody reads types of active shops (SELECT, anon, authentica
 | `halal` | boolean | no |  | All food in the shop is halal. The shop says so itself. |
 | `prep_minutes` | integer | no | CHECK (((prep_minutes >= 5) AND (prep_minutes <= 120))) | Usual preparation time. Counts only for shops that take orders. |
 | `paused` | text[] | no | CHECK ((paused <@ ARRAY['reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text])) | Services that the shop stopped for now. They stay published. |
+| `accepting` | boolean | no |  | False: no new orders at all, for example because the kitchen closed early. Reservations go on. |
 
 Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 
@@ -294,6 +295,8 @@ Who may do what: staff read prices (SELECT, app_member).
 | `food_id` | text | yes | FOREIGN KEY (food_id) REFERENCES food_types(id); CHECK ((NOT (food_auto AND (food_id IS NOT NULL)))) |  |
 | `food_auto` | boolean | no | CHECK ((NOT (food_auto AND (food_id IS NOT NULL)))) | True: the drawing decides the food group. False: food_id, or no group when it is empty. |
 | `translations` | jsonb | no | CHECK (((jsonb_typeof(translations) = 'object'::text) AND (length((translations)::text) <= 4000))) | For example {"de": {"name": "Suppe", "desc": "Mit Brot"}}. A missing text is shown in English. |
+| `groups` | uuid[] | no | CHECK ((cardinality(groups) <= 20)) | Option groups of this dish, in this order. A group that does not exist any more is ignored. |
+| `parts` | jsonb | no | CHECK (((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) <= 30))) | Ingredients that a guest can leave out: list of {id, name_bs, name_en}. |
 
 Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
 
@@ -380,6 +383,113 @@ Who may do what: manager reads the previous menu (SELECT, app_member); manager r
 | `closes` | time without time zone | no | CHECK ((closes <> opens)) | Earlier than "opens" means the next day, for example 18:00 to 02:00. |
 
 Who may do what: everybody reads hours of active shops (SELECT, anon, authenticated); manager adds hours (INSERT, app_member); manager deletes hours (DELETE, app_member); staff read hours (SELECT, app_member).
+
+## option_groups
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (original_id, branch_id) REFERENCES option_groups(id, branch_id) ON DELETE CASCADE |  |
+| `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 60))) |  |
+| `name_en` | text | no | CHECK ((length(name_en) <= 60)) |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['single'::text, 'multi'::text]))) |  |
+| `choices` | jsonb | no | CHECK (((jsonb_typeof(choices) = 'array'::text) AND ((jsonb_array_length(choices) >= 1) AND (jsonb_array_length(choices) <= 30)))) | List of {id, name_bs, name_en, price}. The price in feninga is added to the price of the dish. |
+| `translations` | jsonb | no |  |  |
+| `position` | integer | no |  |  |
+| `draft` | boolean | no | CHECK (((original_id IS NULL) OR draft)) |  |
+| `original_id` | uuid | yes | UNIQUE (original_id); FOREIGN KEY (original_id, branch_id) REFERENCES option_groups(id, branch_id) ON DELETE CASCADE; CHECK (((original_id IS NULL) OR draft)) |  |
+
+Who may do what: everybody reads options of active shops (SELECT, anon, authenticated); manager adds options (INSERT, app_member); manager changes options (UPDATE, app_member); manager deletes options (DELETE, app_member); staff read options (SELECT, app_member).
+
+## order_items
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `order_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `position` | integer | no |  |  |
+| `dish_id` | uuid | yes |  | Only to find the dish again. It may be deleted already. |
+| `name_bs` | text | no |  |  |
+| `name_en` | text | no |  |  |
+| `qty` | integer | no | CHECK (((qty >= 1) AND (qty <= 50))) |  |
+| `unit` | integer | no | CHECK ((unit >= 0)) |  |
+| `options` | jsonb | no |  |  |
+| `without` | jsonb | no |  |  |
+| `note` | text | no | CHECK ((length(note) <= 140)) |  |
+| `allergens` | text[] | no |  |  |
+
+Who may do what: staff read what was ordered (SELECT, app_member); staff write what was ordered (INSERT, app_member).
+
+## order_log
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | bigint | no | PRIMARY KEY (id) |  |
+| `order_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+| `user_id` | uuid | yes | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `who` | text | no |  |  |
+| `what` | text | no | CHECK ((what = ANY (ARRAY['status'::text, 'time'::text, 'fixed'::text, 'note'::text]))) |  |
+| `status` | text | yes |  |  |
+| `text` | text | no | CHECK ((length(text) <= 200)) |  |
+
+Who may do what: staff read the history of orders (SELECT, app_member); staff write in their own name (INSERT, app_member).
+
+## order_rules
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `workflow` | text | no | CHECK (((workflow = 'full'::text) OR (NOT (screens && ARRAY['kitchen'::text, 'driver'::text])))); CHECK ((workflow = ANY (ARRAY['simple'::text, 'full'::text]))) | simple: new, in progress, completed. full: also accepted and ready. |
+| `screens` | text[] | no | CHECK (((workflow = 'full'::text) OR (NOT (screens && ARRAY['kitchen'::text, 'driver'::text])))); CHECK ((screens <@ ARRAY['waiter'::text, 'kitchen'::text, 'driver'::text])) |  |
+| `late_minutes` | integer | no | CHECK (((late_minutes >= 6) AND (late_minutes <= 120))) | After this many minutes an order at a table turns red. |
+| `session_minutes` | integer | no | CHECK (((session_minutes >= 5) AND (session_minutes <= 720))) |  |
+| `call_pause` | integer | no | CHECK (((call_pause >= 0) AND (call_pause <= 600))) | Seconds before the same table can call again. |
+| `order_pause` | integer | no | CHECK (((order_pause >= 0) AND (order_pause <= 600))) |  |
+| `remind_minutes` | integer | no | CHECK (((escalate_minutes >= remind_minutes) AND (close_minutes >= escalate_minutes))); CHECK (((remind_minutes >= 1) AND (remind_minutes <= 120))) |  |
+| `escalate_minutes` | integer | no | CHECK (((escalate_minutes >= remind_minutes) AND (close_minutes >= escalate_minutes))); CHECK (((escalate_minutes >= 1) AND (escalate_minutes <= 120))) |  |
+| `close_minutes` | integer | no | CHECK (((escalate_minutes >= remind_minutes) AND (close_minutes >= escalate_minutes))); CHECK (((close_minutes >= 1) AND (close_minutes <= 240))) | A call that nobody closes ends by itself after this many minutes. |
+| `sound_online` | text | no | CHECK ((sound_online = ANY (ARRAY['chime'::text, 'bell'::text, 'knock'::text, 'marimba'::text, 'horn'::text]))) |  |
+| `sound_table` | text | no | CHECK ((sound_table = ANY (ARRAY['chime'::text, 'bell'::text, 'knock'::text, 'marimba'::text, 'horn'::text]))) |  |
+| `sound_call` | text | no | CHECK ((sound_call = ANY (ARRAY['chime'::text, 'bell'::text, 'knock'::text, 'marimba'::text, 'horn'::text]))) |  |
+
+Who may do what: manager adds order rules (INSERT, app_member); manager changes order rules (UPDATE, app_member); staff read order rules (SELECT, app_member).
+
+## orders
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (branch_id, number); UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (branch_id, table_id) REFERENCES shop_tables(branch_id, id) ON DELETE SET NULL (table_id) |  |
+| `number` | integer | yes | UNIQUE (branch_id, number); CHECK (((kind = 'order'::text) = (number IS NOT NULL))) | Shown as K-1001. Every shop counts for itself. |
+| `kind` | text | no | CHECK (((kind = 'order'::text) = (number IS NOT NULL))); CHECK (((kind = 'order'::text) OR (source = 'guest'::text))); CHECK ((kind = ANY (ARRAY['order'::text, 'waiter'::text, 'bill'::text]))) |  |
+| `channel` | text | no | CHECK ((channel = ANY (ARRAY['tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
+| `source` | text | no | CHECK (((kind = 'order'::text) OR (source = 'guest'::text))); CHECK ((source = ANY (ARRAY['guest'::text, 'staff'::text]))) |  |
+| `table_id` | text | yes | FOREIGN KEY (branch_id, table_id) REFERENCES shop_tables(branch_id, id) ON DELETE SET NULL (table_id) |  |
+| `table_name` | text | no |  | The number of the table when it was ordered, so old orders stay as they were. |
+| `area` | text | no |  |  |
+| `name` | text | no | CHECK ((length(name) <= 60)) |  |
+| `note` | text | no | CHECK ((length(note) <= 300)) |  |
+| `status` | text | no | CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'completed'::text, 'rejected'::text]))) |  |
+| `reason` | text | yes | CHECK ((reason = ANY (ARRAY['missing'::text, 'busy'::text, 'closing'::text, 'other'::text]))) |  |
+| `reason_text` | text | no | CHECK ((length(reason_text) <= 200)) |  |
+| `issue` | text | no | CHECK ((length(issue) <= 200)) | What the staff wrote when a completed order did not reach the guest. |
+| `total` | integer | no | CHECK ((total >= 0)) | In feninga. A copy: later changes of the menu do not change old orders. |
+| `prep` | integer | yes | CHECK (((prep >= 1) AND (prep <= 600))) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `taken_at` | timestamp with time zone | yes |  |  |
+| `taken_by` | uuid | yes | FOREIGN KEY (taken_by) REFERENCES users(id) ON DELETE SET NULL |  |
+| `taken_name` | text | no |  |  |
+| `due_at` | timestamp with time zone | yes |  | When the food should be ready. An order at a table then completes by itself. |
+| `closed_at` | timestamp with time zone | yes |  |  |
+| `by_timer` | boolean | no |  | Closed by time and not by a person. |
+| `guest_hash` | text | yes |  | Of the guest's device, so it can see the answer. Only a hash. |
+| `once` | uuid | yes | UNIQUE (once) | Sent with every try of the same order. So a second tap never makes a second order. |
+| `updated_at` | timestamp with time zone | no |  |  |
+
+Who may do what: staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
 
 ## phone_blocks
 
@@ -510,6 +620,16 @@ Who may do what: only admin adds contacts (INSERT, app_member); only admin chang
 | `at` | timestamp with time zone | no |  |  |
 
 Who may do what: only admin adds notes (INSERT, app_member); only admin deletes notes (DELETE, app_member); only admin reads notes (SELECT, app_member).
+
+## shop_seen
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id, branch_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | PRIMARY KEY (user_id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `seen_at` | timestamp with time zone | no |  |  |
+
+Who may do what: own first visit (INSERT, app_member); own last visit (SELECT, app_member); own next visit (UPDATE, app_member).
 
 ## shop_tables
 

@@ -2,6 +2,19 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 11. Table orders (2026-12-21)
+
+- **Guests:** Guests scan the QR code on the table, choose dishes and send the order to the waiter. No account or app is needed.
+- **Guests:** With a dish guests choose the size and extras, leave out ingredients and write a note. The price changes at once.
+- **Guests:** Guests can call the waiter or ask for the bill, and see when the order is accepted and when it will be ready. They pay in the shop, not through Klopa.
+- **Business:** New page “Live orders”: new orders and calls arrive by themselves, with a sound, an allergy warning and a colour when a guest waits too long.
+- **Business:** Separate screens for the waiter and the kitchen. Switch them on at the page “Services and QR codes”.
+- **Business:** New page “Tables”: add tables, print QR codes, make a new code and set the rules for orders from tables.
+- **Business:** “New order” for guests without a phone, “All orders” with search, notes and printing, and a bell with notifications.
+- **Business:** The menu has new “Options and extras”: sizes and extras with prices that you attach to several dishes.
+- **Business:** The switch “Taking orders” at the top stops all orders. On the dashboard you can pause only table orders.
+- **Admin:** New page “Orders”: the orders of all shops, with a search by town, shop, status and date.
+
 ## 10. Reservations (2026-12-21)
 
 - **Guests:** Guests reserve a table on the page of the shop without an account: number of guests, day, time, name and phone.

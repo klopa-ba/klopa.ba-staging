@@ -10,7 +10,8 @@ import { seedAccounts } from "../scripts/seed-accounts";
    PostgreSQL. GitHub has one for every check (.github/workflows/check.yml). Without TEST_DATABASE_URL these tests are skipped. */
 const url = process.env.TEST_DATABASE_URL, branch = "00000000-0000-4000-8000-000000000101", day = dayPlus(localTime(new Date()).day, 5);
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => undefined }) }));
+let cookie: string | undefined;
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (cookie ? { value: cookie } : undefined), set: (_: string, value: string) => { cookie = value; } }) }));
 
 describe.skipIf(!url)("at the same moment, on a real PostgreSQL", () => {
   let client: Client, pool: Pool, waiter: string;
@@ -50,5 +51,22 @@ describe.skipIf(!url)("at the same moment, on a real PostgreSQL", () => {
     await client.query("update shop_tables set reservable = (id in ('t3', 't4', 't5')) where branch_id = $1", [branch]);
     const result = await all(9, (i) => guest(i, 18));
     expect([good(result), why(result), (await reserved(18)).sort()]).toEqual([3, ["book.taken"], ["t3", "t4", "t5"]]);
+  });
+  test("many tables order at the same moment: every order gets its own number", async () => {
+    const { orderFromTable, startVisit } = await import("@/server/guest-orders"), { guestOrder } = await import("@/core/order-input"), dish = "00000000-0000-4000-8000-000000003001", size = "00000000-0000-4000-8000-000000004001", small = "00000000-0000-4000-8000-000000005001";
+    await client.query("delete from orders; delete from opening_hours");
+    await client.query("insert into opening_hours (branch_id, weekday, opens, closes) select $1, d, '00:00', '23:59' from generate_series(0, 6) d", [branch]);
+    const { price } = (await client.query("select price from dishes where id = $1", [dish])).rows[0], once = crypto.randomUUID();
+    const send = (id: string) => orderFromTable(guestOrder.parse({ slug: "pizzeria-roma", once: id, total: String(price), lines: JSON.stringify([{ dish, qty: 1, choices: { [size]: [small] } }]) }));
+    const code = async (table: string) => (await client.query("select code from shop_tables where branch_id = $1 and id = $2", [branch, table])).rows[0].code as string;
+    // One guest taps ten times: one order.
+    await startVisit(await code("t1"));
+    expect(good(await all(10, () => send(once)))).toBe(10);
+    expect((await client.query("select number from orders")).rows).toEqual([{ number: 1001 }]);
+    // Ten staff members send at once.
+    const { orderByStaff } = await import("@/server/orders"), { staffOrder } = await import("@/core/order-input");
+    const result = await all(10, () => orderByStaff(waiter, staffOrder.parse({ branch, once: crypto.randomUUID(), table: "t2", total: String(price), lines: JSON.stringify([{ dish, qty: 1, choices: { [size]: [small] } }]) })));
+    expect(why(result)).toEqual([]);
+    expect(result.map((r) => (r.status === "fulfilled" ? r.value : null)).sort()).toEqual(Array.from({ length: 10 }, (_, i) => 1002 + i));
   });
 });

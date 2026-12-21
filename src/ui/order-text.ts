@@ -1,0 +1,12 @@
+import { localTime } from "@/core/hours";
+import { orderNo } from "@/core/orders";
+import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
+import { timeLabel } from "@/i18n/when";
+
+/* Short texts about an order. Not in OrderParts.tsx: pages that are made on the server cannot call functions of a "use client" file. */
+
+/** "K-1005", and for a call the table and what the guest wants. */
+export const orderTitle = (lang: Lang, o: { kind: string; number: number | null; table: string }) => (o.kind === "order" ? orderNo(o.number) : `${fill(translator(lang)("table.n"), { n: o.table })} · ${translator(lang)(`kind.${o.kind}` as TextKey)}`);
+export const orderGuest = (lang: Lang, o: { name: string }) => o.name || translator(lang)("order.guest");
+/** "21.12.2026. 18:45", the same on the server and in every browser. */
+export const orderDate = (at: number) => `${localTime(new Date(at)).day.split("-").reverse().map(Number).join(".")}. ${timeLabel(at)}`;

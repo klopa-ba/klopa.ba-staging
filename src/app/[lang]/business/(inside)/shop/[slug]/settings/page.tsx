@@ -1,8 +1,9 @@
 import { localTime } from "@/core/hours";
-import { addClosedDayAction, removeClosedDayAction, saveDetailsAction } from "@/server/actions";
+import { addClosedDayAction, lateAction, removeClosedDayAction, saveDetailsAction } from "@/server/actions";
 import { takesOrders } from "@/core/find";
 import { guestLink, readKinds } from "@/server/manage-shops";
 import { getCover, getHours } from "@/server/menu";
+import { getOrderRules } from "@/server/orders";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionButton } from "@/ui/ActionButton";
 import { ActionForm } from "@/ui/ActionForm";
@@ -16,6 +17,7 @@ export const instant = false; // private page: read fresh for each person
 
 export default async function SettingsPage(props: ShopProps) {
   const { me, lang, t, shop } = await openShop(props, true), [{ hours, closedDays }, cover, link, kinds] = await Promise.all([getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug), readKinds(me.id, shop.id)]);
+  const rules = shop.services.includes("tables") ? await getOrderRules(me.id, shop.id) : null;
   const branch = <input type="hidden" name="branch" value={shop.id} />;
   return (
     <>
@@ -27,6 +29,7 @@ export default async function SettingsPage(props: ShopProps) {
           <section className="panel stack"><h2>{t("photo.cover")}</h2><CoverForm lang={lang} branch={shop.id} photo={cover} /></section>
         </div>
         <div className="stack">
+          {rules && <section className="panel stack"><div><h2>{t("wait.title")}</h2><p className="sm muted">{t("wait.sub")}</p></div><ActionForm lang={lang} action={lateAction} button="shop.save" keep>{branch}<Field label={t("wait.table")} name="late_order" type="number" min={6} max={120} defaultValue={rules.late_minutes} /></ActionForm></section>}
           <section className="panel stack"><h2>{t("hours.title")}</h2><HoursForm lang={lang} branch={shop.id} hours={hours} /></section>
           <section className="panel stack">
             <h2>{t("hours.closedDays")}</h2>

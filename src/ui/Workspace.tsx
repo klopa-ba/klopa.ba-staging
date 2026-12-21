@@ -3,17 +3,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSelectedLayoutSegments } from "next/navigation";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
-import { signOutAction } from "@/server/actions";
+import { acceptingAction, signOutAction } from "@/server/actions";
+import type { ShopFrame } from "@/server/shop-frame";
 import { useAction } from "./ActionButton";
 import { Icon, type IconName } from "./Icon";
 import { Count, Logo, Pill, STATUS_TONE } from "./kit";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { Toggle } from "./Toggle";
+import { useLive } from "./useLive";
 
-type Shop = { slug: string; name: string; status: string; manages: boolean; link: string; books: boolean; waiting: number };
 type Item = { href: string; icon: IconName; text: TextKey; n?: number };
 type Group = { title?: TextKey; items: (Item | false | undefined)[] };
 type Props = { lang: Lang; person: string; role: string; english: boolean; children: ReactNode } &
-  ({ portal: "business"; shops: Shop[]; isOwner: boolean;
+  ({ portal: "business"; shops: ShopFrame[]; isOwner: boolean;
     /** Admin looks at this one shop with the eyes of the shop. */
     asShop?: boolean } | { portal: "admin"; waiting: number; reported: number; news: { n: number; latest: number } });
 
@@ -26,8 +28,9 @@ export function Workspace(props: Props) {
   if (slug && slug !== last) setLast(slug);
   const shops = props.portal === "business" ? props.shops : [], shop = shops.find((s) => s.slug === (slug ?? last)) ?? shops[0], asShop = props.portal === "business" && props.asShop, base = shop && `/${asShop ? "as" : "shop"}/${shop.slug}`;
   const inShop = segments[0] === "shop", at = asShop ? `${base}${segments[0] ? `/${segments[0]}` : ""}` : !inShop ? (segments[0] === "new" ? "/shops" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/shops";
+  const page = asShop ? segments[0] ?? "" : inShop ? segments[2] ?? "" : "-", live = useLive(lang, shop?.serves && (shop.orders || shop.books) ? shop.id : undefined, page), newOrders = live?.waiting ?? shop?.newOrders ?? 0, bookings = live?.bookings ?? shop?.waiting ?? 0;
   // The bell is quiet as soon as the page was opened, until something newer arrives.
-  const news = props.portal === "admin" ? props.news : null, onNews = segments[0] === "notifications", [heard, setHeard] = useState(0);
+  const news = props.portal === "admin" ? props.news : shop?.news ?? null, onNews = (props.portal === "admin" ? segments[0] : page) === "notifications", [heard, setHeard] = useState(0);
   if (news && onNews && heard !== news.latest) setHeard(news.latest);
   const unread = news && !onNews && heard !== news.latest ? news.n : 0, bell = unread ? fill(t("feed.newN"), { n: unread }) : t("feed.title");
 
@@ -35,7 +38,12 @@ export function Workspace(props: Props) {
     { items: [
       shops.length > 1 && { href: "/", icon: "store", text: "shops.mine" },
       shop && { href: base, icon: "grid", text: "nav.overview" },
-      shop?.books && { href: `${base}/reservations`, icon: "calendar", text: "service.reservations", n: shop.waiting },
+      shop?.orders && { href: `${base}/orders`, icon: "board", text: "board.title", n: newOrders },
+      shop?.screens.includes("waiter") && { href: `${base}/waiter`, icon: "table", text: "screen.waiter" },
+      shop?.screens.includes("kitchen") && { href: `${base}/kitchen`, icon: "menu", text: "screen.kitchen" },
+      shop?.books && { href: `${base}/reservations`, icon: "calendar", text: "service.reservations", n: bookings },
+      shop?.tables && { href: `${base}/tables`, icon: "table", text: "table.title" },
+      shop?.orders && { href: `${base}/history`, icon: "history", text: "hist.title" },
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },
     ] },
     { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.manages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
@@ -47,12 +55,12 @@ export function Workspace(props: Props) {
   ] : [
     { items: [{ href: "/", icon: "grid", text: "adm.overview" }] },
     { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }] },
-    { title: "cust.title", items: [{ href: "/customers", icon: "users", text: "cust.title", n: props.reported }] },
+    { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }] },
     { title: "nav.systemGroup", items: [{ href: "/catalog", icon: "tags", text: "cat.title" }, { href: "/settings", icon: "gear", text: "plat.title" }, { href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "flag", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
   ];
 
   return (
-    <div className={`workspace ${open ? "nav-open" : ""}`} id="workspace">
+    <div className={`workspace ${open ? "nav-open" : ""} ${page === "orders" ? "rail" : ""}`} id="workspace">
       <button className="scrim" aria-label={t("photo.close")} tabIndex={-1} onClick={() => setOpen(false)} />
       <aside className="sidebar">
         <Link href="/" aria-label="Klopa"><Logo /></Link>
@@ -73,12 +81,14 @@ export function Workspace(props: Props) {
           {shop ? (
             <>
               <select id="venue-pick" aria-label={t("nav.pick")} value={shop.slug} disabled={asShop} onChange={(e) => router.push(`/shop/${e.target.value}`)}>{shops.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
-              {shop.status !== "active" && <Pill tone={STATUS_TONE[shop.status]}>{t(`status.${shop.status}` as TextKey)}</Pill>}
+              {shop.status !== "active" ? <Pill tone={STATUS_TONE[shop.status]}>{t(`status.${shop.status}` as TextKey)}</Pill> : shop.orders && (shop.manages
+                ? <Toggle lang={lang} action={acceptingAction} fields={{ branch: shop.id }} on={shop.accepting} name={t("biz.accepting")} yes="biz.accepting" no="biz.paused" /> : !shop.accepting && <Pill tone="amber">{t("biz.paused")}</Pill>)}
             </>
           ) : <strong>{t("admin.platform")}</strong>}
           <span className="grow" />
+          {shop?.status === "active" && shop.orders && <Link className="btn small ink" href={`${base}/new`}><Icon name="plus" />{t("entry.title")}</Link>}
           {shop?.status === "active" && <a className="link hide-mobile" href={shop.link} target="_blank" rel="noopener">{t("services.asGuest")}</a>}
-          <div className="head-tools"><LanguageSwitch lang={lang} english={props.english} />{news && <Link href="/notifications" className={`icon-btn bell ${onNews ? "active" : ""}`} aria-label={bell} title={bell} aria-current={onNews ? "page" : undefined}><Icon name="bell" /><Count n={unread} /></Link>}<Account lang={lang} name={person} sub={role} /></div>
+          <div className="head-tools"><LanguageSwitch lang={lang} english={props.english} />{news && <Link href={shop ? `${base}/notifications` : "/notifications"} className={`icon-btn bell ${onNews ? "active" : ""}`} aria-label={bell} title={bell} aria-current={onNews ? "page" : undefined}><Icon name="bell" /><Count n={unread} /></Link>}<Account lang={lang} name={person} sub={role} /></div>
         </header>
         <main className="work-body">
           {shop?.status === "pending" && <p className="notice amber" style={{ marginBottom: 16 }}>{t("shop.waiting")}</p>}

@@ -10,7 +10,7 @@ PostgreSQL: Supabase online, PGlite in the folder `.local-db` on our computers. 
 |---|---|---|
 | `anon` | `asVisitor` | Guests. Only active shops, and only listed columns |
 | `app_member` | `asMember` | Staff, owners and Admin. The policies ask `app.user_id` |
-| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications and reservations of guests |
+| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications, reservations and orders of guests |
 
 Helper functions for the policies are in the schema `private`, such as `private.manages_branch(id)`.
 
@@ -91,6 +91,27 @@ Guests have no rights on these tables. The server works for them in `src/server/
 **Two guests, one table.** Everything that takes a table first waits for the lock of its shop (`oneAtATime`), then reads what is free, then saves. So requests for one shop go one after the other.
 
 **The guest without an account.** Each reservation has a secret link. The device keeps it in a cookie, the database only its hash. `branches.paused` lists services that are paused.
+
+## Table orders
+
+| Table | What it holds | Who reaches it |
+|---|---|---|
+| `option_groups` | Sizes and extras with prices. `dishes.groups` says which dishes use them, `dishes.parts` which ingredients a guest can leave out | Everybody reads the ones of active shops, owner and manager change |
+| `order_rules` | Steps, extra screens, limits, sounds, and the times for QR codes | Staff read, owner and manager change |
+| `orders` | Orders **and** calls of a table (`kind`: order, waiter, bill), with their step | Owner, manager, waiter, kitchen and Admin. Not drivers |
+| `order_items` | What was ordered, with copies of names, prices and allergens | The same people |
+| `order_log` | Every step with time and person, and the internal notes. Rows are only added | The same people |
+| `shop_seen` | When a person last opened the notifications of a shop | That person |
+
+Guests have no rights on orders. The server works for them in `src/server/guest-orders.ts`: it checks the visit, the opening hours, the pause and the price, and shows only whether the table got an answer.
+
+**A visit.** The QR code contains `shop_tables.code`. Scanning it puts the code, the time and a secret into a cookie. The visit ends after `session_minutes`, or when the shop makes a new code.
+
+**No order twice.** Each order has a one-time key (`once`). Numbers count for each shop, under the lock `oneOrderAtATime`.
+
+**Time.** `private.close_by_time` completes orders whose time is over, and calls that nobody closed. It runs before every reading.
+
+`branches.accepting = false` stops all orders of a shop. `branches.paused` stops one service.
 
 ## Rules for everything we add
 

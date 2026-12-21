@@ -1,8 +1,25 @@
 import { z } from "zod";
+import type { Named } from "./orders";
 import { ALLERGENS, contradicts, LABELS, parseMoney, type Allergen, type Label } from "./menu";
 
 const text = (max: number) => z.string().trim().max(max);
 export const category = z.object({ branch: z.uuid(), id: z.uuid().optional(), name: text(60).min(2), name_en: text(60) });
+/** One thing on every line, with a line between the parts: "Luk | Onion" or "Velika | Large | 3,50". */
+function lines(max: number, priced: boolean) {
+  return z.string().max(4000).default("").transform((x, ctx) => {
+    const list = x.split("\n").map((l) => l.split("|").map((y) => y.trim())).filter((l) => l[0]).map(([name_bs, ...rest]) => {
+      const price = priced && rest.length ? (rest.at(-1) ? parseMoney(rest.at(-1)!) : 0) : 0, name_en = (priced && rest.length < 2 ? "" : rest[0]) ?? "";
+      return { name_bs, name_en, price };
+    });
+    const names = list.map((l) => l.name_bs.toLowerCase());
+    if (list.length <= max && new Set(names).size === names.length && list.every((l) => l.price !== null && l.name_bs.length <= 60 && l.name_en.length <= 60)) return list as (Named & { price: number })[];
+    ctx.addIssue({ code: "custom", message: "lines" });
+    return z.NEVER;
+  });
+}
+/** Sizes, sauces and extras. */
+export const optionGroup = z.object({ branch: z.uuid(), id: z.uuid().optional(), name: text(60).min(2), name_en: text(60), kind: z.enum(["single", "multi"]), choices: lines(30, true).refine((c) => c.length > 0) });
+
 const fields = {
   branch: z.uuid(),
   id: z.uuid().optional(),
@@ -21,6 +38,8 @@ const fields = {
   art: z.string().regex(/^[a-z]+(:[a-z]+)?$/).default("mixed"),
   allergens: z.array(z.enum(ALLERGENS)),
   labels: z.array(z.enum(LABELS)),
+  groups: z.array(z.uuid()).max(20).default([]),
+  parts: lines(30, false),
 };
 const labelsFit = (d: { labels: Label[]; allergens: Allergen[] }) => !contradicts(d.labels, d.allergens);
 

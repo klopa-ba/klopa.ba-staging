@@ -9,14 +9,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | 1 | 5 | 1 | 0 | 6 |
 | 2 | 40 | 18 | 0 | 58 |
 | 3 | 23 | 5 | 0 | 28 |
-| 4 | 0 | 3 | 51 | 54 |
+| 4 | 41 | 8 | 0 | 49 |
 | 5 | 0 | 0 | 23 | 23 |
 | 6 | 0 | 1 | 7 | 8 |
 | 7 | 0 | 0 | 17 | 17 |
 | 8 | 0 | 0 | 39 | 39 |
-| **All** | 68 | 28 | 137 | 233 |
+| **All** | 109 | 33 | 86 | 228 |
 
-5 functions are only for the demo and are not counted.
+10 functions are not needed in staging and are not counted. Their note says why.
 
 ## Customer website
 
@@ -42,25 +42,25 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-SHOP-7 | Recommended dishes | 2 | Done | Done |  |
 | C-SHOP-8 | Daily offer page | 2 | Done | Done |  |
 | C-SHOP-9 | Share the shop | 2 | Done | Done |  |
-| C-SHOP-10 | Closed or paused | 2 | Partly | Done | Opening hours and holidays work. Pausing a service comes with reservations and orders (phases 3 and 4). |
+| C-SHOP-10 | Closed or paused | 2 | Partly | Done | Works: closed, and pausing the whole shop, reservations and table orders. Pausing pickup and delivery comes with them. |
 | C-SHOP-11 | Delivery zones | 6 | – | – |  |
 | C-SHOP-12 | Reviews | 8 | – | – |  |
 | C-SHOP-13 | Public promo codes | 8 | – | – |  |
 | C-DISH-1 | Dish window | 2 | Done | Done |  |
-| C-DISH-2 | Sizes and extras | 4 | – | – |  |
-| C-DISH-3 | Remove ingredients | 4 | – | – |  |
-| C-DISH-4 | Note for a dish | 4 | – | – |  |
-| C-DISH-5 | Quantity | 4 | – | – |  |
-| C-DISH-6 | Add to cart | 4 | – | – |  |
-| C-CART-1 | Cart | 4 | – | – |  |
-| C-CART-2 | Change quantity, empty the cart | 4 | – | – |  |
+| C-DISH-2 | Sizes and extras | 4 | Done | Done |  |
+| C-DISH-3 | Remove ingredients | 4 | Done | Done |  |
+| C-DISH-4 | Note for a dish | 4 | Done | Done |  |
+| C-DISH-5 | Quantity | 4 | Done | Done |  |
+| C-DISH-6 | Add to cart | 4 | Done | Done |  |
+| C-CART-1 | Cart | 4 | Partly | Done | For orders at a table. Delivery fee, minimum and discounts come with phases 5, 6 and 8. |
+| C-CART-2 | Change quantity, empty the cart | 4 | Done | Done |  |
 | C-CART-3 | Delivery or pickup | 5 | – | – |  |
 | C-CART-4 | Promo code | 8 | – | – |  |
 | C-CART-5 | Use a loyalty reward | 8 | – | – |  |
 | C-CHECKOUT-1 | One-page order | 5 | – | – |  |
 | C-CHECKOUT-2 | As soon as possible or later | 5 | – | – |  |
 | C-CHECKOUT-3 | Change needed | 5 | – | – |  |
-| C-CHECKOUT-4 | Price check before sending | 4 | – | – |  |
+| C-CHECKOUT-4 | Price check before sending | 4 | Done | Done |  |
 | C-CHECKOUT-5 | Refusals | 5 | – | – |  |
 | C-ORDER-1 | Follow an order | 5 | – | – |  |
 | C-ORDER-2 | Cancel an order | 5 | – | – |  |
@@ -69,11 +69,11 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-ORDER-5 | Order again | 5 | – | – |  |
 | C-ORDER-6 | Write a review | 8 | – | – |  |
 | C-ORDER-7 | Complaint | 8 | – | – |  |
-| C-TABLE-1 | Scan a table code | 4 | – | – |  |
-| C-TABLE-2 | Table session | 4 | – | – |  |
-| C-TABLE-3 | Call the waiter or ask for the bill | 4 | – | – |  |
-| C-TABLE-4 | Send an order to the waiter | 4 | – | – |  |
-| C-TABLE-5 | Request status | 4 | – | – |  |
+| C-TABLE-1 | Scan a table code | 4 | Done | Done |  |
+| C-TABLE-2 | Table session | 4 | Done | Done |  |
+| C-TABLE-3 | Call the waiter or ask for the bill | 4 | Done | Done |  |
+| C-TABLE-4 | Send an order to the waiter | 4 | Done | Done |  |
+| C-TABLE-5 | Request status | 4 | Done | Done |  |
 | C-RESERVE-1 | Reserve | 3 | Done | Done |  |
 | C-RESERVE-2 | Reserve without an account | 3 | Done | Done |  |
 | C-RESERVE-3 | Choose an area or a table | 3 | Done | Done |  |
@@ -99,17 +99,17 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 
 | No. | Function | Phase | Works | Looks | What is missing |
 |---|---|---|---|---|---|
-| B-HOME-1 | Home page | 4 | Partly | Partly | Shows the menu, daily offer and hours. No orders and reservations. |
+| B-HOME-1 | Home page | 4 | Partly | Partly | Shows orders and reservations of today, best-selling dishes, menu and hours. Revenue charts and ratings come with phase 8. |
 | B-HOME-2 | Choose the shop | 1 | Done | Done |  |
 | B-HOME-3 | Menu on a phone | 1 | Done | Done |  |
-| B-HOME-4 | Accept orders on or off | 4 | – | – |  |
-| B-HOME-5 | Pause one service | 3 | Partly | Done | Reservations can be paused. The other services get the same button when they are built. |
+| B-HOME-4 | Accept orders on or off | 4 | Done | Done |  |
+| B-HOME-5 | Pause one service | 3 | Partly | Done | Reservations and table orders can be paused. Pickup and delivery get the same button when they are built. |
 | B-SERVICES-1 | Services page | 2 | Partly | Done | Services, link and history. No staff screens. |
 | B-SERVICES-2 | Ask for other services | 2 | Done | Done |  |
 | B-SERVICES-3 | Marketplace or direct link | 2 | Done | Done |  |
 | B-SERVICES-4 | Links and QR codes per service | 2 | Partly | Done | For the menu and the daily offer. The others come with their services. |
 | B-SERVICES-5 | A function that is off | 7 | – | – |  |
-| B-SERVICES-6 | Optional staff screens | 4 | – | – |  |
+| B-SERVICES-6 | Optional staff screens | 4 | Partly | Done | Waiter and kitchen. The driver screen comes with delivery (phase 6). |
 | B-MENU-1 | Menu page | 2 | Done | Done |  |
 | B-MENU-2 | Edit live or prepare a draft | 2 | Done | Done |  |
 | B-MENU-3 | Categories | 2 | Done | Done |  |
@@ -117,48 +117,48 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-MENU-5 | Dish available or sold out | 2 | Done | Done |  |
 | B-MENU-6 | Old price | 2 | Partly | Done | Works with the 30-day rule. Online or in the shop comes with ordering (phase 4). |
 | B-MENU-7 | Allergens and labels | 2 | Done | Done |  |
-| B-MENU-8 | Ingredients that can be removed | 4 | – | – |  |
-| B-MENU-9 | Option groups | 4 | – | – |  |
+| B-MENU-8 | Ingredients that can be removed | 4 | Done | Done |  |
+| B-MENU-9 | Option groups | 4 | Done | Done |  |
 | B-MENU-10 | Delete a dish | 2 | Done | Done |  |
 | B-DAILY-1 | Daily offer | 2 | Done | Done |  |
 | B-LANGUAGES-1 | Languages | 2 | Done | Done |  |
 | B-LANGUAGES-2 | Translate | 2 | Done | Done |  |
-| B-ORDERS-1 | Order board | 4 | – | – |  |
-| B-ORDERS-2 | New order sound | 4 | – | – |  |
-| B-ORDERS-3 | Choice of sounds | 4 | – | – |  |
-| B-ORDERS-4 | Accept | 4 | – | – |  |
-| B-ORDERS-5 | Next step | 4 | – | – |  |
-| B-ORDERS-6 | Short or full steps | 4 | – | – |  |
-| B-ORDERS-7 | Automatic completion | 4 | – | – |  |
-| B-ORDERS-8 | Five more minutes | 4 | – | – |  |
-| B-ORDERS-9 | Decline | 4 | – | – |  |
+| B-ORDERS-1 | Order board | 4 | Partly | Done | Orders and calls of tables. The filter by kind of order comes with pickup (phase 5). |
+| B-ORDERS-2 | New order sound | 4 | Done | Done |  |
+| B-ORDERS-3 | Choice of sounds | 4 | Done | Done |  |
+| B-ORDERS-4 | Accept | 4 | Done | Done |  |
+| B-ORDERS-5 | Next step | 4 | Done | Done |  |
+| B-ORDERS-6 | Short or full steps | 4 | Done | Done |  |
+| B-ORDERS-7 | Automatic completion | 4 | Done | Done |  |
+| B-ORDERS-8 | Five more minutes | 4 | Done | Done |  |
+| B-ORDERS-9 | Decline | 4 | Done | Done |  |
 | B-ORDERS-10 | Did not come | 5 | – | – |  |
 | B-ORDERS-11 | Correct a completed order | 5 | – | – |  |
-| B-ORDERS-12 | Waiting colours | 4 | – | – |  |
-| B-ORDERS-13 | Print a kitchen ticket | 4 | – | – |  |
+| B-ORDERS-12 | Waiting colours | 4 | Done | Done |  |
+| B-ORDERS-13 | Print a kitchen ticket | 4 | Done | Done |  |
 | B-ORDERS-14 | Test order | – | Not needed | Not needed | Only for the demo. |
-| B-REQUESTS-1 | Accept a request | 4 | – | – |  |
-| B-REQUESTS-2 | Decline a request | 4 | – | – |  |
-| B-REQUESTS-3 | More time, done | 4 | – | – |  |
-| B-REQUESTS-4 | Correct a finished request | 4 | – | – |  |
-| B-REQUESTS-5 | Reminder and stronger alert | 4 | – | – |  |
-| B-REQUESTS-6 | Confirm a finished request | 4 | – | – |  |
+| B-REQUESTS-1 | Accept a request | 4 | Done | Done |  |
+| B-REQUESTS-2 | Decline a request | 4 | Done | Done |  |
+| B-REQUESTS-3 | More time, done | 4 | Done | Done |  |
+| B-REQUESTS-4 | Correct a finished request | 4 | Done | Done |  |
+| B-REQUESTS-5 | Reminder and stronger alert | 4 | Done | Done |  |
+| B-REQUESTS-6 | Confirm a finished request | 4 | Not needed | Not needed | No button in the prototype either. Staff correct a wrong completion. |
 | B-CASH-1 | Money received | 5 | – | – |  |
 | B-CASH-2 | Take back "money received" | 5 | – | – |  |
 | B-CASH-3 | Cash page | 5 | – | – |  |
 | B-CASH-4 | Close the day | 5 | – | – |  |
-| B-ENTRY-1 | New order by staff | 4 | – | – |  |
+| B-ENTRY-1 | New order by staff | 4 | Partly | Done | For tables. Pickup and delivery by phone come with phases 5 and 6. |
 | B-ENTRY-2 | Address on the map | 6 | – | – |  |
 | B-ENTRY-3 | Promo code | 8 | – | – |  |
-| B-STAFF-1 | Waiter | 4 | Partly | – | Has an account and sees only one shop. No own screen yet. |
-| B-STAFF-2 | Kitchen | 4 | Partly | – | Has an account. No own screen yet. |
+| B-STAFF-1 | Waiter | 4 | Done | Done |  |
+| B-STAFF-2 | Kitchen | 4 | Done | Done |  |
 | B-STAFF-3 | Driver | 6 | Partly | – | Has an account. No own screen yet. |
 | B-STAFF-4 | Assign a driver | 6 | – | – |  |
 | B-STAFF-5 | Failed delivery | 6 | – | – |  |
-| B-HISTORY-1 | Search and filters | 4 | – | – |  |
-| B-HISTORY-2 | Order details | 4 | – | – |  |
-| B-HISTORY-3 | Internal note | 4 | – | – |  |
-| B-HISTORY-4 | Print a receipt | 4 | – | – |  |
+| B-HISTORY-1 | Search and filters | 4 | Done | Done |  |
+| B-HISTORY-2 | Order details | 4 | Partly | Done | No other orders of the same guest, because a guest at a table has no account (phase 5). |
+| B-HISTORY-3 | Internal note | 4 | Done | Done |  |
+| B-HISTORY-4 | Print a receipt | 4 | Done | Done |  |
 | B-RESERVATIONS-1 | Reservations page | 3 | Done | Done |  |
 | B-RESERVATIONS-2 | Confirm or decline | 3 | Partly | Done | The guest sees the reason under “My reservations”. No notification is sent yet. |
 | B-RESERVATIONS-3 | Choose tables | 3 | Done | Done |  |
@@ -176,15 +176,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-FLOOR-6 | Calendar | 3 | Done | Done |  |
 | B-FLOOR-7 | Reservation window | 3 | Done | Done |  |
 | B-FLOOR-8 | Plan settings | 3 | Done | Done |  |
-| B-TABLES-1 | Add tables | 4 | – | – |  |
-| B-TABLES-2 | Change or delete a table | 4 | – | – |  |
-| B-TABLES-3 | New QR code | 4 | – | – |  |
-| B-TABLES-4 | Print QR codes | 4 | – | – |  |
-| B-TABLES-5 | Rules for QR orders | 4 | – | – |  |
-| B-TABLES-6 | Table bill | 4 | – | – |  |
-| B-TABLES-7 | New order from a table | 4 | – | – |  |
-| B-TABLES-8 | Orders of one table on the board | 4 | – | – |  |
-| B-TABLES-9 | Live tables or setup | 4 | – | – |  |
+| B-TABLES-1 | Add tables | 4 | Done | Done |  |
+| B-TABLES-2 | Change or delete a table | 4 | Done | Done |  |
+| B-TABLES-3 | New QR code | 4 | Done | Done |  |
+| B-TABLES-4 | Print QR codes | 4 | Done | Done |  |
+| B-TABLES-5 | Rules for QR orders | 4 | Done | Done |  |
+| B-TABLES-6 | Table bill | 4 | Not needed | Not needed | Decision of the owners: Klopa only sends the order, and guests pay at the cash register of the shop. |
+| B-TABLES-7 | New order from a table | 4 | Not needed | Not needed | No button in the prototype either. The table is chosen in “New order”. |
+| B-TABLES-8 | Orders of one table on the board | 4 | Not needed | Not needed | No button in the prototype either. The search in “All orders” finds the orders of one table. |
+| B-TABLES-9 | Live tables or setup | 4 | Not needed | Not needed | Decision of the owners: Klopa only sends the order, and guests pay at the cash register of the shop. |
 | B-DELIVERY-1 | Draw zones | 6 | – | – |  |
 | B-DELIVERY-2 | Price of a zone | 6 | – | – |  |
 | B-PROMO-1 | Offers page | 8 | – | – |  |
@@ -211,15 +211,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-SETTINGS-2 | Business types and food | 2 | Done | Done |  |
 | B-SETTINGS-3 | Opening hours | 2 | Done | Done |  |
 | B-SETTINGS-4 | Holidays | 2 | Done | Done |  |
-| B-SETTINGS-5 | Waiting limits | 4 | – | – |  |
-| B-SETTINGS-6 | Notifications | 4 | – | – |  |
+| B-SETTINGS-5 | Waiting limits | 4 | Partly | Done | For tables. The limit for pickup comes with phase 5. |
+| B-SETTINGS-6 | Notifications | 4 | Partly | Done | Orders, calls and reservations. Messages come with phase 8. |
 
 ## Admin portal
 
 | No. | Function | Phase | Works | Looks | What is missing |
 |---|---|---|---|---|---|
-| A-HOME-1 | Overview | 2 | Partly | Done | Counts what exists. Orders, revenue and customers come with the services. |
-| A-HOME-2 | All orders | 4 | – | – |  |
+| A-HOME-1 | Overview | 2 | Partly | Done | Counts what exists. Orders have their own page. Revenue and Klopa's income come with phase 7. |
+| A-HOME-2 | All orders | 4 | Done | Done |  |
 | A-HOME-3 | Notifications | 2 | Partly | Done | Registrations, new shops, requests and reminders. The other kinds come with the services. |
 | A-SHOPS-1 | List of shops | 2 | Partly | Done | No filter by package, because packages come in phase 7. |
 | A-SHOPS-2 | Add a shop | 2 | Done | Done |  |

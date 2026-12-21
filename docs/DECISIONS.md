@@ -4,9 +4,7 @@ Newest group first. A decision stays here when it is replaced: write the new one
 
 ## Open
 
-| Question | Needed before | Where it is explained |
-|---|---|---|
-| Does Klopa keep the table bill, or only send the order to the waiter? | Phase 4 | [functions/README.md](functions/README.md) |
+Nothing is open now.
 
 ## Owners
 
@@ -14,6 +12,8 @@ All from 21 December 2026.
 
 | Decision | Reason |
 |---|---|
+| **Klopa only sends the order of a table to the staff.** No open table bill, no "paid" button. Guests pay at the cash register of the shop | Simpler, and the shop needs its fiscal cash register anyway |
+| Worker PINs for a shared tablet can wait | Table orders are more useful first |
 | Staging copies the functions **and the look** of the prototype. A difference must have a reason in the list of progress | The first staging pages looked different, and the prototype had already been agreed |
 | One list of progress for all functions, with function and look apart | Nothing of the prototype may be forgotten |
 | Vercel's free plan, on the personal account of one owner. The GitHub project stays public | Staging must cost nothing. An organisation's private project needs a paid plan |
@@ -57,7 +57,10 @@ All from 21 December 2026.
 | Styles and drawings are copied from the prototype by a script | They can never drift apart by hand |
 | Nothing special from Vercel (database, storage, timed jobs) | We can move the app later |
 | Migrations run before each online build | Nobody needs the online database password at home. A failed one changes nothing |
-| Worker PINs (B-LOYALTY-7) come after phase 3, before phase 4. This replaces "in phase 3" | Reservations work without them, and they are a separate piece of work |
+| Replaced by the owners: worker PINs (B-LOYALTY-7) wait. Before: after phase 3, before phase 4 | Reservations work without them, and they are a separate piece of work |
+| Open pages ask for news every few seconds, instead of a permanent connection | Works on every free plan and after every lost connection. The answer is small |
+| Orders and calls of a table are in one table, `orders` | They share the steps, the times and the board, as in the prototype |
+| What the clock closes is closed before every reading, not by a timed job | No extra service, and nobody ever sees an old state |
 | One lock for each shop, not a rule in the table, stops two guests from getting one table | The rules also count all seats, blocked times and guests who stay longer. A test on real PostgreSQL proves it |
 | A guest without an account is known by a secret link in a cookie | No password, and it can be opened on another device |
 | A risky customer has 3 missed reservations. In the prototype it is 3 orders | There are no orders yet |

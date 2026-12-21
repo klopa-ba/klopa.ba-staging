@@ -1,0 +1,30 @@
+import "server-only";
+import { sql } from "kysely";
+import { canHost, canManage, canServe, type Role } from "@/core/accounts";
+import { SCREENS, type Screen } from "@/core/orders";
+import { asMember } from "@/db";
+import { bookingsAhead } from "./bookings";
+import { guestLink } from "./manage-shops";
+import { newOrders } from "./orders";
+import { unreadNews } from "./shop-news";
+
+type Listed = { id: string; slug: string; name: string; status: string; services: string[]; role: Role | undefined };
+
+/** What the menu and the head of the Business portal need to know about every shop of a person. */
+export async function shopFrames(me: string, shops: Listed[]) {
+  const only = shops.map((s) => s.id);
+  if (!only.length) return [];
+  const [ahead, orders, unread, extra] = await Promise.all([
+    bookingsAhead(me, only), newOrders(me), unreadNews(me, only),
+    asMember(me, async (db) => new Map((await db.selectFrom("branches as b").leftJoin("order_rules as r", "r.branch_id", "b.id").select(["b.id", "b.accepting", sql<string[] | null>`r.screens`.as("screens")]).where("b.id", "in", only).execute()).map((b) => [b.id, b]))),
+  ]);
+  return Promise.all(shops.map(async ({ id, slug, name, status, services, role }) => {
+    const mine = ahead.filter((b) => b.branch === id), open = orders.get(id), tables = services.includes("tables"), x = extra.get(id);
+    return {
+      id, slug, name, status, manages: canManage(role), link: await guestLink(slug), books: canHost(role) && (services.includes("reservations") || mine.length > 0), waiting: mine.filter((b) => b.waiting).length,
+      serves: canServe(role), orders: canServe(role) && (tables || Boolean(open)), tables: tables && canManage(role), newOrders: open?.waiting ?? 0, accepting: x?.accepting ?? true,
+      screens: tables && canServe(role) ? SCREENS.filter((s): s is Screen => (x?.screens ?? []).includes(s)) : [], news: unread.get(id) ?? { n: 0, latest: 0 },
+    };
+  }));
+}
+export type ShopFrame = Awaited<ReturnType<typeof shopFrames>>[number];

@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { localTime } from "@/core/hours";
+import { formatMoney } from "@/core/menu";
+import { orderNo } from "@/core/orders";
+import { fill, plural } from "@/i18n/texts";
+import { whenLabel } from "@/i18n/when";
+import { readShopNews } from "@/server/shop-news";
+import { openShop, type ShopProps } from "@/server/shop-page";
+import { Icon } from "@/ui/Icon";
+import { Empty, Pill, WorkTitle } from "@/ui/kit";
+import { ShopSeen } from "@/ui/ShopSeen";
+
+export const instant = false; // private page: read fresh for each person
+
+/** What guests did, one block for each day. */
+export default async function ShopNotificationsPage(props: ShopProps) {
+  const { me, lang, t, shop, base } = await openShop(props), news = await readShopNews(me.id, shop.id), today = localTime(new Date()).day, days = [...new Set(news.map((n) => localTime(n.at).day))];
+  const format = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { ...o, timeZone: "Europe/Sarajevo" }), date = format({ weekday: "long", day: "numeric", month: "long" }), time = format({ timeStyle: "short" });
+  return (
+    <>
+      <ShopSeen branch={shop.id} />
+      <WorkTitle title={t("note.title")} sub={t("note.sub")} />
+      {!news.length ? <Empty title={t("feed.none")} text={t("note.none")} /> : (
+        <section className="panel feed">
+          {days.map((d) => {
+            const list = news.filter((n) => localTime(n.at).day === d);
+            return (
+              <div key={d}>
+                <h2>{date.format(list[0].at)}</h2>
+                <ul>{list.map((n) => (
+                  <li key={n.id} className={n.fresh ? "new" : ""}>
+                    <Link className="feed-main" href={`${base}/${n.page}`}>
+                      <span className={`feed-ic ${n.kind === "order" || n.kind === "booking" ? "green" : "amber"}`}><Icon name={n.icon} /></span>
+                      <span className="grow"><strong>{n.kind === "booking" ? fill(t("alert.booking"), { n: whenLabel(lang, n.when, today) }) : fill(t(`alert.${n.kind}`), { n: n.table })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}
+                        <span className="feed-text">{n.kind === "booking" ? `${n.name}, ${plural(lang, n.guests, "guests")}` : n.kind === "order" ? `${orderNo(n.number)}, ${formatMoney(n.total)}` : ""}</span></span>
+                      <time className="num">{time.format(n.at)}</time>
+                    </Link>
+                  </li>
+                ))}</ul>
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </>
+  );
+}

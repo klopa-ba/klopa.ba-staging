@@ -7,7 +7,7 @@ export const instant = false; // private page: read fresh for each person
 export default async function MenuPage(props: ShopProps) {
   const { me, lang, shop, manages } = await openShop(props);
   // Waiters and the kitchen always see the menu that guests see, never the draft.
-  if (!manages) return <MenuEditor lang={lang} branch={shop.id} manages={false} draft={false} previous={false} menu={await getMenu(me.id, shop.id)} foods={[]} limits={{}} />;
-  const [{ draft, previous, menu }, foods, limits] = await Promise.all([getEditedMenu(me.id, shop.id), listFoods(me.id), oldPriceLimits(me.id, shop.id)]);
-  return <MenuEditor lang={lang} branch={shop.id} manages draft={draft} previous={Boolean(previous)} menu={menu} foods={foods} limits={limits} />;
+  if (!manages) return <MenuEditor lang={lang} branch={shop.id} manages={false} draft={false} previous={false} menu={await getMenu(me.id, shop.id)} groups={[]} foods={[]} limits={{}} />;
+  const [{ draft, previous, menu, groups }, foods, limits] = await Promise.all([getEditedMenu(me.id, shop.id), listFoods(me.id), oldPriceLimits(me.id, shop.id)]);
+  return <MenuEditor lang={lang} branch={shop.id} manages draft={draft} previous={Boolean(previous)} menu={menu} groups={groups} foods={foods} limits={limits} />;
 }

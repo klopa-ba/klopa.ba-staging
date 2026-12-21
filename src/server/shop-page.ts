@@ -5,7 +5,7 @@ import { translator, type Lang } from "@/i18n/texts";
 import { getAdmin, getMember, requireMember } from "./access";
 import { getMyShop } from "./my-shops";
 
-export type ShopProps = { params: Promise<{ lang: Lang; slug: string }>;
+export type ShopProps = { params: Promise<{ lang: Lang; slug: string }>; searchParams?: Promise<Record<string, string | string[]>>;
   /** Admin looks at the shop as the shop does. The addresses then begin with "as" and not with "shop". */
   as?: boolean };
 

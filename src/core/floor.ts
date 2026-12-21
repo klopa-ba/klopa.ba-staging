@@ -41,6 +41,30 @@ export function importPlan(now: Floor[], file: Floor[], extraName: string): Floo
   return floors;
 }
 
+/** Free places under everything that is already on a floor. */
+function places(f: Floor, n: number) {
+  const step = 160, bottom = Math.max(0, ...f.tables.map((t) => t.y + t.h / 2), ...f.objects.map((o) => o.y + o.h / 2), ...f.sections.flatMap((s) => s.points.map((p) => p[1])));
+  return Array.from({ length: n }, (_, i) => ({ x: 100 + (i % 8) * step, y: bottom + 100 + Math.floor(i / 8) * step }));
+}
+const newKey = () => crypto.randomUUID().slice(0, 13);
+/** Tables that go on the floor with this name. A new name makes a new floor. */
+function put(floors: Floor[], area: string, make: (f: Floor) => FloorTable[]): Floor[] {
+  const here = floors.find((f) => f.name === area) ?? { id: `f-${newKey()}`, name: area, tables: [], sections: [], objects: [] };
+  const next = { ...here, tables: [...here.tables, ...make(here)] };
+  // The empty floor that every shop starts with goes away, when the first tables get another name.
+  const kept = floors.filter((f) => f.tables.length || f.sections.length || f.objects.length || f.name === area);
+  return kept.some((f) => f.id === here.id) ? kept.map((f) => (f.id === here.id ? next : f)) : [...kept, next];
+}
+const SIZE = 110;
+export const addTables = (floors: Floor[], names: string[], seats: number, area: string) =>
+  put(floors, area, (f) => { const at = places(f, names.length); return names.map((num, i) => ({ id: `t-${newKey()}`, num, seats, shape: seats > 6 ? "rect" : "square", ...at[i], w: SIZE, h: SIZE, rot: 0, reservable: true })); });
+/** Changes one table. In another area it gets a free place there. */
+export function moveTable(floors: Floor[], id: string, values: { num: string; seats: number }, area: string): Floor[] {
+  const from = floors.find((f) => f.tables.some((t) => t.id === id))!, table = { ...from.tables.find((t) => t.id === id)!, ...values };
+  if (from.name === area) return floors.map((f) => (f === from ? { ...f, tables: f.tables.map((t) => (t.id === id ? table : t)) } : f));
+  return put(floors.map((f) => (f === from ? { ...f, tables: f.tables.filter((t) => t.id !== id) } : f)), area, (f) => [{ ...table, ...places(f, 1)[0] }]);
+}
+
 // ---------- One day on the plan ----------
 export type DayBooking = Times & { id: string; name: string; phone: string; note: string; guests: number; tableIds: string[] };
 const STATUS = { pending: "pending", confirmed: "booked", seated: "seated", done: "done", noshow: "noshow" } as const;

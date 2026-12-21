@@ -19,6 +19,8 @@ export const roleIn = (roles: { business_id: string; branch_id: string | null; r
 export const canManage = (role?: Role) => role === "owner" || role === "manager";
 /** Works with reservations and sees who comes. PostgreSQL checks the same in private.hosts_branch. */
 export const canHost = (role?: Role) => canManage(role) || role === "waiter";
+/** Works with orders: everybody except drivers. */
+export const canServe = (role?: Role) => canHost(role) || role === "kitchen";
 
 const access = { role: z.enum(STAFF_ROLES), branches: z.array(z.uuid()).min(1).max(50) };
 /**

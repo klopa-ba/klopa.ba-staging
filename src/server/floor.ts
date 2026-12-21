@@ -8,6 +8,7 @@ import { asMember, asSystem } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { cancelOnPlan, changeVisit, find, hostWork, loadShop, moveToTable, readRules, saveOnPlan, walkIn, type Loaded, type Tx } from "./bookings";
 import { logForShop } from "./menu";
+import { oneOrderAtATime } from "./orders";
 
 type Drawn = Pick<Floor, "id" | "name" | "sections" | "objects">;
 
@@ -21,7 +22,7 @@ export async function readPlan(tx: Tx, branch: string, empty: string): Promise<{
   return { floors, revision: plan?.revision ?? 0 };
 }
 
-async function savePlan(tx: Tx, l: Loaded, me: string, branch: string, floors: Floor[], revision: number, empty: string) {
+export async function savePlan(tx: Tx, l: Loaded, me: string, branch: string, floors: Floor[], revision: number, empty: string) {
   const now = await readPlan(tx, branch, empty);
   if (now.revision !== revision) throw new Refused("floor.changedElsewhere");
   const planned = new Map(floors.flatMap((f) => f.tables).map((t) => [t.id, t]));
@@ -29,6 +30,9 @@ async function savePlan(tx: Tx, l: Loaded, me: string, branch: string, floors: F
     const seats = b.tableIds.reduce((n, id) => n + (planned.get(id)?.seats ?? 0), 0);
     if (b.tableIds.some((id) => !planned.get(id)?.reservable) || seats < b.guests) throw new Refused("floor.inUse");
   }
+  await oneOrderAtATime(tx, branch); // no order may arrive for a table that is just going away
+  const ordered = await tx.selectFrom("orders").select("table_id").where("branch_id", "=", branch).where("status", "not in", ["completed", "rejected"]).execute();
+  if (ordered.some((o) => o.table_id && !planned.has(o.table_id))) throw new Refused("table.inUse");
   const drawn = JSON.stringify(floors.map(({ id, name, sections, objects }) => ({ id, name, sections, objects }))), next = revision + 1;
   await tx.insertInto("floor_plans").values({ branch_id: branch, floors: drawn, revision: next }).onConflict((c) => c.column("branch_id").doUpdateSet({ floors: drawn, revision: next })).execute();
   // First all tables go away, then the planned ones come back. So two tables can also swap their numbers.

@@ -17,7 +17,7 @@ export const CARD_TEXTS = {
 export const MENU_LANG_COOKIE = "menu_lang";
 
 export type Translations = Partial<Record<MenuLang, { name?: string; desc?: string }>>;
-export type Translated = { name_bs: string; translations: unknown };
+export type Translated = { name_bs: string; translations?: unknown };
 const of = (x: Translated) => (x.translations ?? {}) as Translations;
 export const isDone = (x: Translated, lang: MenuLang) => Boolean(of(x)[lang]?.name);
 export const wordsOf = (x: Translated, lang: MenuLang) => ({ name: of(x)[lang]?.name ?? "", desc: of(x)[lang]?.desc ?? "" });

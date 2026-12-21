@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from "react";
 import { WEEK } from "@/core/hours";
 import { ALLERGENS, formatAmount, formatMoney, LABELS } from "@/core/menu";
+import type { Group } from "@/core/orders";
 import { translator, type Lang } from "@/i18n/texts";
 import { saveDailyAction, saveDishAction } from "@/server/actions";
 import type { Dish, Menu } from "@/server/menu";
@@ -14,12 +15,12 @@ import { Modal } from "./Modal";
 import { addPhoto } from "./shrink";
 
 type Name = { id: string; name_bs: string; name_en: string };
-type Props = { lang: Lang; branch: string; dish?: Dish; menu: Menu; onClose: () => void } &
+type Props = { lang: Lang; branch: string; dish?: Dish; menu: Menu; groups: Group[]; onClose: () => void } &
   ({ daily?: undefined; category?: string; foods: Name[]; limit?: number; draft: boolean } | { daily: number[] });
 
 /** The window for one dish of the menu, or with `daily` for one of the daily offer. */
 export function DishForm(props: Props) {
-  const { lang, branch, dish, menu, onClose } = props, t = translator(lang), id = useId();
+  const { lang, branch, dish, menu, groups, onClose } = props, t = translator(lang), id = useId();
   const [copy, setCopy] = useState<Dish>(), start = dish ?? copy; // a daily dish can begin as a copy of a dish from the menu
   const [art, setArt] = useState(dish?.art ?? "mixed"), [photo, setPhoto] = useState(dish?.photo ?? null), [file, setFile] = useState<{ file: File; url: string }>();
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
@@ -93,6 +94,8 @@ export function DishForm(props: Props) {
             <Field label={t("menu.highlight")} hint={t("menu.highlightHint")} name="highlight" defaultValue={start?.highlight_bs} maxLength={30} required={false} />
             <Field label={t("menu.highlightEn")} name="highlight_en" defaultValue={start?.highlight_en} maxLength={30} required={false} />
           </div>
+          {groups.length > 0 && <Checks label={t("opt.title")} name="groups" chosen={start?.groups} options={groups.map((g) => ({ id: g.id, text: say(lang, g) }))} />}
+          <TextField label={t("opt.parts")} hint={t("opt.partsHint")} name="parts" rows={3} defaultValue={start?.parts.map((p) => [p.name_bs, p.name_en].filter(Boolean).join(" | ")).join("\n")} />
           <Checks label={t("menu.allergens")} name="allergens" chosen={start?.allergens} options={ALLERGENS.map((a) => ({ id: a, text: t(`allergen.${a}`) }))} />
           {!props.daily && <div className="checks"><label className="check"><input type="checkbox" name="recommended" defaultChecked={dish?.recommended} />{t("menu.recommended")}</label></div>}
         </div>

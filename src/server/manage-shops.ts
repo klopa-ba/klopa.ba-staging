@@ -17,9 +17,11 @@ const COLORS = [["#1f6673", "#a8d5d3"], ["#7c1f1f", "#e8b48a"], ["#35603d", "#c5
 /* PostgreSQL checks every change: details and hours need the owner or manager, everything else needs Admin. */
 
 /** Address of a shop for guests. It is printed in QR codes. Online, WEB_URL must be set. */
-export async function guestLink(slug: string) {
+export const guestLink = async (slug: string) => `${await website()}/shop/${slug}`;
+/** Where the pages of guests are. */
+export async function website() {
   const host = (await headers()).get("host") ?? "";
-  return `${process.env.WEB_URL?.replace(/\/$/, "") || `http://${host.replace(/^(business|admin)\./, "")}`}/shop/${slug}`;
+  return process.env.WEB_URL?.replace(/\/$/, "") || `http://${host.replace(/^(business|admin)\./, "")}`;
 }
 
 // ---------- By the owner or manager ----------

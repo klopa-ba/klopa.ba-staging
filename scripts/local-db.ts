@@ -44,8 +44,14 @@ export const seedTables = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'bistro-park' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from shop_tables)")).rows.length;
   if (missing) await run(db, "seed-tables.sql");
 };
+/** Also for a database from phase 3, which has the tables but no sizes, extras and orders. */
+export const seedOrders = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from option_groups) and not exists (select 1 from orders)")).rows.length;
+  if (missing) await run(db, "seed-orders.sql");
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
   await seedTables(db);
+  await seedOrders(db);
 }

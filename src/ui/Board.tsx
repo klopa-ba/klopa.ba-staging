@@ -1,0 +1,161 @@
+"use client";
+import { useState } from "react";
+import { MIN } from "@/core/hours";
+import { formatMoney } from "@/core/menu";
+import { canReject, isOpen, nextStep, SOUND_NAMES, unanswered, waiting, type Status } from "@/core/orders";
+import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
+import { timeLabel } from "@/i18n/when";
+import { acceptOrderAction, moreTimeAction, soundAction, stepOrderAction, workflowAction } from "@/server/actions";
+import type { BoardData, OrderView } from "@/server/orders";
+import { useAction } from "./ActionButton";
+import { Icon } from "./Icon";
+import { Empty, WorkTitle } from "./kit";
+import { Modal } from "./Modal";
+import { AtTable, Items, OrderNote, Print, reasonOf, Slip } from "./OrderParts";
+import { orderTitle } from "./order-text";
+import { AcceptWindow, FixWindow, OrderWindow, RejectWindow } from "./OrderWindows";
+import { Choice } from "./Segment";
+import { play, setSound, useSound } from "./sounds";
+import { useNow } from "./useNow";
+
+type Props = { lang: Lang; shop: { id: string; name: string }; data: BoardData; manages: boolean };
+type Open = { what: "accept" | "reject" | "fix" | "show"; id: string };
+const COLUMNS = { full: ["new", "accepted", "preparing", "ready", "completed"], simple: ["new", "inprogress", "completed"] } as const;
+/** Finished orders on the board. The rest is in the history. */
+const DONE = 8;
+
+/** What everybody who works with orders needs: the windows, the time and one tap to the next step. */
+function useOrders({ lang, shop, data }: Omit<Props, "manages">) {
+  const [open, setOpen] = useState<Open>(), [print, setPrint] = useState<OrderView>(), [run, busy] = useAction(lang), now = useNow(data.now), order = open && data.orders.find((o) => o.id === open.id), close = () => setOpen(undefined);
+  const common = order && { lang, branch: shop.id, order, onClose: close };
+  const windows = (
+    <>
+      {common && open.what === "accept" && order.status === "new" && <AcceptWindow {...common} prep={data.prep} />}
+      {common && open.what === "reject" && canReject(order) && <RejectWindow {...common} off={data.off} />}
+      {common && open.what === "fix" && order.status === "completed" && <FixWindow {...common} />}
+      {common && open.what === "show" && <OrderWindow {...common} shop={shop.name} off={data.off} />}
+      {print && <Print onDone={() => setPrint(undefined)}><Slip lang={lang} order={print} /></Print>}
+    </>
+  );
+  return { now, busy, windows, print: setPrint, open: (what: Open["what"], o: OrderView) => setOpen({ what, id: o.id }), run };
+}
+type Tools = ReturnType<typeof useOrders>;
+type TicketProps = { lang: Lang; branch: string; data: BoardData; order: OrderView; tools: Tools };
+
+const mins = (from: number, to: number) => Math.max(0, Math.floor((to - from) / MIN));
+const Elapsed = ({ lang, at, now }: { lang: Lang; at: number; now: number }) => <span className="ticket-time elapsed-time"><small>{translator(lang)("board.waiting")}</small><b>{mins(at, now)} min</b></span>;
+const Remaining = ({ lang, due, now }: { lang: Lang; due: number; now: number }) => <span className={`ticket-time remaining-time ${due <= now ? "late" : ""}`}><small>{translator(lang)("board.left")}</small><b>{Math.max(0, Math.ceil((due - now) / MIN))} min</b></span>;
+
+/** The button for the next step, with the text of the prototype. */
+function StepButton({ lang, branch, data, order: o, tools }: TicketProps) {
+  const t = translator(lang), step = o.kind === "order" ? nextStep(o, data.rules.workflow) : "completed";
+  const text: TextKey = o.kind !== "order" ? "board.done" : data.rules.workflow === "simple" || o.status === "ready" ? "board.served" : o.status === "accepted" ? "board.start" : "board.ready";
+  return step && <button type="button" className={`btn ${step === "completed" ? "green" : ""}`} disabled={tools.busy} onClick={() => tools.run(stepOrderAction, { branch, id: o.id, status: o.status })}>{t(text)}</button>;
+}
+
+function Ticket(props: TicketProps) {
+  const { lang, branch, data, order: o, tools } = props, t = translator(lang), { now } = tools, live = isOpen(o.status), call = o.kind !== "order", isNew = o.status === "new";
+  const alarm = isNew ? unanswered(o, data.rules, now) : call ? "" : waiting(o, data.rules.late_minutes, now), timed = o.status === "accepted" || o.status === "preparing";
+  return (
+    <article className={`ticket from-dinein ${alarm} ${isNew && alarm === "late" ? "qr-overdue" : ""} ${isNew && now - o.createdAt < 10_000 ? "fresh" : ""}`}>
+      <div className="row between ticket-heading">
+        <div className="ticket-heading-name">{call ? <strong>{orderTitle(lang, o)}</strong> : <button type="button" className="ticket-id" onClick={() => tools.open("show", o)}>{orderTitle(lang, o)}</button>}{live && <Elapsed lang={lang} at={o.createdAt} now={now} />}</div>
+        {live ? timed && o.dueAt !== null && <Remaining lang={lang} due={o.dueAt} now={now} /> : <span className="muted num">{timeLabel(o.closedAt ?? o.createdAt)}</span>}
+      </div>
+      {!call && (
+        <>
+          <AtTable lang={lang} order={o} wide />
+          <span className="row between nowrap"><span>{o.name || t("order.guest")}{live && o.source === "staff" && <small> · {t("order.byStaff")}</small>}</span>{live && <button type="button" className="icon-btn mini" aria-label={`${t("hist.slip")}: ${orderTitle(lang, o)}`} title={t("hist.slip")} onClick={() => tools.print(o)}><Icon name="printer" /></button>}</span>
+          {live && <><OrderNote lang={lang} order={o} /><Items lang={lang} order={o} /></>}
+          <strong className="num">{formatMoney(o.total)}</strong>
+        </>
+      )}
+      {call && o.area && <small>{o.area}</small>}
+      {live && o.takenName && <small className="muted">{fill(t("board.takenBy"), { n: o.takenName })}</small>}
+      {o.status === "rejected" && <p className="notice red">{t("col.rejected")}: {reasonOf(lang, o)}</p>}
+      {o.issue && <p className="notice amber">{t("board.fixIssue")}: {o.issue}</p>}
+      {!live && o.byTimer && !o.issue && <small className="muted">{t(call && !o.takenAt ? "board.missed" : "board.byTimer")}</small>}
+      {live && (
+        <div className="actions">
+          {isNew ? <button type="button" className="btn green" disabled={tools.busy} onClick={() => (call ? tools.run(acceptOrderAction, { branch, id: o.id }) : tools.open("accept", o))}>{t(call ? "board.take" : "board.accept")}</button> : <StepButton {...props} />}
+          {!call && timed && <button type="button" className="btn light" disabled={tools.busy} title={t("board.moreTime")} aria-label={`${t("board.moreTime")}: ${orderTitle(lang, o)}`} onClick={() => tools.run(moreTimeAction, { branch, id: o.id })}>+5 min</button>}
+          {canReject(o) && (isNew ? <button type="button" className="btn danger" onClick={() => tools.open("reject", o)}>{t("board.reject")}</button> : <button type="button" className="icon-btn" aria-label={`${t("board.reject")}: ${orderTitle(lang, o)}`} title={t("board.reject")} onClick={() => tools.open("reject", o)}><Icon name="x" /></button>)}
+        </div>
+      )}
+      {!call && o.status === "completed" && <button type="button" className="btn light small" onClick={() => tools.open("fix", o)}>{t("board.fix")}</button>}
+    </article>
+  );
+}
+
+/** Live orders: a column for every step, with orders and the calls of the tables. */
+export function Board({ lang, shop, data, manages }: Props) {
+  const t = translator(lang), tools = useOrders({ lang, shop, data }), sound = useSound(), [sounds, setSounds] = useState(false), flow = data.rules.workflow === "full" ? "full" : "simple", tickets = { lang, branch: shop.id, data, tools };
+  const inColumn = (c: string, s: Status) => (c === "new" || c === "ready" ? s === c : c === "completed" ? s === "completed" || s === "rejected" : flow === "simple" || c === "preparing" ? s === "preparing" || (flow === "simple" && (s === "accepted" || s === "ready")) : s === c);
+  const calls = data.orders.filter((o) => o.kind !== "order" && !isOpen(o.status)).slice(0, 20);
+  return (
+    <>
+      <WorkTitle title={t("board.title")} sub={t("board.sub")}>
+        <button type="button" className={`icon-btn ${sound ? "on" : ""}`} aria-pressed={sound} aria-label={t(sound ? "board.soundOff" : "board.soundOn")} title={t(sound ? "board.soundOff" : "board.soundOn")} onClick={() => { setSound(!sound); if (!sound) play(data.rules.sound_table, 0, true); }}><Icon name={sound ? "sound" : "mute"} /></button>
+        <button type="button" className="btn light" onClick={() => setSounds(true)}>{t("sound.title")}</button>
+      </WorkTitle>
+      {(!data.accepting || data.paused) && <p className="notice amber spaced">{t(data.accepting ? "table.paused" : "biz.paused")}</p>}
+      {manages && <div className="board-tools"><p className="sm muted">{t(`flow.hint.${flow}`)}</p><div className="row wrap"><span className="sm muted">{t("flow.title")}</span><Choice label={t("flow.title")} chosen={flow} busy={tools.busy} options={[{ id: "simple", text: t("flow.simple") }, { id: "full", text: t("flow.full") }]} onPick={(id) => { if (id !== flow) tools.run(workflowAction, { branch: shop.id, workflow: id }); }} /></div></div>}
+      <div className={`board ${flow}`} tabIndex={0} role="region" aria-label={t("board.title")}>
+        {COLUMNS[flow].map((c) => {
+          const here = data.orders.filter((o) => inColumn(c, o.status)), shown = c === "completed" ? here.slice(0, DONE) : here;
+          return (
+            <section key={c} className={`column col-${c}`}>
+              <header><span>{t(`col.${c}`)}</span><span className="num">{here.length}</span></header>
+              {shown.map((o) => <Ticket key={o.id} {...tickets} order={o} />)}
+              {!shown.length && <p className="sm muted" style={{ textAlign: "center", padding: "20px 0" }}>{t("board.empty")}</p>}
+            </section>
+          );
+        })}
+      </div>
+      {calls.length > 0 && <details className="panel" style={{ marginTop: 16 }}><summary>{t("board.requests")}</summary>{calls.map((o) => <p key={o.id}><span className="num">{timeLabel(o.createdAt)}</span> · {orderTitle(lang, o)} · {t(o.status === "rejected" ? "col.rejected" : o.byTimer && !o.takenAt ? "board.missed" : "board.done")}{o.takenName && ` · ${o.takenName}`}</p>)}</details>}
+      {sounds && <Sounds lang={lang} branch={shop.id} data={data} manages={manages} onClose={() => setSounds(false)} />}
+      {tools.windows}
+    </>
+  );
+}
+
+function Sounds({ lang, branch, data, manages, onClose }: { lang: Lang; branch: string; data: BoardData; manages: boolean; onClose: () => void }) {
+  const t = translator(lang), [run, busy] = useAction(lang), [chosen, setChosen] = useState<Record<string, string>>({ online: data.rules.sound_online, table: data.rules.sound_table, call: data.rules.sound_call });
+  return (
+    <Modal lang={lang} title={t("sound.title")} sub={t("sound.sub")} onClose={onClose}>
+      <p className="notice">{t("sound.device")}</p>
+      {(["online", "table", "call"] as const).map((k) => (
+        <div key={k} className="sound-row">
+          <div className="field"><label htmlFor={`sound-${k}`}>{t(`sound.for.${k}`)}</label>
+            <select id={`sound-${k}`} value={chosen[k]} disabled={!manages || busy} onChange={(e) => { const next = e.target.value; setChosen({ ...chosen, [k]: next }); play(next, 0, true); run(soundAction, { branch, what: k, sound: next }); }}>{SOUND_NAMES.map((s) => <option key={s} value={s}>{t(`sound.${s}`)}</option>)}</select></div>
+          <button type="button" className="icon-btn" aria-label={`${t("sound.play")}: ${t(`sound.for.${k}`)}`} title={t("sound.play")} onClick={() => play(chosen[k], 0, true)}><Icon name="sound" /></button>
+        </div>
+      ))}
+      <div className="modal-foot"><button type="button" className="btn" onClick={onClose}>{t("order.close")}</button></div>
+    </Modal>
+  );
+}
+
+/** The screen of the kitchen (what to prepare, no prices) or of the waiter (calls, new orders and food that is ready). */
+export function StaffScreen({ lang, shop, data, screen }: Omit<Props, "manages"> & { screen: "waiter" | "kitchen" }) {
+  const t = translator(lang), tools = useOrders({ lang, shop, data }), common = { lang, branch: shop.id, data, tools };
+  const list = data.orders.filter((o) => isOpen(o.status) && (screen === "kitchen" ? o.kind === "order" && (o.status === "accepted" || o.status === "preparing") : o.kind !== "order" || o.status === "new" || o.status === "ready" || data.rules.workflow === "simple"));
+  return (
+    <>
+      <WorkTitle title={t(`screen.${screen}`)} sub={t(`screen.${screen}Text`)} />
+      {!list.length ? <Empty title={t("screen.empty")} text={shop.name} /> : (
+        <div className="mix-grid">
+          {list.map((o) => screen === "waiter" ? <Ticket key={o.id} {...common} order={o} /> : (
+            <article key={o.id} className="panel stack">
+              <div className="row between"><h2>{orderTitle(lang, o)}</h2>{o.dueAt !== null && <Remaining lang={lang} due={o.dueAt} now={tools.now} />}</div>
+              <AtTable lang={lang} order={o} wide />
+              <OrderNote lang={lang} order={o} /><Items lang={lang} order={o} />
+              <div className="row wrap"><StepButton {...common} order={o} /><button type="button" className="btn light" disabled={tools.busy} title={t("board.moreTime")} onClick={() => tools.run(moreTimeAction, { branch: shop.id, id: o.id })}>+5 min</button><button type="button" className="icon-btn" aria-label={`${t("hist.slip")}: ${orderTitle(lang, o)}`} title={t("hist.slip")} onClick={() => tools.print(o)}><Icon name="printer" /></button></div>
+            </article>
+          ))}
+        </div>
+      )}
+      {tools.windows}
+    </>
+  );
+}

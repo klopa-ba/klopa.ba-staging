@@ -25,9 +25,11 @@ A function that several phases need, such as the shop page, is listed in the fir
 
 "In the code" means the code of the prototype, in the folder `klopa.ba-prototype`.
 
-## Decisions needed from you
+## Decisions
 
 ### Table bills have no button
+
+**Decided on 21 December 2026: Klopa only sends the order to the waiter.**
 
 An older screen showed all tables with their open bills. It is still in the code, but no button opens it. The floor plan and requests from tables replaced it. Without that screen:
 
@@ -35,7 +37,7 @@ An older screen showed all tables with their open bills. It is still in the code
 - it therefore does not count as collected money in the cash page
 - the guest does not get a loyalty stamp automatically, and cannot use a reward on that bill
 
-The functions are marked **No button leads here** in the [business list](02-BUSINESS.md). Before phase 4 you decide:
+The functions are marked **No button leads here** in the [business list](02-BUSINESS.md). The choice was:
 
 | Choice | Meaning |
 |---|---|

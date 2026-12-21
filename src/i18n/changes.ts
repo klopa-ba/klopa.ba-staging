@@ -4,6 +4,22 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Narudžbe za stolom", "Table orders"],
+    items: [
+      { area: "web", bs: "Gost skenira QR kod na stolu, bira jela i šalje narudžbu konobaru. Ne treba nalog ni aplikacija.", en: "Guests scan the QR code on the table, choose dishes and send the order to the waiter. No account or app is needed." },
+      { area: "web", bs: "Uz jelo se bira veličina i dodaci, izbacuju sastojci i piše napomena. Cijena se mijenja odmah.", en: "With a dish guests choose the size and extras, leave out ingredients and write a note. The price changes at once." },
+      { area: "web", bs: "Gost može pozvati konobara ili zatražiti račun, i vidi kad je narudžba prihvaćena i kad će biti gotova. Plaća u objektu, ne preko Klope.", en: "Guests can call the waiter or ask for the bill, and see when the order is accepted and when it will be ready. They pay in the shop, not through Klopa." },
+      { area: "business", bs: "Nova stranica „Narudžbe uživo”: nove narudžbe i pozivi stižu sami, sa zvukom, upozorenjem na alergiju i bojom kad gost predugo čeka.", en: "New page “Live orders”: new orders and calls arrive by themselves, with a sound, an allergy warning and a colour when a guest waits too long." },
+      { area: "business", bs: "Posebni ekrani za konobara i kuhinju. Uključuju se na stranici „Usluge i QR kodovi”.", en: "Separate screens for the waiter and the kitchen. Switch them on at the page “Services and QR codes”." },
+      { area: "business", bs: "Nova stranica „Stolovi”: dodavanje stolova, QR kodovi za štampu, novi kod i pravila za narudžbe sa stola.", en: "New page “Tables”: add tables, print QR codes, make a new code and set the rules for orders from tables." },
+      { area: "business", bs: "„Nova narudžba” za goste bez telefona, „Sve narudžbe” s pretragom, bilješkama i štampom, i zvonce s obavještenjima.", en: "“New order” for guests without a phone, “All orders” with search, notes and printing, and a bell with notifications." },
+      { area: "business", bs: "U meniju su nove „Opcije i dodaci”: veličine i dodaci s cijenama, koje povezujete s više jela.", en: "The menu has new “Options and extras”: sizes and extras with prices that you attach to several dishes." },
+      { area: "business", bs: "Prekidač „Primamo narudžbe” na vrhu zaustavlja sve narudžbe. Na početnoj se posebno pauziraju narudžbe za stolom.", en: "The switch “Taking orders” at the top stops all orders. On the dashboard you can pause only table orders." },
+      { area: "admin", bs: "Nova stranica „Narudžbe”: narudžbe svih objekata s pretragom po gradu, objektu, statusu i datumu.", en: "New page “Orders”: the orders of all shops, with a search by town, shop, status and date." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Rezervacije", "Reservations"],
     items: [
       { area: "web", bs: "Gost rezerviše sto na stranici objekta bez naloga: broj gostiju, dan, vrijeme, ime i telefon.", en: "Guests reserve a table on the page of the shop without an account: number of guests, day, time, name and phone." },

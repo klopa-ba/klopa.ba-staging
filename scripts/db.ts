@@ -4,7 +4,7 @@
    npm run db:generate  writes src/db/types.ts and docs/SCHEMA.md from the migrations */
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { migrate, seed, seedMenus, seedTables } from "./local-db";
+import { migrate, seed, seedMenus, seedOrders, seedTables } from "./local-db";
 import { seedAccounts } from "./seed-accounts";
 
 const FOLDER = ".local-db";
@@ -25,6 +25,7 @@ else {
   if (isNew) await seed(db);
   else if (!(await db.query("select 1 from menu_categories limit 1")).rows.length) await seedMenus(db); // a database from phase 1
   await seedTables(db);
+  await seedOrders(db);
   if (!(await db.query("select 1 from users limit 1")).rows.length) await seedAccounts(db);
   await db.close();
   console.log(added.length ? `Database ready. New migrations: ${added.join(", ")}` : "Database ready.");
@@ -36,7 +37,7 @@ async function generate() {
   type Column = { table: string; column: string; type: string; nullable: boolean; has_default: boolean; note: string | null; key: string | null };
   const { rows } = await db.query<Column>(`
     select c.relname as "table", a.attname as "column", format_type(a.atttypid, a.atttypmod) as type, not a.attnotnull as nullable,
-      a.atthasdef as has_default, col_description(c.oid, a.attnum) as note,
+      (a.atthasdef or a.attidentity <> '') as has_default, col_description(c.oid, a.attnum) as note,
       (select string_agg(pg_get_constraintdef(k.oid), '; ' order by k.contype desc, k.conname) from pg_constraint k
         where k.conrelid = c.oid and a.attnum = any(k.conkey) and k.contype in ('p', 'f', 'u', 'c')) as key
     from pg_class c join pg_attribute a on a.attrelid = c.oid
@@ -48,7 +49,7 @@ async function generate() {
   await db.close();
 
   const TYPES: Record<string, string> = {
-    text: "string", uuid: "string", integer: "number", smallint: "number", boolean: "boolean", date: "string", "time without time zone": "string", "text[]": "string[]", bytea: "Uint8Array", "integer[]": "number[]",
+    text: "string", uuid: "string", integer: "number", smallint: "number", boolean: "boolean", date: "string", "time without time zone": "string", "text[]": "string[]", "uuid[]": "string[]", bigint: "string", bytea: "Uint8Array", "integer[]": "number[]",
     "timestamp with time zone": "Timestamp", "double precision": "number", jsonb: "unknown",
   };
   const tables = [...new Set(rows.map((r) => r.table))];

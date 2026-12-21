@@ -10,6 +10,8 @@
 | `tests/accounts.test.ts` | Sign-in, too many tries, the second check of Admin, accounts made by the owner, signing out all devices |
 | `tests/menu-permissions.test.ts` | Who may change a menu, photos, hours, status and services. Guests see only the menu of active shops |
 | `tests/menu-draft.test.ts` | Old price and the 30 days, draft, publishing, previous menu, daily offer |
+| `tests/order-rules.test.ts` | Price of a dish with size and extras, steps, colours of waiting, wrong input |
+| `tests/orders.test.ts` | Guests at a table (visit, double tap, pause, closed, changed price), all steps of the staff, the clock, tables and codes, who may do what |
 | `tests/photo.test.ts` | Only small, real JPEG pictures without camera data are accepted |
 | `tests/find.test.ts` | Home search: each filter, filters together, the remembered town |
 | `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |
@@ -32,6 +34,8 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - The owner adds a photo to a dish and a cover. The guest sees both, and a tap opens the large photo.
 - The owner adds a category and a dish in it, changes both, moves the category, gives the dish a star and deletes everything again.
 - The printed page of a QR code has four cards.
+- Open a table under **Stolovi** and the link "Otvori meni kao gost" on a phone. Order a pizza with extra cheese and the note "Alergija". It appears on **Narudžbe uživo** within 8 seconds, in red. Accept it: the phone shows when it will be ready.
+- With an open order, the first page of the shop, the kitchen screen and "Sve narudžbe" also open.
 - On the home page, typing a dish shows its shop. The chosen town stays after a refresh.
 - The language changes and stays after a refresh.
 - It is readable and usable at 375 px width.

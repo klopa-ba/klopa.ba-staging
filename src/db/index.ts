@@ -18,7 +18,7 @@ function connect(): Kysely<Database> {
 
 /**
  * All rights, no protection by PostgreSQL. Only for sign-in, accounts, new applications and reservations of guests without an account
- * (src/server/auth.ts, limits.ts, applications.ts, guest-bookings.ts).
+ * (src/server/auth.ts, limits.ts, applications.ts, guest-bookings.ts, guest-orders.ts).
  * Everything else uses asVisitor or asMember.
  */
 export const systemDb = () => (store.klopaDb ??= connect());

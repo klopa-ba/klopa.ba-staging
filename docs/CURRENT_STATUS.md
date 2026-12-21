@@ -2,7 +2,7 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 21 December 2026.** Phases 2 (digital menu) and 3 (reservations) are built. The owners have not tried phase 3 yet.
+**Last update: 21 December 2026.** Phases 2 (digital menu), 3 (reservations) and 4 (table orders) are built. The owners have not tried phases 3 and 4 yet.
 
 ## In short
 
@@ -29,11 +29,13 @@ Every push to `main` runs the checks on GitHub, applies new migrations and publi
 
 Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md). What was finished in each update is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". Pages in Bosnian and English, menus also in German and Turkish.
-- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers.
-- **Admin:** overview, notifications, shops, requests, customers and blocked numbers, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
+- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. Pages in Bosnian and English, menus also in German and Turkish.
+- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications.
+- **Admin:** overview, notifications, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
 
-Table orders, pickup and delivery can already be chosen as services of a shop, but **guests cannot use them yet**. The pages say so.
+Pickup and delivery can already be chosen as services of a shop, but **guests cannot use them yet**. The pages say so.
+
+Klopa only sends a table order to the staff. Guests pay at the cash register of the shop, and nothing here is a fiscal receipt.
 
 ## Outstanding
 
@@ -46,9 +48,11 @@ Table orders, pickup and delivery can already be chosen as services of a shop, b
 | The certificate of the online database is not checked | Somebody in between could pretend to be the database. See [SECURITY.md](SECURITY.md) | Before real guests |
 | Photos are in the database | The free plan has 500 MB, about 500 photos | Before about 500 photos |
 | Changes of categories, sold-out dishes and closed days are not in the activity | An owner cannot see who did it | With the worker PINs |
-| Guests get no message about their reservation, and the shop hears no sound | The answer is only under "My reservations", so staff should call the guest about a refusal. The list of the shop asks for news every 30 seconds | Messages are phase 8. A sound could come earlier |
+| Guests get no message about their reservation | The answer is only under "My reservations", so staff should call the guest about a refusal | Messages are phase 8 |
+| Sound works only while a page of the shop is open, and after one tap on it | Browsers do not allow more. A sleeping tablet hears nothing. The order board asks for news every 8 seconds, other pages every 30 | An app or push messages, if shops need it |
+| Nobody tried many shops with open boards on the free plan | Each open board asks about 450 times an hour. Enough for 5 shops, but watch the limits of Vercel | Before more shops |
 | Anybody can reserve with an invented phone number | We cannot check numbers without SMS. Limits, manual confirmation and the block list help | If it becomes a problem |
-| Several people using one tablet have no PIN (B-LOYALTY-7) | We do not know who did what | The next small task, before phase 4 |
+| Several people using one tablet have no PIN (B-LOYALTY-7) | We do not know who did what | When a shop asks for it. The owners said it can wait |
 | No automatic click tests | Pages are tried by hand in a browser | When pages change often |
 | The name and domain `klopa.ba` are not ours | The name is only in `src/config/brand.ts` | Before real shops |
 | Real shops, real data and charging | Needs a paid Vercel plan, a developer's review and legal advice | After staging |
@@ -56,8 +60,8 @@ Table orders, pickup and delivery can already be chosen as services of a shop, b
 ## Next steps
 
 1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
-2. **Worker PINs** (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
-3. **Phase 4, table orders.** First the owners decide whether Klopa keeps the table bill ([DECISIONS.md](DECISIONS.md)). Tables already exist in `shop_tables`, each with a `code` for its QR code.
+2. **Phase 5, pickup.** Customer accounts, times and cash. `orders.channel` already knows `pickup` and `delivery`, and the sixth column of the board and the filter by kind of order come with them.
+3. Later: worker PINs (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
 
 ## How to work
 
@@ -75,6 +79,8 @@ Table orders, pickup and delivery can already be chosen as services of a shop, b
 ## Traps
 
 - Everything that takes or moves a table goes through `oneAtATime` in `src/server/bookings.ts`. Without it two guests can win. `tests/two-guests.test.ts` checks this on GitHub with a real PostgreSQL. At home it is skipped.
+- Everything that adds or changes an order goes through `oneOrderAtATime` in `src/server/orders.ts`, and first calls `closeByTime`. No program runs in the background: what the clock should close is closed before every reading.
+- A page that is made on the server cannot call a function from a file with `"use client"`, only show its components. The checks do not find this, only opening the page does. Plain texts of orders are therefore in `src/ui/order-text.ts`.
 - The floor plan (`src/ui/prototype/floor.js`) is copied from the prototype by `npm run look`. It talks with messages, and `src/ui/FloorPlan.tsx` answers.
 - Replacing many files while the app runs can give a 404 or 500 once. Restart the app.
 - "Turbopack panic" at the start (exit code 127): start it again.

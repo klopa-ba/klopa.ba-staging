@@ -126,6 +126,7 @@ export interface Branches {
   halal: Generated<boolean>;
   prep_minutes: Generated<number>;
   paused: Generated<string[]>;
+  accepting: Generated<boolean>;
 }
 
 export interface BusinessTypes {
@@ -217,6 +218,8 @@ export interface Dishes {
   food_id: string | null;
   food_auto: Generated<boolean>;
   translations: Generated<unknown>;
+  groups: Generated<string[]>;
+  parts: Generated<unknown>;
 }
 
 export interface FloorPlans {
@@ -273,6 +276,93 @@ export interface OpeningHours {
   weekday: number;
   opens: string;
   closes: string;
+}
+
+export interface OptionGroups {
+  id: Generated<string>;
+  branch_id: string;
+  name_bs: string;
+  name_en: Generated<string>;
+  kind: string;
+  choices: unknown;
+  translations: Generated<unknown>;
+  position: Generated<number>;
+  draft: Generated<boolean>;
+  original_id: string | null;
+}
+
+export interface OrderItems {
+  id: Generated<string>;
+  order_id: string;
+  branch_id: string;
+  position: number;
+  dish_id: string | null;
+  name_bs: string;
+  name_en: Generated<string>;
+  qty: number;
+  unit: number;
+  options: Generated<unknown>;
+  without: Generated<unknown>;
+  note: Generated<string>;
+  allergens: Generated<string[]>;
+}
+
+export interface OrderLog {
+  id: Generated<string>;
+  order_id: string;
+  branch_id: string;
+  at: GeneratedTimestamp;
+  user_id: string | null;
+  who: Generated<string>;
+  what: string;
+  status: string | null;
+  text: Generated<string>;
+}
+
+export interface OrderRules {
+  branch_id: string;
+  workflow: Generated<string>;
+  screens: Generated<string[]>;
+  late_minutes: Generated<number>;
+  session_minutes: Generated<number>;
+  call_pause: Generated<number>;
+  order_pause: Generated<number>;
+  remind_minutes: Generated<number>;
+  escalate_minutes: Generated<number>;
+  close_minutes: Generated<number>;
+  sound_online: Generated<string>;
+  sound_table: Generated<string>;
+  sound_call: Generated<string>;
+}
+
+export interface Orders {
+  id: Generated<string>;
+  branch_id: string;
+  number: number | null;
+  kind: string;
+  channel: Generated<string>;
+  source: string;
+  table_id: string | null;
+  table_name: Generated<string>;
+  area: Generated<string>;
+  name: Generated<string>;
+  note: Generated<string>;
+  status: Generated<string>;
+  reason: string | null;
+  reason_text: Generated<string>;
+  issue: Generated<string>;
+  total: Generated<number>;
+  prep: number | null;
+  created_at: GeneratedTimestamp;
+  taken_at: Timestamp | null;
+  taken_by: string | null;
+  taken_name: Generated<string>;
+  due_at: Timestamp | null;
+  closed_at: Timestamp | null;
+  by_timer: Generated<boolean>;
+  guest_hash: string | null;
+  once: string | null;
+  updated_at: GeneratedTimestamp;
 }
 
 export interface PhoneBlocks {
@@ -365,6 +455,12 @@ export interface ShopNotes {
   at: GeneratedTimestamp;
 }
 
+export interface ShopSeen {
+  user_id: string;
+  branch_id: string;
+  seen_at: GeneratedTimestamp;
+}
+
 export interface ShopTables {
   branch_id: string;
   id: string;
@@ -445,6 +541,11 @@ export interface Database {
   menu_drafts: MenuDrafts;
   menu_versions: MenuVersions;
   opening_hours: OpeningHours;
+  option_groups: OptionGroups;
+  order_items: OrderItems;
+  order_log: OrderLog;
+  order_rules: OrderRules;
+  orders: Orders;
   phone_blocks: PhoneBlocks;
   photos: Photos;
   platform_admins: PlatformAdmins;
@@ -455,6 +556,7 @@ export interface Database {
   sessions: Sessions;
   shop_crm: ShopCrm;
   shop_notes: ShopNotes;
+  shop_seen: ShopSeen;
   shop_tables: ShopTables;
   two_factors: TwoFactors;
   users: Users;

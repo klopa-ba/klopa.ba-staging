@@ -3,20 +3,27 @@ import type { Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import Home from "@/app/[lang]/business/(inside)/shop/[slug]/page";
 import Daily from "@/app/[lang]/business/(inside)/shop/[slug]/daily/page";
+import History from "@/app/[lang]/business/(inside)/shop/[slug]/history/page";
+import Kitchen from "@/app/[lang]/business/(inside)/shop/[slug]/kitchen/page";
 import Languages from "@/app/[lang]/business/(inside)/shop/[slug]/languages/page";
 import Menu from "@/app/[lang]/business/(inside)/shop/[slug]/menu/page";
+import NewOrder from "@/app/[lang]/business/(inside)/shop/[slug]/new/page";
+import Notifications from "@/app/[lang]/business/(inside)/shop/[slug]/notifications/page";
+import Orders from "@/app/[lang]/business/(inside)/shop/[slug]/orders/page";
 import Reservations from "@/app/[lang]/business/(inside)/shop/[slug]/reservations/page";
 import Services from "@/app/[lang]/business/(inside)/shop/[slug]/services/page";
 import Settings from "@/app/[lang]/business/(inside)/shop/[slug]/settings/page";
+import Tables from "@/app/[lang]/business/(inside)/shop/[slug]/tables/page";
+import Waiter from "@/app/[lang]/business/(inside)/shop/[slug]/waiter/page";
 
 export const instant = false; // private page: read fresh for each person
 
-const PAGES = { "": Home, daily: Daily, languages: Languages, menu: Menu, reservations: Reservations, services: Services, settings: Settings };
+const PAGES = { "": Home, daily: Daily, history: History, kitchen: Kitchen, languages: Languages, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, reservations: Reservations, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
 
-export default async function AsShopPage({ params }: { params: Promise<{ lang: Lang; slug: string; page?: string[] }> }) {
+export default async function AsShopPage({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string; page?: string[] }>; searchParams: Promise<Record<string, string | string[]>> }) {
   await requireAdmin();
   const name = (await params).page?.join("/") ?? "";
   if (!Object.hasOwn(PAGES, name)) notFound();
   const Page = PAGES[name as keyof typeof PAGES];
-  return <Page params={params} as />;
+  return <Page params={params} searchParams={searchParams} as />;
 }

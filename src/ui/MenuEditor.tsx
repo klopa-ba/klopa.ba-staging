@@ -1,6 +1,7 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import { plain } from "@/core/menu";
+import type { Group } from "@/core/orders";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { deleteCategoryAction, deleteDishAction, discardDraftAction, moveCategoryAction, publishDraftAction, restoreMenuAction, saveCategoryAction, setAvailableAction, setRecommendedAction, startDraftAction } from "@/server/actions";
 import type { Dish, Menu } from "@/server/menu";
@@ -11,14 +12,15 @@ import { Field } from "./Field";
 import { Icon } from "./Icon";
 import { Empty, LabelPills, Pill, Price, say, Thumb, WorkTitle } from "./kit";
 import { Modal } from "./Modal";
+import { Options } from "./Options";
 import { toast } from "./toast";
 
 type Category = Menu[number];
-type Props = { lang: Lang; branch: string; manages: boolean; draft: boolean; previous: boolean; menu: Menu; foods: { id: string; name_bs: string; name_en: string }[]; limits: Record<string, number> };
-type Open = { what: "category"; category?: Category } | { what: "dish"; dish?: Dish; category?: string } | { what: "preview" };
+type Props = { lang: Lang; branch: string; manages: boolean; draft: boolean; previous: boolean; menu: Menu; groups: Group[]; foods: { id: string; name_bs: string; name_en: string }[]; limits: Record<string, number> };
+type Open = { what: "category"; category?: Category } | { what: "dish"; dish?: Dish; category?: string } | { what: "options" } | { what: "preview" };
 
 /** The menu page of a shop. The owner and manager edit everything, everybody else only marks what is sold out. */
-export function MenuEditor({ lang, branch, manages, draft, previous, menu, foods, limits }: Props) {
+export function MenuEditor({ lang, branch, manages, draft, previous, menu, groups, foods, limits }: Props) {
   const t = translator(lang), [text, setText] = useState(""), [open, setOpen] = useState<Open>(), find = plain(text.trim()), close = () => setOpen(undefined);
   const all = menu.flatMap((c) => c.dishes), off = all.filter((d) => !d.available).length;
   const newDish = (category?: string) => (menu.length ? setOpen({ what: "dish", category }) : toast(t("menu.categoryFirst")));
@@ -43,7 +45,7 @@ export function MenuEditor({ lang, branch, manages, draft, previous, menu, foods
         </div>
       )}
       <WorkTitle title={t("shop.menu")} sub={`${plural(lang, all.length, "dishes")}${off ? `, ${fill(t("menu.offN"), { n: off })}` : ""}`}>
-        {manages && <><button type="button" className="btn light" onClick={() => setOpen({ what: "category" })}>{t("menu.newCategory")}</button><button type="button" className="btn" onClick={() => newDish()}><Icon name="plus" />{t("menu.newDish")}</button></>}
+        {manages && <><button type="button" className="btn light" onClick={() => setOpen({ what: "options" })}>{t("opt.title")}</button><button type="button" className="btn light" onClick={() => setOpen({ what: "category" })}>{t("menu.newCategory")}</button><button type="button" className="btn" onClick={() => newDish()}><Icon name="plus" />{t("menu.newDish")}</button></>}
       </WorkTitle>
       <div className="filter-bar"><input className="input grow" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("menu.search")} aria-label={t("menu.search")} /></div>
       <div className="stack">
@@ -81,7 +83,8 @@ export function MenuEditor({ lang, branch, manages, draft, previous, menu, foods
           </ActionForm>
         </Modal>
       )}
-      {open?.what === "dish" && <DishForm lang={lang} branch={branch} dish={open.dish} category={open.category} menu={menu} foods={foods} draft={draft} limit={open.dish && limits[open.dish.original_id ?? open.dish.id]} onClose={close} />}
+      {open?.what === "dish" && <DishForm lang={lang} branch={branch} dish={open.dish} category={open.category} menu={menu} groups={groups} foods={foods} draft={draft} limit={open.dish && limits[open.dish.original_id ?? open.dish.id]} onClose={close} />}
+      {open?.what === "options" && <Options lang={lang} branch={branch} groups={groups} dishes={all} onClose={close} />}
       {open?.what === "preview" && (
         <Modal lang={lang} title={t("draft.preview")} sub={t("draft.previewText")} onClose={close}>
           {menu.filter((c) => c.dishes.length).map((c) => (

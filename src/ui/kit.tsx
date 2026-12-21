@@ -14,6 +14,8 @@ export const Logo = () => (
   <span className="logo">
     {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG needs no image optimisation */}
     <img className="logo-word" src="/logo.svg" alt="Klopa" />
+    {/* eslint-disable-next-line @next/next/no-img-element -- only in the narrow menu of the order board */}
+    <img className="logo-mark" src="/icon.svg" alt="" loading="lazy" />
   </span>
 );
 

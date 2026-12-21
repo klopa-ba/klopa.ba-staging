@@ -29,3 +29,16 @@ legend.label { margin-bottom: 6px; }
 .book-mine { gap: var(--s2); margin: 6px 0; }
 /* The end of a visit goes under its beginning. */
 .book-time small { display: block; margin-top: 4px; }
+/* The cart at a table. There is no bar with tabs below it as in the prototype, and a computer shows it too. */
+.cart-bar { display: flex !important; bottom: var(--s3); max-width: 520px; margin: 0 auto; }
+.cart-space { height: 64px; }
+
+/* Order board: five steps (the sixth, "on the way", comes with delivery), and a narrow menu that does not cut its counters */
+.board.full { grid-template-columns: repeat(5, minmax(200px, 1fr)); }
+.mix-grid > .panel { align-content: start; }
+@media (min-width: 1021px) {
+  .rail .sidebar { scrollbar-width: none; }
+  .rail .side-nav { grid-template-columns: minmax(0, 1fr); }
+  .rail .nav-group { height: 1px; margin: 8px 6px; overflow: hidden; background: var(--line); color: transparent; }
+}
+@media (max-width: 760px) { .board.full { grid-template-columns: repeat(5, 80vw); } }

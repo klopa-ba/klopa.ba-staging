@@ -32,6 +32,8 @@ export const readNews = (me: string) =>
 export const markSeen = (me: string) =>
   asMember(me, (tx) => tx.insertInto("admin_seen").values({ user_id: me }).onConflict((c) => c.column("user_id").doUpdateSet({ seen_at: new Date() })).execute());
 
+export const listTowns = (me: string) => asMember(me, (db) => db.selectFrom("cities").select(["id", "name"]).orderBy("position").execute());
+
 /** The first page of Admin. Orders, income and customers join when they exist. */
 export const readOverview = (me: string, days: number) =>
   asMember(me, async (db) => {

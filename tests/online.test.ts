@@ -3,7 +3,8 @@ import { verifyPassword } from "better-auth/crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { onlineConnection } from "@/db/online";
-import { prepareOnline, wrongFirstAdmin, wrongSettings } from "../scripts/online-db";
+import { portalFor } from "@/config/portals";
+import { portalLines, prepareOnline, wrongFirstAdmin, wrongSettings } from "../scripts/online-db";
 import { LOCAL_PASSWORD } from "../scripts/seed-accounts";
 
 const ADMIN = { FIRST_ADMIN_USERNAME: "prvi.admin", FIRST_ADMIN_PASSWORD: "samo-za-ovaj-test" };
@@ -66,6 +67,20 @@ describe("the online database", () => {
 });
 
 const GOOD = { DATABASE_URL: "postgresql://postgres.abc:Tajna1@aws-0-eu-central-1.pooler.supabase.com:6543/postgres", STAGING_PASSWORD: "duga-lozinka", AUTH_SECRET: "x".repeat(64) };
+describe("addresses of the portals", () => {
+  const ADDRESS = "klopa-x-admin.vercel.app";
+  test.each([ADDRESS, `https://${ADDRESS}`, `https://${ADDRESS}/`, ` ${ADDRESS.toUpperCase()} `, `"${ADDRESS}"`, `other.example.com, ${ADDRESS}`])("%s opens Admin", (ADMIN_HOSTS) => {
+    expect(portalFor(ADDRESS, { ADMIN_HOSTS })).toBe("admin");
+    expect(portalFor("klopa-x.vercel.app", { ADMIN_HOSTS })).toBe("web");
+    expect(portalFor(`evil-${ADDRESS}`, { ADMIN_HOSTS })).toBe("web");
+  });
+  test("the log names them, but never something that looks like a password", () => {
+    expect(portalLines({ ADMIN_HOSTS: `https://${ADDRESS}/`, BUSINESS_HOSTS: "Tajna1Lozinka" })).toEqual([
+      "Business opens at: (not a web address, check BUSINESS_HOSTS)", `Admin opens at: ${ADDRESS}`]);
+    expect(portalLines({})[0]).toContain("BUSINESS_HOSTS did not arrive");
+  });
+});
+
 describe("settings", () => {
   test("good ones", () => expect(wrongSettings(GOOD)).toEqual([]));
   test("missing ones are all named", () => expect(wrongSettings({}).map((w) => w.split(" ")[0])).toEqual(["DATABASE_URL", "STAGING_PASSWORD", "AUTH_SECRET"]));

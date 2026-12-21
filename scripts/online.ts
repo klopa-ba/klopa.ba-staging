@@ -3,7 +3,7 @@
 import { pathToFileURL } from "node:url";
 import { Client } from "pg";
 import { onlineConnection } from "../src/db/online";
-import { prepareOnline, wrongSettings } from "./online-db";
+import { portalLines, prepareOnline, wrongSettings } from "./online-db";
 
 async function main() {
   // A preview of another branch must not change the database of the real staging site.
@@ -22,8 +22,7 @@ async function main() {
   } finally {
     await client.end();
   }
-  if (!process.env.BUSINESS_HOSTS || !process.env.ADMIN_HOSTS)
-    console.log("BUSINESS_HOSTS or ADMIN_HOSTS is empty: that portal has no address yet, only the guest site opens.");
+  for (const line of portalLines(process.env)) console.log(line);
   if (!process.env.WEB_URL) console.log("WEB_URL is empty: links and QR codes are wrong until you set it.");
 }
 

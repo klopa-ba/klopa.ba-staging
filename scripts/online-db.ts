@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { hosts } from "../src/config/portals";
 import { password, username } from "../src/core/accounts";
 import { applyMigrations, seed, together, type Db } from "./local-db";
 import { addAdmin, LOCAL_PASSWORD, seedStaff } from "./seed-accounts";
@@ -16,6 +17,16 @@ export function wrongSettings(env: Settings): string[] {
   if ((env.AUTH_SECRET ?? "").length < 32) wrong.push("AUTH_SECRET is missing or shorter than 32 characters.");
   if (env.STAGING_PASSWORD === LOCAL_PASSWORD) wrong.push("STAGING_PASSWORD is the test password from the public code. Choose another one.");
   return wrong;
+}
+
+/** Which address opens which portal. Shows only real web addresses, in case somebody pasted a password into the wrong field. */
+export function portalLines(env: Settings): string[] {
+  const show = (key: string) => {
+    const list = hosts(env[key]);
+    if (!list.length) return `${env[key] === undefined ? `${key} did not arrive` : `${key} is empty`}, so this portal has no address. Only the guest site opens.`;
+    return list.map((h) => (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) ? h : `(not a web address, check ${key})`)).join(", ");
+  };
+  return [`Business opens at: ${show("BUSINESS_HOSTS")}`, `Admin opens at: ${show("ADMIN_HOSTS")}`];
 }
 
 /** Why the first Admin cannot be made, or null. Names similar settings, to find a typing mistake, but never a value. */

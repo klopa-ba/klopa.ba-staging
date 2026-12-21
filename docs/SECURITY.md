@@ -2,7 +2,7 @@
 
 ## Now
 
-- Online, the whole staging site needs one shared test password (`STAGING_PASSWORD`). Without it the site stays closed. The user name can be anything.
+- Online, the whole staging site needs one shared test password (`STAGING_PASSWORD`). Without it the site stays closed. The user name can be anything. With the word `open` there is no shared password: everybody with the address sees the guest site and the sign-in pages. Accounts, permissions and the second check of Admin stay the same, and search engines are asked not to show the site.
 - Visitors can only read active shops, with their menu, photos and hours. They cannot see businesses or which shops have the same owner.
 - Tests check every table, also future ones: row-level security is on, and visitors cannot change anything.
 

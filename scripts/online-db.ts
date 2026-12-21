@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { hosts } from "../src/config/portals";
+import { isOpenToAll } from "../src/core/test-access";
 import { password, username } from "../src/core/accounts";
 import { applyMigrations, seed, together, type Db } from "./local-db";
 import { addAdmin, LOCAL_PASSWORD, seedStaff } from "./seed-accounts";
@@ -14,7 +15,8 @@ export function wrongSettings(env: Settings): string[] {
   else if (/\[|\]/.test(address)) wrong.push("DATABASE_URL still has [YOUR-PASSWORD] in it. Put the password of the database there, without the brackets.");
   else if (!URL.canParse(address) || !/^postgres(ql)?:$/.test(new URL(address).protocol)) wrong.push("DATABASE_URL is not an address like postgresql://… . Does the password have special characters? Use one with letters and numbers only.");
   else if (/^db\..+\.supabase\.co$/.test(new URL(address).hostname)) wrong.push("DATABASE_URL is the direct address, which Vercel cannot reach. In Supabase choose Connect, Transaction pooler.");
-  if ((env.STAGING_PASSWORD ?? "").length < 10) wrong.push("STAGING_PASSWORD is missing or shorter than 10 characters.");
+  if (!isOpenToAll(env.STAGING_PASSWORD) && (env.STAGING_PASSWORD ?? "").length < 10)
+    wrong.push("STAGING_PASSWORD is missing or shorter than 10 characters. Write a password, or the word open if everybody may see the site.");
   if ((env.AUTH_SECRET ?? "").length < 32) wrong.push("AUTH_SECRET is missing or shorter than 32 characters.");
   if (env.STAGING_PASSWORD === LOCAL_PASSWORD) wrong.push("STAGING_PASSWORD is the test password from the public code. Choose another one.");
   return wrong;

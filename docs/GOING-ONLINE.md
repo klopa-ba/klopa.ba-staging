@@ -18,7 +18,7 @@ Import `klopa.ba-staging` from GitHub and name the project `klopa-staging`. Befo
 | Name | Value |
 |---|---|
 | `DATABASE_URL` | The address from step 1 |
-| `STAGING_PASSWORD` | A password that you give to everybody who tests. At least 10 characters |
+| `STAGING_PASSWORD` | A password that you give to everybody who tests, at least 10 characters. Or the word `open`: then everybody with the address sees the guest site. Do not delete this setting, because without it the site does not build |
 | `AUTH_SECRET` | A long random text, see below |
 | `FIRST_ADMIN_USERNAME` | Your Admin name, such as `ana.admin`. Small letters |
 | `FIRST_ADMIN_PASSWORD` | Your Admin password. At least 10 characters |
@@ -53,7 +53,7 @@ If Vercel does not accept a second `vercel.app` address, stop and ask. The other
 
 ## 4. The first Admin
 
-1. Open the Admin address. The browser asks for a user name and password: write anything as the name, and `STAGING_PASSWORD` as the password.
+1. Open the Admin address. The browser asks for a user name and password: write anything as the name, and `STAGING_PASSWORD` as the password. With `open` it does not ask.
 2. Sign in as Admin and connect an authenticator app. **Save the backup codes.** You need them if you lose the phone.
 3. Delete `FIRST_ADMIN_PASSWORD` in Vercel.
 

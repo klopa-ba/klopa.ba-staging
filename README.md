@@ -23,7 +23,7 @@ Close the black window to stop the app.
 | Business | https://klopa-ba-staging-business.vercel.app |
 | Admin | https://klopa-ba-staging-admin.vercel.app |
 
-First comes the shared site password (any user name), then your own account. The test password below does not work online. Every push to `main` updates the site.
+First comes the shared site password (any user name), unless it is turned off, then your own account. The test password below does not work online. Every push to `main` updates the site.
 
 ## Test accounts
 

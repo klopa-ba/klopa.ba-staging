@@ -17,6 +17,8 @@ describe("test password", () => {
   const basic = (password: string) => `Basic ${Buffer.from(`test:${password}`).toString("base64")}`;
   const env = { VERCEL: "1", STAGING_PASSWORD: "tajna:čaj" };
   test("online without a password stays closed", () => expect(testAccess(null, { VERCEL: "1" })).toBe("not-configured"));
+  test.each(["open", " Open "])("%j opens it for everybody", (STAGING_PASSWORD) => expect(testAccess(null, { VERCEL: "1", STAGING_PASSWORD })).toBe("open"));
+  test("an empty one stays closed", () => expect(testAccess(null, { VERCEL: "1", STAGING_PASSWORD: "" })).toBe("not-configured"));
   test("own computer needs none", () => expect(testAccess(null, {})).toBe("open"));
   test("asks", () => expect(testAccess(null, env)).toBe("ask"));
   test("refuses a wrong one", () => expect(testAccess(basic("x"), env)).toBe("ask"));

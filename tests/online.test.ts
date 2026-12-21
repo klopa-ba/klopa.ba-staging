@@ -116,6 +116,7 @@ describe("addresses of the portals", () => {
 
 describe("settings", () => {
   test("good ones", () => expect(wrongSettings(GOOD)).toEqual([]));
+  test("open to everybody", () => expect(wrongSettings({ ...GOOD, STAGING_PASSWORD: "open" })).toEqual([]));
   test("missing ones are all named", () => expect(wrongSettings({}).map((w) => w.split(" ")[0])).toEqual(["DATABASE_URL", "STAGING_PASSWORD", "AUTH_SECRET"]));
   test.each([
     ["postgresql://postgres.abc:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:6543/postgres", "YOUR-PASSWORD"],

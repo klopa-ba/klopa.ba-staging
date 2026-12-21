@@ -14,13 +14,11 @@ None is connected yet.
 
 ## Going online
 
-1. Private repository on a **personal** GitHub account. Vercel's free plan cannot publish private projects of an organisation.
-2. Supabase project in Frankfurt, only for staging.
-3. Vercel project from that repository, with the settings from `.env.example`. `WEB_URL` goes into every QR code, so print cards only when the final address is known.
+Step by step: [GOING-ONLINE.md](GOING-ONLINE.md).
 
-On the free plan only the owner of the Vercel account can publish. It is for non-commercial use: no real shops and no charging. Before the first real shop we move to the paid plan.
-
-Free Supabase pauses after a week without use. Start it again on its website.
+- The GitHub project belongs to an organisation, so on Vercel's free plan it must stay public. The Vercel account belongs to one owner, and only that person can change its settings.
+- The free plan is for non-commercial use: no real shops and no charging. Before the first real shop we move to the paid plan.
+- Print QR cards only when the final address is known.
 
 ## MCP
 

@@ -46,7 +46,7 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 ### Left in phase 2
 
-1. Going online, with a safe way to make the first Admin.
+1. Going online. The program is ready, the steps are in [GOING-ONLINE.md](GOING-ONLINE.md).
 2. Photos, old price, highlight text, daily offer, drafts, German and Turkish.
 3. Home page: towns, search, filters, sorting. Sharing the shop.
 4. Registration form for new shops and requests for services.
@@ -56,7 +56,6 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 
 | Question | Needed before |
 |---|---|
-| Whose personal GitHub account owns this project and publishes to Vercel? | Going online |
 | Does Klopa keep the table bill, or only send the order to the waiter? | Phase 4 |
 
 ## Decisions
@@ -70,5 +69,5 @@ All from 21 December 2026.
 - Reservations without an account, with name and phone number.
 - A phone number is blocked per shop. Shops can report it, and Admin decides on a block for all shops.
 - A shop can use one shared account or several. One owner can have several shops, with one overview.
-- Vercel's free plan for staging, invented data only.
+- Vercel's free plan for staging, on the personal account of one owner. The GitHub project stays public. Invented data only.
 - We do not own `klopa.ba`. The name may change.

@@ -1,25 +1,45 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { PGlite } from "@electric-sql/pglite";
 
 const MIGRATIONS = "supabase/migrations";
 
-/** Applies the migrations that this local database does not have yet. Used by `npm run db` and by the tests. */
-export async function migrate(db: PGlite): Promise<string[]> {
-  await db.exec("create schema if not exists local; create table if not exists local.migrations (name text primary key)");
-  const done = new Set((await db.query<{ name: string }>("select name from local.migrations")).rows.map((r) => r.name));
-  if (!done.size) await db.exec(readFileSync("supabase/local/roles.sql", "utf8"));
+/** What the scripts need from a database. PGlite has it. scripts/online.ts makes it for the online one. */
+export type Db = {
+  exec(sql: string): Promise<unknown>;
+  query<T>(sql: string, values?: unknown[]): Promise<{ rows: T[] }>;
+};
+
+/** One step: everything or nothing. */
+export async function together<T>(db: Db, work: () => Promise<T>): Promise<T> {
+  await db.exec("begin");
+  try {
+    const result = await work();
+    await db.exec("commit");
+    return result;
+  } catch (error) {
+    await db.exec("rollback");
+    throw error;
+  }
+}
+
+/** Applies the migrations that this database does not have yet. `list` is the schema that remembers them. */
+export async function applyMigrations(db: Db, list: "local" | "setup", first?: () => Promise<unknown>): Promise<string[]> {
+  await db.exec(`create schema if not exists ${list}; create table if not exists ${list}.migrations (name text primary key)`);
+  const done = new Set((await db.query<{ name: string }>(`select name from ${list}.migrations`)).rows.map((r) => r.name));
+  if (!done.size) await first?.();
   const todo = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql") && !done.has(f)).sort();
-  for (const name of todo)
-    await db.transaction(async (tx) => {
-      await tx.exec(readFileSync(`${MIGRATIONS}/${name}`, "utf8"));
-      await tx.query("insert into local.migrations values ($1)", [name]);
-    });
+  for (const name of todo) {
+    await db.exec(readFileSync(`${MIGRATIONS}/${name}`, "utf8"));
+    await db.query(`insert into ${list}.migrations values ($1)`, [name]);
+  }
   return todo;
 }
 
-const run = (db: PGlite, file: string) => db.exec(readFileSync(`supabase/${file}`, "utf8"));
-export const seedMenus = (db: PGlite) => run(db, "seed-menus.sql");
-export async function seed(db: PGlite) {
+/** The database on our own computers and in the tests. Supabase already has the roles from supabase/local. */
+export const migrate = (db: Db) => together(db, () => applyMigrations(db, "local", () => db.exec(readFileSync("supabase/local/roles.sql", "utf8"))));
+
+const run = (db: Db, file: string) => db.exec(readFileSync(`supabase/${file}`, "utf8"));
+export const seedMenus = (db: Db) => run(db, "seed-menus.sql");
+export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
 }

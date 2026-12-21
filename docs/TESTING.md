@@ -10,6 +10,7 @@
 | `tests/accounts.test.ts` | Sign-in, too many tries, the second check of Admin, accounts made by the owner, signing out all devices |
 | `tests/menu-permissions.test.ts` | Who may change a menu, hours, status and services. Guests see only the menu of active shops |
 | `tests/menu-rules.test.ts` | Prices, labels against allergens, open and closed, also after midnight |
+| `tests/online.test.ts` | The online database, on an imitation of Supabase: first Admin, a second run changes nothing, wrong settings are explained |
 | Lint and types | Common mistakes in the code |
 
 Not tested automatically yet: clicking through pages. So after a change, try the changed page by hand.

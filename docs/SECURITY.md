@@ -24,6 +24,12 @@
 - After 8 tries for one username, or 60 for all, a device waits 10 minutes. The answer never says whether the username exists.
 - Passwords are stored only as a hash. Nobody can read them, not even Admin.
 
+## First accounts online
+
+- The first Admin comes from two settings in Vercel, only while there is no Admin. Delete the password there after the first sign-in.
+- The staff of the test shops get a random password that nobody knows. Admin sets one for the owners, and they set it for their staff.
+- The test password from the public code opens nothing online.
+
 ## How the server and the database share the work
 
 1. `src/server/access.ts` finds out who asks, on every page and every action.
@@ -32,7 +38,7 @@
 
 ## Not done yet
 
-- **The first Admin and owners online.** Test accounts are only for our computers. Before going online we need a safe way to make the first Admin.
+- **The certificate of the online database.** The connection is encrypted, but we do not check yet that Supabase is on the other side. Needed before real guests.
 - **Admin lost the phone and the backup codes.** For now this needs a change directly in the database.
 - **Worker PINs.** They come in phase 3. Until then the activity of a shared tablet shows only the account, not the person.
 - **Some changes are not in the activity:** categories, sold out and closed days.

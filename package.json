@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:online": "tsx scripts/online.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "predev": "npm run -s db",

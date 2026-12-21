@@ -19,4 +19,6 @@ A migration is a file with one change. The files are applied in the order of the
 
 ## Online
 
-Not set up yet. When the Supabase project exists, GitHub will apply new migrations to staging by itself.
+Vercel runs `scripts/online.ts` before every build of `main`. It applies the new migrations in one step: if one fails, nothing is changed and the old site stays online.
+
+The old site still runs for a minute while the tables are already new. So a migration must also work with the code before it.

@@ -1,0 +1,77 @@
+# Going online
+
+Do this once, in this order. After that, every push to GitHub updates the site and its tables by itself.
+
+Keep all passwords in a password manager. Never put them in the code, a document or a chat. This project is public.
+
+## 1. Supabase: the database
+
+1. Create a free project `klopa-staging` in the region **Frankfurt (eu-central-1)**.
+2. Use a database password with **letters and numbers only**, at least 20 characters. Other characters can break the address.
+3. Click **Connect** at the top and choose **Transaction pooler**. Copy the address. It has `pooler.supabase.com:6543` in it.
+4. In your password manager, replace `[YOUR-PASSWORD]` in that address with the password, also without the brackets.
+
+## 2. Vercel: the first settings
+
+Import `klopa.ba-staging` from GitHub and name the project `klopa-staging`. Before you press Deploy, open **Environment Variables**. Add these, only for **Production**:
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | The address from step 1 |
+| `STAGING_PASSWORD` | A password that you give to everybody who tests. At least 10 characters |
+| `AUTH_SECRET` | A long random text, see below |
+| `FIRST_ADMIN_USERNAME` | Your Admin name, such as `ana.admin`. Small letters |
+| `FIRST_ADMIN_PASSWORD` | Your Admin password. At least 10 characters |
+
+Make the text for `AUTH_SECRET` in a terminal:
+
+```
+node -e "console.log(crypto.randomBytes(32).toString('hex'))"
+```
+
+Do not change it later. Otherwise everybody is signed out, and Admin's codes stop working.
+
+Press **Deploy**. If a setting is wrong, the log says which one. Nothing is changed then.
+
+## 3. Vercel: three addresses
+
+1. In the project open **Settings → Domains**. Note the address of the project. This is the guest site.
+2. Add two more addresses, such as `klopa-staging-business.vercel.app` and `klopa-staging-admin.vercel.app`. If a name is taken, choose another one.
+3. In **Settings → Environment Variables** add, for Production:
+
+| Name | Value, with your real addresses |
+|---|---|
+| `WEB_URL` | `https://klopa-staging.vercel.app` |
+| `BUSINESS_HOSTS` | `klopa-staging-business.vercel.app` |
+| `ADMIN_HOSTS` | `klopa-staging-admin.vercel.app` |
+
+`WEB_URL` has `https://`, the other two do not.
+
+4. Open **Deployments**, click the three dots at the newest one and choose **Redeploy**. New settings work only after that.
+
+If Vercel does not accept a second `vercel.app` address, stop and ask. The other way is three Vercel projects from the same code.
+
+## 4. The first Admin
+
+1. Open the Admin address. The browser asks for a user name and password: write anything as the name, and `STAGING_PASSWORD` as the password.
+2. Sign in as Admin and connect an authenticator app. **Save the backup codes.** Without the phone and the codes you cannot get in.
+3. Delete `FIRST_ADMIN_PASSWORD` in Vercel.
+
+## 5. Owners and staff
+
+The 5 test shops and 10 staff accounts are there, but nobody knows their passwords.
+
+1. Admin opens a shop, then **Vlasnici**, and sets a password for the owner.
+2. The owner signs in at the Business address and sets passwords for the staff in **Nalozi**.
+
+## Check
+
+- A guest page opens on a phone with mobile data, after the test password.
+- The Business address shows the sign-in, and the guest address with `/admin` shows "This page does not exist".
+- A QR code opens the right shop.
+
+## Later
+
+- A new migration runs during the next Deploy. If it fails, the old site stays.
+- A preview of another branch never changes this database. It has no settings, so it stays closed.
+- Supabase pauses a free project after a week without use. Start it again on its website.

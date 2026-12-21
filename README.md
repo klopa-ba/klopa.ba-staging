@@ -55,4 +55,5 @@ Everyone has their own database, in the folder `.local-db`. You cannot break any
 | [docs/SECURITY.md](docs/SECURITY.md) | Accounts, permissions, personal data |
 | [docs/API.md](docs/API.md) | How programs talk to Klopa |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | Outside services and going online |
+| [docs/GOING-ONLINE.md](docs/GOING-ONLINE.md) | Step by step: Supabase, Vercel, first Admin |
 | [docs/TESTING.md](docs/TESTING.md) | What is tested |

@@ -8,7 +8,7 @@ Keep all passwords in a password manager. Never put them in the code, a document
 
 1. Create a free project `klopa-staging` in the region **Frankfurt (eu-central-1)**.
 2. Use a database password with **letters and numbers only**, at least 20 characters. Other characters can break the address.
-3. Click **Connect** at the top and choose **Transaction pooler**. Copy the address. It has `pooler.supabase.com:6543` in it.
+3. Click **Connect** at the top, choose **Direct** (Connection string), and there **Transaction pooler**. Copy the address. It has `pooler.supabase.com:6543` in it.
 4. In your password manager, replace `[YOUR-PASSWORD]` in that address with the password, also without the brackets.
 
 ## 2. Vercel: the first settings

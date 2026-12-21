@@ -18,6 +18,20 @@ export function wrongSettings(env: Settings): string[] {
   return wrong;
 }
 
+/** Why the first Admin cannot be made, or null. Names similar settings, to find a typing mistake, but never a value. */
+export function wrongFirstAdmin(env: Settings): string | null {
+  for (const [key, rule, hint] of [["FIRST_ADMIN_USERNAME", username, "3 to 30 small letters or numbers, such as ana.admin"], ["FIRST_ADMIN_PASSWORD", password, "10 to 128 characters"]] as const) {
+    const value = env[key];
+    if (value === undefined) {
+      const similar = Object.keys(env).filter((k) => /admin/i.test(k) && k !== "ADMIN_HOSTS" && env[k] !== undefined);
+      return `${key} did not arrive. Check that the name is exactly this and that it is on for Production. Settings with "admin" in the name that did arrive: ${similar.join(", ") || "none"}.`;
+    }
+    if (!value.trim()) return `${key} arrived, but it is empty. Write the value again and save.`;
+    if (!rule.safeParse(value).success) return `${key} arrived, but it does not fit. It needs ${hint}.`;
+  }
+  return env.FIRST_ADMIN_PASSWORD === LOCAL_PASSWORD ? "FIRST_ADMIN_PASSWORD is the test password from the public code. Choose another one." : null;
+}
+
 /** Tables, test shops and the first Admin. Safe to run again: it only adds what is missing. */
 export const prepareOnline = (db: Db, env: Settings) =>
   together(db, async () => {
@@ -35,10 +49,10 @@ export const prepareOnline = (db: Db, env: Settings) =>
       lines.push("Added the staff of the test shops. Admin sets a new password for the owners, and the owners for their staff.");
     }
     if (await isEmpty("platform_admins")) {
-      const name = username.safeParse(env.FIRST_ADMIN_USERNAME ?? ""), secret = password.safeParse(env.FIRST_ADMIN_PASSWORD ?? "");
-      if (!name.success) throw new Error("There is no Admin yet. Set FIRST_ADMIN_USERNAME: 3 to 30 small letters or numbers, such as ana.admin");
-      if (!secret.success || secret.data === LOCAL_PASSWORD) throw new Error("There is no Admin yet. Set FIRST_ADMIN_PASSWORD: at least 10 characters, and not the test password from the code.");
-      await addAdmin(db, name.data, name.data, secret.data);
+      const wrong = wrongFirstAdmin(env);
+      if (wrong) throw new Error(`There is no Admin yet. ${wrong}`);
+      const name = username.parse(env.FIRST_ADMIN_USERNAME);
+      await addAdmin(db, name, name, password.parse(env.FIRST_ADMIN_PASSWORD));
       lines.push("Made the first Admin. Now delete FIRST_ADMIN_PASSWORD in Vercel.");
     } else if (env.FIRST_ADMIN_PASSWORD) lines.push("There is already an Admin. Delete FIRST_ADMIN_PASSWORD in Vercel, it is not needed any more.");
     return lines;

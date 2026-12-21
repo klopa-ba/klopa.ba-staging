@@ -3,7 +3,7 @@ import { verifyPassword } from "better-auth/crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { onlineConnection } from "@/db/online";
-import { prepareOnline, wrongSettings } from "../scripts/online-db";
+import { prepareOnline, wrongFirstAdmin, wrongSettings } from "../scripts/online-db";
 import { LOCAL_PASSWORD } from "../scripts/seed-accounts";
 
 const ADMIN = { FIRST_ADMIN_USERNAME: "prvi.admin", FIRST_ADMIN_PASSWORD: "samo-za-ovaj-test" };
@@ -78,6 +78,19 @@ describe("settings", () => {
     expect(message).toContain(text);
     expect(message).not.toContain("Tajna1");
   });
+  test.each([
+    [{ FIRST_ADMIN_PASSWORD: undefined, FIRST_ADMIN_PASWORD: "tajna-vrijednost" }, "did not arrive", "FIRST_ADMIN_PASWORD"],
+    [{ FIRST_ADMIN_PASSWORD: "" }, "it is empty", ""],
+    [{ FIRST_ADMIN_PASSWORD: "kratka" }, "10 to 128", ""],
+    [{ FIRST_ADMIN_PASSWORD: LOCAL_PASSWORD }, "test password from the public code", ""],
+    [{ FIRST_ADMIN_USERNAME: "Ana Admin" }, "FIRST_ADMIN_USERNAME arrived", ""],
+  ])("a wrong first Admin is explained without the value", (change, text, also) => {
+    const message = wrongFirstAdmin({ ...ADMIN, ...change });
+    expect(message).toContain(text);
+    expect(message).toContain(also);
+    for (const secret of ["tajna-vrijednost", "kratka", LOCAL_PASSWORD, ADMIN.FIRST_ADMIN_PASSWORD]) expect(message).not.toContain(secret);
+  });
+  test("a good first Admin", () => expect(wrongFirstAdmin(ADMIN)).toBeNull());
   test("the connection is encrypted, whatever the address says", () => {
     const c = onlineConnection(`${GOOD.DATABASE_URL}?sslmode=disable`);
     expect(c.ssl).toBeTruthy();

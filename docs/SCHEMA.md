@@ -23,7 +23,7 @@ Who may do what: owner and admin read the log (SELECT, app_member); write only i
 | `service` | text | no | PRIMARY KEY (branch_id, service); CHECK ((service = ANY (ARRAY['menu'::text, 'reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
 | `paused` | boolean | no |  |  |
 
-Who may do what: everybody reads services of active shops (SELECT, anon, authenticated); members read services of their shops (SELECT, app_member).
+Who may do what: admin adds services (INSERT, app_member); admin removes services (DELETE, app_member); everybody reads services of active shops (SELECT, anon, authenticated); members read services of their shops (SELECT, app_member).
 
 ## branch_types
 
@@ -32,7 +32,7 @@ Who may do what: everybody reads services of active shops (SELECT, anon, authent
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id, type_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `type_id` | text | no | PRIMARY KEY (branch_id, type_id); FOREIGN KEY (type_id) REFERENCES business_types(id) |  |
 
-Who may do what: everybody reads types of active shops (SELECT, anon, authenticated); members read types of their shops (SELECT, app_member).
+Who may do what: admin adds types (INSERT, app_member); admin removes types (DELETE, app_member); everybody reads types of active shops (SELECT, anon, authenticated); members read types of their shops (SELECT, app_member).
 
 ## branches
 
@@ -53,7 +53,7 @@ Who may do what: everybody reads types of active shops (SELECT, anon, authentica
 | `listed` | boolean | no |  | False: opens only by its link or QR code, and is not on the marketplace. |
 | `created_at` | timestamp with time zone | no |  |  |
 
-Who may do what: everybody reads active shops (SELECT, anon, authenticated); members read their shops (SELECT, app_member).
+Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 
 ## business_types
 
@@ -75,7 +75,7 @@ Who may do what: everybody reads active types (SELECT, anon, authenticated); mem
 | `name` | text | no |  |  |
 | `created_at` | timestamp with time zone | no |  |  |
 
-Who may do what: members read their business (SELECT, app_member).
+Who may do what: admin adds businesses (INSERT, app_member); members read their business (SELECT, app_member).
 
 ## cities
 
@@ -87,6 +87,16 @@ Who may do what: members read their business (SELECT, app_member).
 | `active` | boolean | no |  |  |
 
 Who may do what: everybody reads active towns (SELECT, anon, authenticated); members read towns (SELECT, app_member).
+
+## closed_days
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, day); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `day` | date | no | PRIMARY KEY (branch_id, day) |  |
+| `label` | text | no |  |  |
+
+Who may do what: everybody reads closed days of active shops (SELECT, anon, authenticated); manager adds closed days (INSERT, app_member); manager deletes closed days (DELETE, app_member); staff read closed days (SELECT, app_member).
 
 ## credentials
 
@@ -108,6 +118,28 @@ Who may do what: everybody reads active towns (SELECT, anon, authenticated); mem
 
 Who may do what: closed for everybody except the server.
 
+## dishes
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
+| `category_id` | uuid | no | FOREIGN KEY (category_id, branch_id) REFERENCES menu_categories(id, branch_id) |  |
+| `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 80))) |  |
+| `name_en` | text | no |  |  |
+| `description_bs` | text | no |  |  |
+| `description_en` | text | no |  |  |
+| `price` | integer | no | CHECK (((price > 0) AND (price < 100000))) | In feninga: 12,50 KM = 1250 |
+| `available` | boolean | no |  |  |
+| `recommended` | boolean | no |  |  |
+| `allergens` | text[] | no | CHECK ((allergens <@ ARRAY['gluten'::text, 'crustaceans'::text, 'eggs'::text, 'fish'::text, 'peanuts'::text, 'soy'::text, 'milk'::text, 'nuts'::text, 'celery'::text, 'mustard'::text, 'sesame'::text, 'sulphites'::text, 'lupin'::text, 'molluscs'::text])); CHECK ((NOT (('vegetarian'::text = ANY (labels)) AND (allergens && ARRAY['fish'::text, 'crustaceans'::text, 'molluscs'::text])))); CHECK ((NOT (('vegan'::text = ANY (labels)) AND (allergens && ARRAY['milk'::text, 'eggs'::text, 'fish'::text, 'crustaceans'::text, 'molluscs'::text])))); CHECK ((NOT (('gluten_free'::text = ANY (labels)) AND (allergens && ARRAY['gluten'::text])))) |  |
+| `labels` | text[] | no | CHECK ((NOT (('vegetarian'::text = ANY (labels)) AND (allergens && ARRAY['fish'::text, 'crustaceans'::text, 'molluscs'::text])))); CHECK ((NOT (('vegan'::text = ANY (labels)) AND (allergens && ARRAY['milk'::text, 'eggs'::text, 'fish'::text, 'crustaceans'::text, 'molluscs'::text])))); CHECK ((NOT (('gluten_free'::text = ANY (labels)) AND (allergens && ARRAY['gluten'::text])))); CHECK ((labels <@ ARRAY['hot'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text, 'new'::text, 'for_two'::text])) |  |
+| `position` | integer | no |  |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `updated_at` | timestamp with time zone | no |  |  |
+
+Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
+
 ## memberships
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -119,7 +151,30 @@ Who may do what: closed for everybody except the server.
 | `role` | text | no | CHECK (((role = 'owner'::text) = (branch_id IS NULL))); CHECK ((role = ANY (ARRAY['owner'::text, 'manager'::text, 'waiter'::text, 'kitchen'::text, 'driver'::text]))) |  |
 | `created_at` | timestamp with time zone | no |  |  |
 
-Who may do what: owner gives staff roles (INSERT, app_member); owner takes staff roles (DELETE, app_member); read own and staff roles (SELECT, app_member).
+Who may do what: admin makes owners (INSERT, app_member); owner gives staff roles (INSERT, app_member); owner takes staff roles (DELETE, app_member); read own and staff roles (SELECT, app_member).
+
+## menu_categories
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 60))) |  |
+| `name_en` | text | no |  |  |
+| `position` | integer | no |  |  |
+
+Who may do what: everybody reads menus of active shops (SELECT, anon, authenticated); manager adds categories (INSERT, app_member); manager changes categories (UPDATE, app_member); manager deletes categories (DELETE, app_member); staff read the menu (SELECT, app_member).
+
+## opening_hours
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, weekday); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `weekday` | integer | no | PRIMARY KEY (branch_id, weekday); CHECK (((weekday >= 0) AND (weekday <= 6))) | 0 = Sunday. A day without a row is closed. |
+| `opens` | time without time zone | no | CHECK ((closes <> opens)) |  |
+| `closes` | time without time zone | no | CHECK ((closes <> opens)) | Earlier than "opens" means the next day, for example 18:00 to 02:00. |
+
+Who may do what: everybody reads hours of active shops (SELECT, anon, authenticated); manager adds hours (INSERT, app_member); manager deletes hours (DELETE, app_member); staff read hours (SELECT, app_member).
 
 ## platform_admins
 
@@ -184,7 +239,7 @@ Who may do what: closed for everybody except the server.
 | `created_at` | timestamp with time zone | no |  |  |
 | `updated_at` | timestamp with time zone | no |  |  |
 
-Who may do what: owner changes staff accounts (UPDATE, app_member); read own and managed accounts (SELECT, app_member).
+Who may do what: admin helps shop accounts (UPDATE, app_member); owner changes staff accounts (UPDATE, app_member); read own and managed accounts (SELECT, app_member).
 
 ## verifications
 

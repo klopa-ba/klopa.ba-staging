@@ -22,7 +22,7 @@ async function Shops({ lang }: { lang: Lang }) {
   return (
     <ul className="cards">
       {shops.map((s) => (
-        <ShopCard key={s.id} shop={s}>
+        <ShopCard key={s.id} shop={s} href={`/shop/${s.slug}`}>
           <p>{lang === "en" ? s.description_en || s.description_bs : s.description_bs}</p>
           <ul className="pills">{s.services.map((k) => <li key={k}>{t(`service.${k}`)}</li>)}</ul>
         </ShopCard>

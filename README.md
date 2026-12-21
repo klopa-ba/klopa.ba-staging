@@ -26,6 +26,8 @@ All have the same password. It is in `scripts/seed-accounts.ts` (`LOCAL_PASSWORD
 | Shared tablet | `panonika.tablet` | Business |
 | Klopa | `klopa.admin` | Admin |
 
+A new shop: Admin → **Dodaj objekat**, then set the status to **Aktivan**. The new owner signs in to Business and opens **Meni**.
+
 Everyone has their own database, in the folder `.local-db`. You cannot break anything online.
 
 ## Commands

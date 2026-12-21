@@ -17,4 +17,9 @@ export async function migrate(db: PGlite): Promise<string[]> {
   return todo;
 }
 
-export const seed = (db: PGlite) => db.exec(readFileSync("supabase/seed.sql", "utf8"));
+const run = (db: PGlite, file: string) => db.exec(readFileSync(`supabase/${file}`, "utf8"));
+export const seedMenus = (db: PGlite) => run(db, "seed-menus.sql");
+export async function seed(db: PGlite) {
+  await run(db, "seed.sql");
+  await seedMenus(db);
+}

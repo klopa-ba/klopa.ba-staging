@@ -1,0 +1,42 @@
+import { z } from "zod";
+import { password, username } from "./accounts";
+
+export const SERVICES = ["menu", "reservations", "tables", "pickup", "delivery"] as const;
+export const STATUSES = ["pending", "active", "suspended", "rejected"] as const;
+
+const text = (min: number, max: number) => z.string().trim().min(min).max(max);
+const details = {
+  name: text(2, 60),
+  address: text(4, 100),
+  phone: z.string().trim().regex(/^\+?[0-9][0-9 /-]{5,18}$/),
+  description_bs: text(0, 300),
+  description_en: text(0, 300),
+};
+const onOff = z.string().optional().transform(Boolean);
+
+export const shopDetails = z.object({ branch: z.uuid(), ...details });
+
+/** A shop for an owner who is already here, or for a new business with its first owner. */
+export const newShop = z.object({ ...details, city: text(1, 40), types: z.array(z.string()).min(1).max(5), services: z.array(z.enum(SERVICES)).min(1), listed: onOff })
+  .and(z.union([
+    z.object({ business: z.uuid() }),
+    z.object({ business: z.literal("").transform(() => null), company: text(2, 80), owner: text(2, 60), username, password }),
+  ]));
+
+export const shopStatus = z.object({ branch: z.uuid(), status: z.enum(STATUSES), listed: onOff });
+export const shopServices = z.object({ branch: z.uuid(), services: z.array(z.enum(SERVICES)).min(1) });
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** The form sends on1, opens1, closes1 for Monday and so on. A day that is not ticked is closed. */
+export const openingHours = z.object({ branch: z.uuid() }).loose().transform((form, ctx) => {
+  const hours = [0, 1, 2, 3, 4, 5, 6].filter((d) => form[`on${d}`]).map((weekday) => {
+    const opens = time.safeParse(form[`opens${weekday}`]), closes = time.safeParse(form[`closes${weekday}`]);
+    if (!opens.success || !closes.success || opens.data === closes.data) {
+      ctx.addIssue({ code: "custom", path: ["hours"], message: "hours" });
+      return z.NEVER;
+    }
+    return { weekday, opens: opens.data, closes: closes.data };
+  });
+  return { branch: form.branch, hours };
+});
+export const closedDay = z.object({ branch: z.uuid(), day: z.iso.date(), label: text(0, 60) });

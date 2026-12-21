@@ -63,7 +63,7 @@ export function LogBox({ lang, lines }: { lang: Lang; lines: Awaited<ReturnType<
         {!lines.length && <p className="muted">{t("log.none")}</p>}
         <ul className="log">
           {lines.map((l) => {
-            const key = `log.${l.action}`, about = (l.details as { username?: string }).username;
+            const key = `log.${l.action}`, d = l.details as { username?: string; about?: string }, about = d.about ?? d.username;
             return (
               <li key={l.id}>
                 <strong>{key in TEXTS ? t(key as TextKey) : l.action}{about && `: ${about}`}</strong>

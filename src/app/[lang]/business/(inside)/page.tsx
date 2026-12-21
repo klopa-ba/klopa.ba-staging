@@ -1,3 +1,4 @@
+import { roleIn } from "@/core/accounts";
 import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireMember } from "@/server/access";
 import { listMyShops } from "@/server/my-shops";
@@ -14,7 +15,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ lang:
       <p className="muted">{me.name}</p>
       <ul className="cards">
         {shops.map((s) => {
-          const role = me.roles.find((r) => r.branch_id === s.id || (!r.branch_id && r.business_id === s.business_id))?.role;
+          const role = roleIn(me.roles, s);
           return (
             <ShopCard key={s.id} shop={s} href={`/shop/${s.slug}`}>
               <ul className="pills">

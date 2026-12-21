@@ -102,3 +102,38 @@ details > div { display: grid; gap: var(--s4); }
 .key { font-family: var(--font-receipt); overflow-wrap: anywhere; }
 .log li { display: grid; gap: 2px; padding: var(--s3) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .log li:first-child { border-top: 0; }
+
+textarea { width: 100%; border: 1px solid #a3959a; border-radius: var(--r-sm); background: var(--paper); color: inherit; font: inherit; padding: var(--s2) var(--s3); }
+a.button { display: inline-flex; align-items: center; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.checks { display: flex; flex-wrap: wrap; column-gap: var(--s4); }
+.checks .check { font-weight: 400; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.tabs a { display: flex; align-items: center; min-height: 44px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--paper); font-weight: 600; font-size: var(--fs-sm); }
+.tabs a[aria-current] { background: var(--ink); color: var(--paper); }
+.rows > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); border-top: 1px solid var(--line); padding: var(--s3) 0; }
+.rows > li > div { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.price { font-weight: 700; white-space: nowrap; }
+.hours-row { display: grid; grid-template-columns: minmax(120px, 1fr) 1fr 1fr; gap: var(--s2); align-items: end; border-top: 1px solid var(--line); padding: var(--s2) 0; }
+.hours { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s4); margin: 0; }
+.hours dd { margin: 0; }
+/* The fields for a new business show only while "New business" is chosen. */
+.new-business { display: none; }
+form:has(select[name="business"] option[value=""]:checked) .new-business { display: grid; gap: var(--s3); }
+
+/* minmax(0, …): the wide category bar scrolls and does not stretch the page. */
+.guest { max-width: 720px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.chips { position: sticky; top: 0; z-index: 1; display: flex; gap: var(--s2); overflow-x: auto; background: var(--bg); padding: var(--s2) 0; }
+.chips a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--r-full); background: var(--paper); font-weight: 600; font-size: var(--fs-sm); }
+.menu-part { scroll-margin-top: 64px; }
+.dish { display: flex; justify-content: space-between; gap: var(--s4); border-top: 1px solid var(--line); padding: var(--s3) 0; }
+.dish > div { display: grid; gap: var(--s1); min-width: 0; overflow-wrap: anywhere; }
+.dish h3 { margin: 0; font-size: var(--fs-md); color: var(--ink); }
+.dish small { color: var(--muted); font-size: var(--fs-sm); }
+.dish.sold h3, .dish.sold .price { color: var(--muted); text-decoration: line-through; }
+.print-card { display: grid; justify-items: center; gap: var(--s2); text-align: center; }
+@media print {
+  body * { visibility: hidden; }
+  .print-card, .print-card * { visibility: visible; }
+  .print-card { position: fixed; inset: 0; align-content: center; }
+}

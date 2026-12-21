@@ -4,6 +4,19 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-21",
+    title: ["Digitalni meni, prvi dio", "Digital menu, first part"],
+    items: [
+      { area: "web", bs: "Stranica objekta: meni, cijene, alergeni, oznake, radno vrijeme i pretraga jela.", en: "Shop page: menu, prices, allergens, labels, opening hours and dish search." },
+      { area: "business", bs: "Vlasnik i menadžer uređuju kategorije i jela. Gosti vide promjene odmah.", en: "The owner and manager edit categories and dishes. Guests see changes at once." },
+      { area: "business", bs: "Svo osoblje može označiti jelo kao rasprodano.", en: "All staff can mark a dish as sold out." },
+      { area: "business", bs: "Podaci objekta, radno vrijeme i neradni dani.", en: "Shop details, opening hours and closed days." },
+      { area: "business", bs: "Link i QR kod za štampu.", en: "Link and QR code to print." },
+      { area: "admin", bs: "Dodavanje objekta i vlasnika, odobravanje, obustava, usluge i nova lozinka za vlasnika.", en: "Adding a shop and its owner, approving, suspending, services and a new password for the owner." },
+      { area: "admin", bs: "Pretraga objekata i spisak onoga što objektu još nedostaje.", en: "Search for shops, and a list of what a shop still misses." },
+    ],
+  },
+  {
+    date: "2026-12-21",
     title: ["Prijava i nalozi", "Sign-in and accounts"],
     items: [
       { area: "business", bs: "Prijava korisničkim imenom i lozinkom. Svako vidi samo svoje objekte.", en: "Sign-in with a username and password. Everybody sees only their own shops." },

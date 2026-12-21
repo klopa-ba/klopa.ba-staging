@@ -12,6 +12,12 @@ export const NOBODY = "nobody";
 export const username = z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,29}$/).refine((x) => x !== NOBODY);
 export const password = z.string().min(10).max(128);
 
+type Place = { business_id: string; id: string };
+/** The role of a person in one shop. An owner has it in all shops of the business. */
+export const roleIn = (roles: { business_id: string; branch_id: string | null; role: Role }[], shop: Place) =>
+  roles.find((r) => r.branch_id === shop.id || (!r.branch_id && r.business_id === shop.business_id))?.role;
+export const canManage = (role?: Role) => role === "owner" || role === "manager";
+
 const access = { role: z.enum(STAFF_ROLES), branches: z.array(z.uuid()).min(1).max(50) };
 /**
  * What a form gets back from the server. `go` is the page that the browser opens next.

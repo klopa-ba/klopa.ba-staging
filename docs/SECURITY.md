@@ -3,20 +3,20 @@
 ## Now
 
 - Online, the whole staging site needs one shared test password (`STAGING_PASSWORD`). Without it the site stays closed. The user name can be anything.
-- Visitors can only read active shops. They cannot see businesses or which shops have the same owner.
+- Visitors can only read active shops, with their menu and hours. They cannot see businesses or which shops have the same owner.
 - Tests check every table, also future ones: row-level security is on, and visitors cannot change anything.
 
 ## Accounts
 
 | Role | Sees now | Later |
 |---|---|---|
-| Waiter, kitchen, driver | Own shops | Only what the work needs |
-| Manager | Own shops | Menu, tables, reports of the shop |
-| Owner | All own shops, accounts, activity | Reports, invoices |
-| Admin | All shops, all activity | Every change is logged |
+| Waiter, kitchen, driver | Own shops. Can mark a dish sold out | Only what the work needs |
+| Manager | Own shops. Can change the menu, details and hours | Tables, reports of the shop |
+| Owner | All own shops, accounts, activity. Can change the same as a manager | Reports, invoices |
+| Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
 | Customer | – | Own orders and data (phase 5) |
 
-- Only the owner makes and changes staff accounts, and only for own shops. Nobody can make another owner or Admin in the app.
+- Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop, and can give them a new password. Nobody can make another Admin in the app.
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
 - Staff stay signed in for 30 days, Admin for 12 hours.
@@ -34,7 +34,8 @@
 
 - **The first Admin and owners online.** Test accounts are only for our computers. Before going online we need a safe way to make the first Admin.
 - **Admin lost the phone and the backup codes.** For now this needs a change directly in the database.
-- **Worker PINs.** See the open decisions in the roadmap.
+- **Worker PINs.** They come in phase 3. Until then the activity of a shared tablet shows only the account, not the person.
+- **Some changes are not in the activity:** categories, sold out and closed days.
 
 ## Personal data
 

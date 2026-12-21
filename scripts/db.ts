@@ -4,7 +4,7 @@
    npm run db:generate  writes src/db/types.ts and docs/SCHEMA.md from the migrations */
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { migrate, seed } from "./local-db";
+import { migrate, seed, seedMenus } from "./local-db";
 import { seedAccounts } from "./seed-accounts";
 
 const FOLDER = ".local-db";
@@ -23,6 +23,7 @@ else {
   const db = await PGlite.create(FOLDER);
   const added = await migrate(db);
   if (isNew) await seed(db);
+  else if (!(await db.query("select 1 from menu_categories limit 1")).rows.length) await seedMenus(db); // a database from phase 1
   if (!(await db.query("select 1 from users limit 1")).rows.length) await seedAccounts(db);
   await db.close();
   console.log(added.length ? `Database ready. New migrations: ${added.join(", ")}` : "Database ready.");
@@ -46,7 +47,7 @@ async function generate() {
   await db.close();
 
   const TYPES: Record<string, string> = {
-    text: "string", uuid: "string", integer: "number", smallint: "number", boolean: "boolean", date: "string",
+    text: "string", uuid: "string", integer: "number", smallint: "number", boolean: "boolean", date: "string", "time without time zone": "string", "text[]": "string[]",
     "timestamp with time zone": "Timestamp", jsonb: "unknown",
   };
   const tables = [...new Set(rows.map((r) => r.table))];

@@ -62,6 +62,12 @@ export interface Cities {
   active: Generated<boolean>;
 }
 
+export interface ClosedDays {
+  branch_id: string;
+  day: string;
+  label: Generated<string>;
+}
+
 export interface Credentials {
   id: string;
   account_id: string;
@@ -78,6 +84,24 @@ export interface Credentials {
   updated_at: GeneratedTimestamp;
 }
 
+export interface Dishes {
+  id: Generated<string>;
+  branch_id: string;
+  category_id: string;
+  name_bs: string;
+  name_en: Generated<string>;
+  description_bs: Generated<string>;
+  description_en: Generated<string>;
+  price: number;
+  available: Generated<boolean>;
+  recommended: Generated<boolean>;
+  allergens: Generated<string[]>;
+  labels: Generated<string[]>;
+  position: Generated<number>;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
 export interface Memberships {
   id: Generated<string>;
   user_id: string;
@@ -85,6 +109,21 @@ export interface Memberships {
   branch_id: string | null;
   role: string;
   created_at: GeneratedTimestamp;
+}
+
+export interface MenuCategories {
+  id: Generated<string>;
+  branch_id: string;
+  name_bs: string;
+  name_en: Generated<string>;
+  position: Generated<number>;
+}
+
+export interface OpeningHours {
+  branch_id: string;
+  weekday: number;
+  opens: string;
+  closes: string;
 }
 
 export interface PlatformAdmins {
@@ -149,8 +188,12 @@ export interface Database {
   business_types: BusinessTypes;
   businesses: Businesses;
   cities: Cities;
+  closed_days: ClosedDays;
   credentials: Credentials;
+  dishes: Dishes;
   memberships: Memberships;
+  menu_categories: MenuCategories;
+  opening_hours: OpeningHours;
   platform_admins: PlatformAdmins;
   rate_limits: RateLimits;
   sessions: Sessions;

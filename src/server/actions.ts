@@ -2,12 +2,16 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
-import type { z } from "zod";
+import { z } from "zod";
 import { portalFor } from "@/config/portals";
 import { changedAccess, newAccount, newPassword, password, switchedAccount, type ActionResult } from "@/core/accounts";
+import { category, dish } from "@/core/menu-input";
+import { closedDay, newShop, openingHours, shopDetails, shopServices, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
 import { getAdmin, getAdminPassword, getMember } from "./access";
 import { changeAccess, createAccount, NotAllowed, setPassword, switchAccount } from "./accounts";
+import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, setServices, setStatus } from "./manage-shops";
+import { deleteCategory, deleteDish, moveCategory, saveCategory, saveDish, setAvailable } from "./menu";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
 /* Everything here can be called by anybody from the internet. So each action checks the person and the input itself. */
@@ -60,28 +64,71 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
   return "error" in result ? result : { done: true };
 }
 
-const FIELD_ERRORS: Record<string, TextKey> = { name: "error.name", username: "error.username", password: "error.newPassword", branches: "error.branches" };
+const FIELD_ERRORS: Record<string, TextKey> = {
+  name: "error.name", name_en: "error.tooLong", username: "error.username", password: "error.newPassword", branches: "error.branches", price: "error.price", labels: "error.labels",
+  description_bs: "error.tooLong", description_en: "error.tooLong", address: "error.address", phone: "error.phone", hours: "error.hours", day: "error.day",
+  types: "error.choose", services: "error.choose", company: "error.name", owner: "error.name",
+};
+const LISTS = ["branches", "allergens", "labels", "types", "services"];
 
-/** Checks the owner and the input, does the work and turns known failures into a message. */
-async function asOwner<S extends z.ZodType>(schema: S, data: FormData, work: (me: string, input: z.output<S>) => Promise<unknown>): Promise<ActionResult> {
-  const me = await getMember();
-  if (!me?.isOwner) return { go: "/" };
-  const input = schema.safeParse({ ...Object.fromEntries(data), branches: data.getAll("branches") });
-  if (!input.success) return { error: FIELD_ERRORS[String(input.error.issues[0].path[0])] ?? "error.notAllowed" };
+/** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
+function wrongField(issue: z.core.$ZodIssue | undefined): string {
+  if (issue?.code === "invalid_union") return wrongField(issue.errors.at(-1)?.[0]);
+  return String(issue?.path[0]);
+}
+
+type Work<S extends z.ZodType> = (me: string, input: z.output<S>) => Promise<unknown>;
+
+/** Checks the person and the input, does the work and turns known failures into a message. */
+async function run<S extends z.ZodType>(me: { id: string } | null, schema: S, data: FormData, work: Work<S>): Promise<ActionResult> {
+  if (!me) return { go: "/" };
+  const input = schema.safeParse({ ...Object.fromEntries(data), ...Object.fromEntries(LISTS.map((k) => [k, data.getAll(k)])) });
+  if (!input.success) return { error: FIELD_ERRORS[wrongField(input.error.issues[0])] ?? "error.notAllowed" };
+  let go: unknown;
   try {
-    await work(me.id, input.data);
+    go = await work(me.id, input.data);
   } catch (error) {
     if (error instanceof NotAllowed) return { error: "error.notAllowed" };
     const code = (error as { code?: string }).code;
     if (code === "42501") return { error: "error.notAllowed" }; // refused by PostgreSQL
     if (code === "23505") return { error: "error.taken" };
+    if (code === "23503") return { error: "error.inUse" };
     throw error;
   }
+  if (typeof go === "string") return { go };
   refresh();
   return { done: true };
 }
 
-export const createAccountAction = async (_: ActionResult, data: FormData) => asOwner(newAccount, data, createAccount);
-export const changeAccessAction = async (_: ActionResult, data: FormData) => asOwner(changedAccess, data, changeAccess);
-export const setPasswordAction = async (_: ActionResult, data: FormData) => asOwner(newPassword, data, setPassword);
-export const switchAccountAction = async (_: ActionResult, data: FormData) => asOwner(switchedAccount, data, switchAccount);
+const owner = async () => { const me = await getMember(); return me?.isOwner ? me : null; };
+
+// Accounts of a business
+export const createAccountAction = async (_: ActionResult, data: FormData) => run(await owner(), newAccount, data, createAccount);
+export const changeAccessAction = async (_: ActionResult, data: FormData) => run(await owner(), changedAccess, data, changeAccess);
+export const setPasswordAction = async (_: ActionResult, data: FormData) => run(await owner(), newPassword, data, setPassword);
+export const switchAccountAction = async (_: ActionResult, data: FormData) => run(await owner(), switchedAccount, data, switchAccount);
+
+// Menu, details and hours of a shop. PostgreSQL refuses people who may not change this shop.
+const entry = z.object({ branch: z.uuid(), id: z.uuid() });
+export const saveCategoryAction = async (_: ActionResult, data: FormData) => run(await getMember(), category, data, saveCategory);
+export const moveCategoryAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), entry.extend({ step: z.enum(["-1", "1"]).transform(Number) }), data, moveCategory);
+export const deleteCategoryAction = async (_: ActionResult, data: FormData) => run(await getMember(), entry, data, deleteCategory);
+const slug = z.string().regex(/^[a-z0-9-]+$/);
+export const saveDishAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), dish.and(z.object({ slug })), data, async (me, d) => { await saveDish(me, d); return `/shop/${d.slug}/menu`; });
+export const deleteDishAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), entry.extend({ slug }), data, async (me, d) => { await deleteDish(me, d); return `/shop/${d.slug}/menu`; });
+export const setAvailableAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), z.object({ id: z.uuid(), available: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setAvailable);
+export const saveDetailsAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopDetails, data, saveDetails);
+export const saveHoursAction = async (_: ActionResult, data: FormData) => run(await getMember(), openingHours, data, saveHours);
+export const addClosedDayAction = async (_: ActionResult, data: FormData) => run(await getMember(), closedDay, data, addClosedDay);
+export const removeClosedDayAction = async (_: ActionResult, data: FormData) =>
+  run(await getMember(), z.object({ branch: z.uuid(), day: z.iso.date() }), data, removeClosedDay);
+
+// Klopa
+export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);
+export const setStatusAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopStatus, data, setStatus);
+export const setServicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopServices, data, setServices);
+export const setOwnerPasswordAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newPassword, data, setPassword);

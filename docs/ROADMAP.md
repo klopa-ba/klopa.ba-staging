@@ -5,8 +5,8 @@ One phase at a time. A phase is finished when each of its functions in [docs/fun
 | Phase | Work | Finished when | State |
 |---|---|---|---|
 | 0. Preparation | Project, documents, test shops | Both owners can start the app and see the test shops | Works on the first computer. The second is still to do |
-| 1. Foundation | Sign-in, shop accounts and roles | Staff of shop A cannot open anything from shop B, proven by tests | Works. Worker PINs are not built, see open decisions |
-| 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | Next |
+| 1. Foundation | Sign-in, shop accounts and roles | Staff of shop A cannot open anything from shop B, proven by tests | Works |
+| 2. Digital menu | Admin creates a shop, the shop publishes its menu, QR code | A guest reads the menu on their own phone. Staging goes online | First part works on our computers. Not online yet |
 | 3. Reservations | Name and phone, rules, calendar, block list, floor plan | Two guests cannot take the same table | – |
 | 4. Table orders | Orders from the table, live board, calls | A phone and a tablet complete a table order | – |
 | 5. Pickup | Customer accounts, cart, times, cash | A double tap creates only one order | – |
@@ -27,13 +27,35 @@ Real shops are a separate step after staging, with their own database, a paid Ve
 | B-HOME-3 Menu on a phone | Not needed yet. The few links fit on a phone |
 | New: sign-in, accounts made by the owner, activity | Done |
 | C-HOME-1 Home page | Started: list of shops only |
-| C-HOME-11 Shop outside the marketplace | Started: hidden from the list. The shop page comes in phase 2 |
+| C-HOME-11 Shop outside the marketplace | Done |
+| C-SHOP-1 Shop page | Started: without cover, rating, notice, zones and reviews |
+| C-SHOP-3, 4, 7 Menu only, search, recommended dishes | Done |
+| C-SHOP-5 Jump to a category | Started: the bar does not mark the category on the screen |
+| C-SHOP-10 Closed or paused | Started: hours and closed days, without pausing |
+| C-DISH-1 Dish | Started: in the list, without photo and old price |
+| B-SERVICES-4 Links and QR codes | Started: one for the shop |
+| B-MENU-1 Menu page | Started: without search for staff |
+| B-MENU-3, 5, 7, 10 Categories, sold out, allergens and labels, delete a dish | Done. All 14 allergens instead of 10 |
+| B-MENU-4 Dish | Started: without photo, food type and highlight text |
+| B-SETTINGS-1 Shop details | Started: without preparation time |
+| B-SETTINGS-3, 4 Opening hours, holidays | Done |
+| A-SHOPS-1 List of shops | Started: search and status |
+| A-SHOPS-2, 3 Add a shop, change its status | Done |
+| A-SHOPS-4 One shop | Started: status, services, owners, missing menu or hours |
+| A-SETUP-1 Publish services | Started: services and listing, without price and agreement |
+
+### Left in phase 2
+
+1. Going online, with a safe way to make the first Admin.
+2. Photos, old price, highlight text, daily offer, drafts, German and Turkish.
+3. Home page: towns, search, filters, sorting. Sharing the shop.
+4. Registration form for new shops and requests for services.
+5. Admin: overview, notifications, company data, notes, reminders, lists, settings, opening as the shop.
 
 ## Open decisions
 
 | Question | Needed before |
 |---|---|
-| When do we build worker PINs (B-LOYALTY-7)? They show who did something on a shared tablet, so they are useful from the first real action. Suggestion: phase 3 | Phase 3 |
 | Whose personal GitHub account owns this project and publishes to Vercel? | Going online |
 | Does Klopa keep the table bill, or only send the order to the waiter? | Phase 4 |
 
@@ -43,6 +65,7 @@ All from 21 December 2026.
 
 - Size of staging: 5 shops, 10 staff, 20 customers. The customers are added in phase 5, with customer accounts.
 - Sign-in with the library Better Auth, in our own database, so we are not tied to Supabase.
+- Worker PINs (B-LOYALTY-7) come in phase 3.
 - Shop accounts have a username and no email. The owner sets a new password.
 - Reservations without an account, with name and phone number.
 - A phone number is blocked per shop. Shops can report it, and Admin decides on a block for all shops.

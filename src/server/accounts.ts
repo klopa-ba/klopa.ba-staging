@@ -15,6 +15,12 @@ type Tx = Transaction<Database>;
 export const writeLog = (tx: Tx, me: string, business: string | null, action: string, details: Record<string, string> = {}) =>
   tx.insertInto("audit_log").values({ user_id: me, business_id: business, action, details: JSON.stringify(details) }).execute();
 
+/** Needs all rights, so call it inside asSystem. */
+export async function insertUser(tx: Tx, u: { id: string; name: string; username: string; hash: string }) {
+  await tx.insertInto("users").values({ id: u.id, name: u.name, email: `${u.username}@accounts.invalid`, username: u.username, display_username: u.username }).execute();
+  await tx.insertInto("credentials").values({ id: randomUUID(), account_id: u.id, provider_id: "credential", user_id: u.id, password: u.hash }).execute();
+}
+
 /** Accounts of the businesses that I own, with their roles and shops. */
 export const listAccounts = (me: string) =>
   asMember(me, async (db) => {
@@ -50,10 +56,7 @@ const signOutEverywhere = (tx: Tx, user: string) => tx.deleteFrom("sessions").wh
 export async function createAccount(me: string, a: z.output<typeof newAccount>) {
   const id = randomUUID(), hash = await hashPassword(a.password);
   await asMember(me, async (tx) => {
-    await asSystem(tx, async () => {
-      await tx.insertInto("users").values({ id, name: a.name, email: `${a.username}@accounts.invalid`, username: a.username, display_username: a.username }).execute();
-      await tx.insertInto("credentials").values({ id: randomUUID(), account_id: id, provider_id: "credential", user_id: id, password: hash }).execute();
-    });
+    await asSystem(tx, () => insertUser(tx, { id, name: a.name, username: a.username, hash }));
     const business = await giveAccess(tx, id, a.role, a.branches);
     await writeLog(tx, me, business, "account_created", { username: a.username, role: a.role });
   });

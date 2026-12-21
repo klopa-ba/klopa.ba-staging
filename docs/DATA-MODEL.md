@@ -6,7 +6,9 @@ Exact columns are in [SCHEMA.md](SCHEMA.md).
 business (the owner's company)
   └─ branch (one shop) ── town
         ├─ business types
-        └─ services: menu, reservations, tables, pickup, delivery
+        ├─ services: menu, reservations, tables, pickup, delivery
+        ├─ menu categories ── dishes
+        └─ opening hours, closed days
 ```
 
 ```
@@ -16,6 +18,8 @@ audit_log: who did what and when. Rows are only added
 ```
 
 An owner has one membership for the whole business. Everybody else has one for each shop.
+
+A dish has a name and description in Bosnian and English, a price, allergens and labels. When the English text is empty, guests see the Bosnian one. A day without opening hours is closed. Closing earlier than opening means after midnight.
 
 One business can have several branches. Test data: "Test Roma d.o.o." owns Pizzeria Roma and Kafe Panonika.
 

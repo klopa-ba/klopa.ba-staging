@@ -171,6 +171,7 @@ export const TEXTS = {
   "password.current": ["Sadašnja lozinka", "Current password"],
   "password.save": ["Promijeni lozinku", "Change password"],
   "log.title": ["Aktivnosti", "Activity"],
+  "log.admin_reset": ["Nova Admin lozinka postavljena u Vercelu", "New Admin password set in Vercel"],
   "log.shop_created": ["Napravljen objekat", "Shop created"],
   "log.shop_active": ["Objekat aktivan", "Shop active"],
   "log.shop_pending": ["Objekat vraćen na čekanje", "Shop set to waiting"],

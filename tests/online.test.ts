@@ -49,6 +49,31 @@ describe("the online database", () => {
     expect((await db.query("select * from credentials order by id")).rows).toEqual(before);
   });
 
+  test("a new Admin password works once and removes the lost phone", async () => {
+    const admin = async () => (await db.query<{ id: string; password: string; two: boolean }>(
+      "select u.id, c.password, u.two_factor_enabled as two from users u join platform_admins a on a.user_id = u.id join credentials c on c.user_id = u.id")).rows[0];
+    const { id } = await admin(), others = "select password from credentials where user_id <> $1 order by id", before = (await db.query(others, [id])).rows;
+    await db.query("update users set two_factor_enabled = true where id = $1", [id]);
+    await db.query("insert into two_factors (id, user_id, secret, backup_codes) values (gen_random_uuid(), $1, 'x', 'x')", [id]);
+    await db.query("insert into sessions (id, token, user_id, expires_at) values (gen_random_uuid(), 'x', $1, now() + interval '1 day')", [id]);
+    await db.query("insert into rate_limits values ('sign-in:x', 9, now() + interval '9 minutes')");
+    const env = { ...ADMIN, RESET_ADMIN_PASSWORD: " nova-admin-lozinka " };
+
+    await expect(prepareOnline(db, { ...ADMIN, RESET_ADMIN_PASSWORD: "kratka" })).rejects.toThrow("RESET_ADMIN_PASSWORD arrived");
+    expect((await admin()).two).toBe(true);
+
+    expect((await prepareOnline(db, env)).at(-1)).toContain('"prvi.admin"');
+    const now = await admin();
+    expect([now.two, await verifyPassword({ hash: now.password, password: "nova-admin-lozinka" })]).toEqual([false, true]);
+    expect([await count("two_factors"), await count("sessions"), await count("rate_limits")]).toEqual([0, 0, 0]);
+    expect((await db.query(others, [id])).rows).toEqual(before); // nobody else changed
+
+    // Admin chooses another password later. A forgotten setting must not bring the old one back.
+    await db.query("update credentials set password = 'changed' where user_id = $1", [id]);
+    expect((await prepareOnline(db, env)).at(-1)).toContain("already used");
+    expect((await admin()).password).toBe("changed");
+  });
+
   test("visitors cannot change a table or read accounts", async () => {
     const { rows } = await db.query(`select c.relname, r.name, p.name as may from pg_class c, unnest(array['anon', 'authenticated']) as r(name), unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) as p(name)
       where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and has_table_privilege(r.name, c.oid, p.name)`);
@@ -96,6 +121,8 @@ describe("settings", () => {
   test.each([
     [{ FIRST_ADMIN_PASSWORD: undefined, FIRST_ADMIN_PASWORD: "tajna-vrijednost" }, "did not arrive", "FIRST_ADMIN_PASWORD"],
     [{ FIRST_ADMIN_PASSWORD: "" }, "it is empty", ""],
+    [{ FIRST_ADMIN_PASSWORD: '"neka-duga-lozinka"' }, "quotation marks", ""],
+    [{ FIRST_ADMIN_PASSWORD: "kratka   \n    " }, "10 to 128", ""],
     [{ FIRST_ADMIN_PASSWORD: "kratka" }, "10 to 128", ""],
     [{ FIRST_ADMIN_PASSWORD: LOCAL_PASSWORD }, "test password from the public code", ""],
     [{ FIRST_ADMIN_USERNAME: "Ana Admin" }, "FIRST_ADMIN_USERNAME arrived", ""],

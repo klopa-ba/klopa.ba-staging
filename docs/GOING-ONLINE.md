@@ -54,8 +54,17 @@ If Vercel does not accept a second `vercel.app` address, stop and ask. The other
 ## 4. The first Admin
 
 1. Open the Admin address. The browser asks for a user name and password: write anything as the name, and `STAGING_PASSWORD` as the password.
-2. Sign in as Admin and connect an authenticator app. **Save the backup codes.** Without the phone and the codes you cannot get in.
+2. Sign in as Admin and connect an authenticator app. **Save the backup codes.** You need them if you lose the phone.
 3. Delete `FIRST_ADMIN_PASSWORD` in Vercel.
+
+### If Admin cannot sign in
+
+This also helps when the phone is lost.
+
+1. In Vercel add `RESET_ADMIN_PASSWORD` for Production, with a new password of at least 10 characters.
+2. **Deployments → three dots → Redeploy.** The log shows the username of the Admin.
+3. Sign in with that username and the new password, and connect the app again.
+4. Delete `RESET_ADMIN_PASSWORD` in Vercel. Each value works only once.
 
 ## 5. Owners and staff
 

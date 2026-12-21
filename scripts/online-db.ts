@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { hosts } from "../src/config/portals";
 import { password, username } from "../src/core/accounts";
 import { applyMigrations, seed, together, type Db } from "./local-db";
@@ -38,9 +39,34 @@ export function wrongFirstAdmin(env: Settings): string | null {
       return `${key} did not arrive. Check that the name is exactly this and that it is on for Production. Settings with "admin" in the name that did arrive: ${similar.join(", ") || "none"}.`;
     }
     if (!value.trim()) return `${key} arrived, but it is empty. Write the value again and save.`;
-    if (!rule.safeParse(value).success) return `${key} arrived, but it does not fit. It needs ${hint}.`;
+    if (/^\s*["'].*["']\s*$/.test(value)) return `${key} arrived with quotation marks around it. Remove them.`;
+    if (!rule.safeParse(value.trim()).success) return `${key} arrived, but it does not fit. It needs ${hint}.`;
   }
-  return env.FIRST_ADMIN_PASSWORD === LOCAL_PASSWORD ? "FIRST_ADMIN_PASSWORD is the test password from the public code. Choose another one." : null;
+  return env.FIRST_ADMIN_PASSWORD?.trim() === LOCAL_PASSWORD ? "FIRST_ADMIN_PASSWORD is the test password from the public code. Choose another one." : null;
+}
+
+/**
+ * A new password for an Admin who cannot sign in, or who lost the phone. Whoever can change the settings in Vercel can already
+ * reach the whole database, so this gives nobody new rights. Each value works once, also when the setting is forgotten there.
+ */
+async function resetAdmin(db: Db, env: Settings): Promise<string> {
+  const value = env.RESET_ADMIN_PASSWORD!.trim(), wrong = wrongFirstAdmin({ FIRST_ADMIN_USERNAME: "any.admin", FIRST_ADMIN_PASSWORD: value });
+  if (wrong) throw new Error(wrong.replaceAll("FIRST_ADMIN_PASSWORD", "RESET_ADMIN_PASSWORD"));
+  await db.exec("create table if not exists setup.used_resets (hash text primary key)");
+  for (const { hash } of (await db.query<{ hash: string }>("select hash from setup.used_resets")).rows)
+    if (await verifyPassword({ hash, password: value })) return "RESET_ADMIN_PASSWORD was already used, so nothing was changed. Delete it in Vercel.";
+
+  const admins = (await db.query<{ id: string; username: string }>("select u.id, u.username from users u join platform_admins a on a.user_id = u.id")).rows;
+  const wanted = env.FIRST_ADMIN_USERNAME?.trim().toLowerCase(), admin = admins.length === 1 ? admins[0] : admins.find((a) => a.username === wanted);
+  if (!admin) throw new Error("There are several Admins. Write the one for the new password into FIRST_ADMIN_USERNAME.");
+  const hash = await hashPassword(value);
+  await db.query("update credentials set password = $2, updated_at = now() where user_id = $1 and provider_id = 'credential'", [admin.id, hash]);
+  await db.query("update users set two_factor_enabled = false, disabled = false, updated_at = now() where id = $1", [admin.id]);
+  for (const table of ["two_factors", "sessions"]) await db.query(`delete from ${table} where user_id = $1`, [admin.id]);
+  await db.exec("delete from rate_limits"); // no waiting after too many tries
+  await db.query("insert into audit_log (user_id, action, details) values ($1, 'admin_reset', $2)", [admin.id, JSON.stringify({ username: admin.username })]);
+  await db.query("insert into setup.used_resets values ($1)", [hash]);
+  return `New password set for the Admin "${admin.username}". Sign in, connect the app again, then delete RESET_ADMIN_PASSWORD in Vercel.`;
 }
 
 /** Tables, test shops and the first Admin. Safe to run again: it only adds what is missing. */
@@ -63,8 +89,12 @@ export const prepareOnline = (db: Db, env: Settings) =>
       const wrong = wrongFirstAdmin(env);
       if (wrong) throw new Error(`There is no Admin yet. ${wrong}`);
       const name = username.parse(env.FIRST_ADMIN_USERNAME);
-      await addAdmin(db, name, name, password.parse(env.FIRST_ADMIN_PASSWORD));
+      await addAdmin(db, name, name, password.parse(env.FIRST_ADMIN_PASSWORD?.trim()));
       lines.push("Made the first Admin. Now delete FIRST_ADMIN_PASSWORD in Vercel.");
-    } else if (env.FIRST_ADMIN_PASSWORD) lines.push("There is already an Admin. Delete FIRST_ADMIN_PASSWORD in Vercel, it is not needed any more.");
+    } else {
+      const names = (await db.query<{ username: string }>("select u.username from users u join platform_admins a on a.user_id = u.id order by 1")).rows.map((a) => a.username);
+      lines.push(`Admin already exists: ${names.join(", ")}. FIRST_ADMIN_PASSWORD has no effect any more.`);
+      if (env.RESET_ADMIN_PASSWORD) lines.push(await resetAdmin(db, env));
+    }
     return lines;
   });

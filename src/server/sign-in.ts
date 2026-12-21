@@ -10,6 +10,9 @@ import { allowed, visitorAddress } from "./limits";
 
 type Result = { error: TextKey } | { ok: true; needsCode: boolean };
 
+/** Better Auth says no, for example to a wrong password. Its own failures (500) are real errors and must appear in the log. */
+const refused = (error: unknown) => error instanceof APIError && error.statusCode < 500;
+
 /** The same answer for every reason, so nobody can find out which usernames exist. */
 export async function signIn(portal: "business" | "admin", username: string, password: string): Promise<Result> {
   const address = await visitorAddress(), name = username.trim().toLowerCase();
@@ -25,7 +28,7 @@ export async function signIn(portal: "business" | "admin", username: string, pas
     await logSignIn(user.id);
     return { ok: true, needsCode: false };
   } catch (error) {
-    if (error instanceof APIError) return { error: "error.signIn" };
+    if (refused(error)) return { error: "error.signIn" };
     throw error;
   }
 }
@@ -39,7 +42,7 @@ export async function confirmCode(code: string): Promise<Result> {
     await logSignIn(user.id);
     return { ok: true, needsCode: false };
   } catch (error) {
-    if (error instanceof APIError) return { error: "error.code" };
+    if (refused(error)) return { error: "error.code" };
     throw error;
   }
 }
@@ -49,7 +52,7 @@ export async function changeOwnPassword(me: { id: string }, business: string | n
   try {
     await auth().api.changePassword({ body: { currentPassword, newPassword, revokeOtherSessions: true }, headers: await headers() });
   } catch (error) {
-    if (error instanceof APIError) return { error: "error.password" };
+    if (refused(error)) return { error: "error.password" };
     throw error;
   }
   await asMember(me.id, (tx) => writeLog(tx, me.id, business, "own_password"));
@@ -64,7 +67,7 @@ export async function startProtection(me: { id: string }, password: string) {
     if (!("totpURI" in result)) throw new Error("The sign-in library did not return a key for the app.");
     return { uri: result.totpURI, backupCodes: result.backupCodes };
   } catch (error) {
-    if (error instanceof APIError) return { error: "error.password" as TextKey };
+    if (refused(error)) return { error: "error.password" as TextKey };
     throw error;
   }
 }

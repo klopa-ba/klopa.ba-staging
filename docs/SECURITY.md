@@ -27,6 +27,7 @@
 ## First accounts online
 
 - The first Admin comes from two settings in Vercel, only while there is no Admin. Delete the password there after the first sign-in.
+- **Admin forgot the password or lost the phone and the codes:** set `RESET_ADMIN_PASSWORD` in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md). It appears in the activity.
 - The staff of the test shops get a random password that nobody knows. Admin sets one for the owners, and they set it for their staff.
 - The test password from the public code opens nothing online.
 
@@ -39,7 +40,6 @@
 ## Not done yet
 
 - **The certificate of the online database.** The connection is encrypted, but we do not check yet that Supabase is on the other side. Needed before real guests.
-- **Admin lost the phone and the backup codes.** For now this needs a change directly in the database.
 - **Worker PINs.** They come in phase 3. Until then the activity of a shared tablet shows only the account, not the person.
 - **Some changes are not in the activity:** categories, sold out and closed days.
 

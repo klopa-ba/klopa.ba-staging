@@ -6,11 +6,11 @@ import { dayPlus } from "./hours";
 export const PAID_SERVICES = ["menu", "languages", "orders", "tables", "reservations", "loyalty", "campaigns", "reviews", "reports"] as const;
 export type PaidService = (typeof PAID_SERVICES)[number];
 /** Part of the packages, but not built yet. Nobody can buy them alone. Phase 8 takes them out of this list one by one. */
-export const COMING: readonly PaidService[] = ["loyalty", "reports"];
+export const COMING: readonly PaidService[] = ["reports"];
 /** These change only together with the services of the shop, on the page "Services". */
 export const BY_SETUP: readonly PaidService[] = ["menu", "orders", "tables", "reservations"];
 /** What Admin can switch off for one shop, and the paid service that it belongs to. Cash belongs to none. */
-export const FUNCTIONS = { daily: "menu", languages: "languages", google: "reviews", promotions: "campaigns", cash: null } as const;
+export const FUNCTIONS = { daily: "menu", languages: "languages", google: "reviews", promotions: "campaigns", loyalty: "loyalty", cash: null } as const;
 export type FunctionName = keyof typeof FUNCTIONS;
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS) as FunctionName[];
 

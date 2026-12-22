@@ -12,6 +12,7 @@ import Google from "@/app/[lang]/business/(inside)/shop/[slug]/google/page";
 import History from "@/app/[lang]/business/(inside)/shop/[slug]/history/page";
 import Kitchen from "@/app/[lang]/business/(inside)/shop/[slug]/kitchen/page";
 import Languages from "@/app/[lang]/business/(inside)/shop/[slug]/languages/page";
+import Loyalty from "@/app/[lang]/business/(inside)/shop/[slug]/loyalty/page";
 import Menu from "@/app/[lang]/business/(inside)/shop/[slug]/menu/page";
 import NewOrder from "@/app/[lang]/business/(inside)/shop/[slug]/new/page";
 import Notifications from "@/app/[lang]/business/(inside)/shop/[slug]/notifications/page";
@@ -26,7 +27,7 @@ import Waiter from "@/app/[lang]/business/(inside)/shop/[slug]/waiter/page";
 
 export const instant = false; // private page: read fresh for each person
 
-const PAGES = { "": Home, billing: Billing, cash: Cash, daily: Daily, delivery: Delivery, driver: Driver, google: Google, history: History, kitchen: Kitchen, languages: Languages, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, promotions: Promotions, reservations: Reservations, reviews: Reviews, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
+const PAGES = { "": Home, billing: Billing, cash: Cash, daily: Daily, delivery: Delivery, driver: Driver, google: Google, history: History, kitchen: Kitchen, languages: Languages, loyalty: Loyalty, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, promotions: Promotions, reservations: Reservations, reviews: Reviews, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
 
 export default async function AsShopPage({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string; page?: string[] }>; searchParams: Promise<Record<string, string | string[]>> }) {
   await requireAdmin();

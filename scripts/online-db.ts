@@ -3,7 +3,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { hosts } from "../src/config/portals";
 import { isOpenToAll } from "../src/core/test-access";
 import { password, username } from "../src/core/accounts";
-import { applyMigrations, seed, seedBilling, seedCodes, seedDelivery, seedOrders, seedReviews, seedTables, together, type Db } from "./local-db";
+import { applyMigrations, seed, seedBilling, seedCodes, seedDelivery, seedLoyalty, seedOrders, seedReviews, seedTables, together, type Db } from "./local-db";
 import { addAdmin, LOCAL_PASSWORD, seedStaff } from "./seed-accounts";
 
 type Settings = Record<string, string | undefined>;
@@ -113,6 +113,10 @@ export const prepareOnline = (db: Db, env: Settings) =>
     if ((await isEmpty("promo_codes")) && (await isEmpty("shop_notices"))) {
       await seedCodes(db);
       lines.push("Added invented promo codes of the test shops.");
+    }
+    if ((await isEmpty("loyalty_rules")) && (await isEmpty("loyalty_cards"))) {
+      await seedLoyalty(db);
+      lines.push("Added invented loyalty cards of the test shops.");
     }
     if (await isEmpty("users")) {
       await seedStaff(db, randomBytes(32).toString("hex")); // nobody knows it

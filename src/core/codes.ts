@@ -11,7 +11,7 @@ export const CODE = /^[A-Z0-9ČĆŠŽĐ]{3,20}$/;
 export const codeName = (x: string) => x.trim().toUpperCase();
 
 /** What a guest may know about a code. `value` is feninga or hundredths of a percent, `most` the greatest discount of a percentage. */
-export type Deal = { code: string; kind: CodeKind; value: number; min: number; most: number | null; place: Place; until: string | null; once: boolean };
+export type Deal = { code: string; kind: CodeKind; value: number; min: number; most: number | null; place: Place; until: string | null; once: boolean; /** Only for guests with a loyalty card of the shop. */ loyal: boolean };
 
 /** `channel` is "tables", "pickup" or "delivery". */
 export const worksFor = (place: Place, channel: string) => place === "both" || place === (channel === "tables" ? "venue" : "online");

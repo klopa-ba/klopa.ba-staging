@@ -64,9 +64,9 @@ export function Receipt({ lang, order: o, shop }: { lang: Lang; order: OrderView
 }
 
 /** The price of the food, the delivery and the discount of a code, before the total. */
-export function FeeLines({ lang, order: o }: { lang: Lang; order: { channel: string; zone: number | null; fee: number; code: string; codeCut: number; total: number } }) {
+export function FeeLines({ lang, order: o }: { lang: Lang; order: { channel: string; zone: number | null; fee: number; code: string; codeCut: number; rewardCut: number; total: number } }) {
   const t = translator(lang), ride = o.channel === "delivery", row = (name: ReactNode, value: string) => <div className="receipt-line"><span>{name}</span><span className="num">{value}</span></div>;
-  return (ride || o.code !== "") && <>{row(t("cart.subtotal"), formatMoney(o.total - o.fee + o.codeCut))}{ride && row(<>{t("cart.delivery")}{o.zone && ` (${fill(t("zone.n"), { n: o.zone })})`}</>, o.fee ? formatMoney(o.fee) : t("free.free"))}{o.code && row(`${t("promo.one")} ${o.code}`, o.codeCut ? `−${formatMoney(o.codeCut)}` : t("promo.freeRide"))}</>;
+  return (ride || o.code !== "" || o.rewardCut > 0) && <>{row(t("cart.subtotal"), formatMoney(o.total - o.fee + o.codeCut + o.rewardCut))}{ride && row(<>{t("cart.delivery")}{o.zone && ` (${fill(t("zone.n"), { n: o.zone })})`}</>, o.fee ? formatMoney(o.fee) : t("free.free"))}{o.code && row(`${t("promo.one")} ${o.code}`, o.codeCut ? `−${formatMoney(o.codeCut)}` : t("promo.freeRide"))}{o.rewardCut > 0 && row(t("loy.receipt"), `−${formatMoney(o.rewardCut)}`)}</>;
 }
 const wayOf = (lang: Lang, o: OrderView) => (o.channel === "tables" ? fill(translator(lang)("table.n"), { n: o.table }) : translator(lang)(`type.${o.channel}`));
 const dropOf = (o: OrderView) => o.channel === "delivery" && <><br />{o.address}{o.addressNote && `, ${o.addressNote}`}</>;

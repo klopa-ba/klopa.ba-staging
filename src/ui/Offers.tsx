@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CODE_KINDS, PLACES, type CodeStatus, type Place } from "@/core/codes";
 import type { Zone } from "@/core/delivery";
+import type { Program } from "@/core/loyalty";
 import { dayPlus } from "@/core/hours";
 import { formatAmount, formatMoney } from "@/core/menu";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
@@ -13,6 +14,7 @@ import { Confirm, useAction } from "./ActionButton";
 import { ActionForm } from "./ActionForm";
 import { Field, Select } from "./Field";
 import { Icon } from "./Icon";
+import { goalText } from "./loyalty-text";
 import { Pill, Price, say, Thumb, type Tone } from "./kit";
 import { Modal } from "./Modal";
 import { dealRules, dealText, percentText, PLACE_ICON } from "./promo-text";
@@ -24,13 +26,13 @@ const TONE: Record<CodeStatus, Tone> = { on: "green", off: "", ended: "", used: 
 const PlacePill = ({ lang, place }: { lang: Lang; place: Place }) => <span className={`pill place ${place}`}><Icon name={PLACE_ICON[place]} />{translator(lang)(`place.${place}`)}</span>;
 const placeOptions = (lang: Lang) => PLACES.map((p) => <option key={p} value={p}>{translator(lang)(`place.${p}`)}</option>);
 
-type Props = { lang: Lang; branch: string; base: string; data: Awaited<ReturnType<typeof readPromotions>>; /** Zones with free delivery. Null: the shop does not deliver. */ free: Zone[] | null; dishes: Dish[] };
+type Props = { lang: Lang; branch: string; base: string; data: Awaited<ReturnType<typeof readPromotions>>; /** Zones with free delivery. Null: the shop does not deliver. */ free: Zone[] | null; dishes: Dish[]; /** Null: the loyalty programme is off or has not started. */ program: Program | null; /** The page of the programme is there. */ loyalty: boolean };
 
 /** What the shop offers its guests, split by where it works. The shop pays for its own discounts. */
-export function Offers({ lang, branch, base, data, free, dishes }: Props) {
+export function Offers({ lang, branch, base, data, free, dishes, program, loyalty }: Props) {
   const t = translator(lang), [place, setPlace] = useState<Place | "">(""), [open, setOpen] = useState<ShopCode | "new">(), [run, busy] = useAction(lang);
   const fits = (p: Place) => !place || place === p, sale = dishes.filter((d) => d.old_price), picks = dishes.filter((d) => d.recommended), codes = data.codes.filter((c) => fits(c.place));
-  const all: Place[] = [...data.codes.map((c) => c.place), ...sale.map(() => "both" as const), ...(free?.length ? ["online" as const] : []), ...(data.notice.text_bs || data.notice.text_en ? [data.notice.place] : [])], count = (p: Place | "") => all.filter((x) => !p || x === p).length;
+  const all: Place[] = [...data.codes.map((c) => c.place), ...sale.map(() => "both" as const), ...(free?.length ? ["online" as const] : []), ...(program ? [program.earnIn] : []), ...(data.notice.text_bs || data.notice.text_en ? [data.notice.place] : [])], count = (p: Place | "") => all.filter((x) => !p || x === p).length;
   const dish = (d: Dish) => <div key={d.id} className="list-line"><Thumb dish={d} small /><span className="grow"><strong>{say(lang, d)}</strong></span><span className="num"><Price lang={lang} dish={d} /></span></div>;
   const menuLink = <Link className="link" href={`${base}/menu`}>{t("shop.menu")}</Link>;
   return (
@@ -60,6 +62,11 @@ export function Offers({ lang, branch, base, data, free, dishes }: Props) {
           <section className="panel"><div className="panel-head"><h2>{t("free.title")}</h2><PlacePill lang={lang} place="online" /></div>
             {free.map((z) => <div key={z.n} className="list-line"><ZoneKey n={z.n} /><span className="grow">{fill(t("zone.n"), { n: z.n })}</span><strong>{fill(t("free.from"), { n: formatMoney(z.free!) })}</strong></div>)}{!free.length && <p className="muted sm">{t("offer.noFree")}</p>}
             <Link className="link" href={`${base}/delivery`}>{t("offer.freeChange")}</Link></section>
+        )}
+        {(!program || fits(program.earnIn)) && (
+          <section className="panel"><div className="panel-head"><h2>{t("biz.loyalty")}</h2>{program && <PlacePill lang={lang} place={program.earnIn} />}</div>
+            <p>{program ? goalText(lang, program) : t("offer.loyaltyOff")}</p>{program && (["earnIn", "useIn"] as const).map((k) => <div key={k} className="list-line"><span className="grow">{t(`loy.${k}`)}</span><PlacePill lang={lang} place={program[k]} /></div>)}
+            {loyalty && <Link className="link" href={`${base}/loyalty?tab=rules`}>{t("loy.rules")}</Link>}</section>
         )}
         {fits(data.notice.place) && (
           <section className="panel stack"><div className="panel-head" style={{ margin: 0 }}><div><h2>{t("offer.notice")}</h2><p>{t("offer.noticeSub")}</p></div><PlacePill lang={lang} place={data.notice.place} /></div>
@@ -99,7 +106,7 @@ function CodeWindow({ lang, branch, today, place, code: c, onClose }: { lang: La
           <Field label={t("promo.until")} name="lastDay" type="date" defaultValue={c ? c.until ?? "" : dayPlus(today, 30)} hint={t("promo.untilHint")} required={false} />
           <Field label={t("promo.limit")} name="limit" type="number" min={1} max={999999} defaultValue={c?.limit ?? ""} hint={t("promo.limitHint")} required={false} />
         </div>
-        <div className="checks">{check("once", c?.once ?? true, "promo.once1")}{check("shown", c?.shown ?? true, "promo.openLabel")}{check("active", c?.active ?? true, "promo.active")}</div>
+        <div className="checks">{check("once", c?.once ?? true, "promo.once1")}{check("shown", c?.shown ?? true, "promo.openLabel")}{check("loyal", c?.loyal ?? false, "promo.loyal")}{check("active", c?.active ?? true, "promo.active")}</div>
       </ActionForm>
     </Modal>
   );

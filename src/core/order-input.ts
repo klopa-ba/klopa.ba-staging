@@ -24,7 +24,7 @@ export const guestOrder = z.object({ slug: z.string().max(60), once: z.uuid(), l
 /** What a person types as an amount of cash, in feninga. */
 const typed = (digits: number) => z.string().trim().max(12).transform((x, ctx) => { const n = parseMoney(x, digits); if (n === null) { ctx.addIssue({ code: "custom", message: "money" }); return z.NEVER; } return n; });
 /** For pickup or delivery. `total` is the food and `fee` the delivery, as the page showed them. An empty `change`: no change is needed. */
-export const onlineOrder = guestOrder.extend({ type: z.enum(["pickup", "delivery"]).default("pickup"), address: z.union([z.uuid(), z.literal("")]).default(""), fee: money.default(0), note: text(200).default(""), at: z.string().regex(/^\d{0,13}$/).default("").transform((x) => (x ? Number(x) : null)), change: z.union([z.literal("").transform(() => null), typed(3)]).default(null) })
+export const onlineOrder = guestOrder.extend({ /** The customer ticked the loyalty reward, and what the page said it is worth. */ reward: yes.default(false), rewardCut: money.default(0), type: z.enum(["pickup", "delivery"]).default("pickup"), address: z.union([z.uuid(), z.literal("")]).default(""), fee: money.default(0), note: text(200).default(""), at: z.string().regex(/^\d{0,13}$/).default("").transform((x) => (x ? Number(x) : null)), change: z.union([z.literal("").transform(() => null), typed(3)]).default(null) })
   .refine((o) => o.type === "pickup" || o.address !== "", { path: ["pickAddress"] });
 export const myOrder = z.object({ id: z.uuid() });
 export const guestCall = z.object({ slug: z.string().max(60), kind: z.enum(["waiter", "bill"]) });

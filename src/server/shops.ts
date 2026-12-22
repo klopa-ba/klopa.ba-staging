@@ -3,11 +3,13 @@ import { sql } from "kysely";
 import { currentIn, driveTo, rideFrom, type Address } from "@/core/delivery";
 import { findShops, foodsOf, priceRange, suits, withoutOff, type Find } from "@/core/find";
 import { localTime } from "@/core/hours";
+import { isOn } from "@/core/loyalty";
 import { NO_RATING } from "@/core/reviews";
 import { SERVICES } from "@/core/shop";
 import { asVisitor } from "@/db";
 import { readShownCodes } from "./codes";
 import { delivers, readAreas } from "./delivery";
+import { readPrograms } from "./loyalty";
 import { readRatings } from "./reviews";
 
 /** The same as `plain` in src/core/menu.ts, but inside PostgreSQL. */
@@ -36,7 +38,7 @@ export const searchShops = (wanted: Find, addresses: Pick<Address, "city" | "at"
     const closed = await db.selectFrom("closed_days").select(["branch_id", sql<string>`day::text`.as("day")])
       .where("branch_id", "in", ids).where("day", ">=", sql<string>`current_date - 1`).execute();
 
-    const areas = await readAreas(db, ids), ratings = await readRatings(db, ids), codes = await readShownCodes(db, ids);
+    const areas = await readAreas(db, ids), ratings = await readRatings(db, ids), codes = await readShownCodes(db, ids), programs = await readPrograms(db, ids);
     const text = sql<boolean>`${f.q !== ""} and strpos(${plainSql("name_bs")} || ' ' || ${plainSql("name_en")} || ' ' || ${plainSql("description_bs")} || ' ' || ${plainSql("description_en")}, ${f.q}) > 0`;
     const menu = (await db.selectFrom("dishes").select(["id", "branch_id", "name_bs", "name_en", "price", "old_price", "labels", "art", "food_id", "food_auto", "available", "weekdays", text.as("hit")])
       .where("branch_id", "in", ids)
@@ -49,7 +51,7 @@ export const searchShops = (wanted: Find, addresses: Pick<Address, "city" | "at"
     const all = list.map((s) => {
      const offers = of(services, s.id).map((x) => x.service), area = areas.get(s.id)!, rides = delivers(offers, area), at = currentIn(addresses, s.city_id)?.at;
      return {
-      ...s, rating: ratings.get(s.id) ?? NO_RATING, ride: rides ? rideFrom(area, s.prep_minutes, at) : null, km: driveTo(area.shop, at ?? null)?.km ?? null, cuisines: of(cuisines, s.id), promo: of(dishes, s.id).some((d) => d.old_price) || (codes.get(s.id) ?? []).some((c) => c.deal.place !== "venue"),
+      ...s, loyalty: isOn(programs.get(s.id), offers), rating: ratings.get(s.id) ?? NO_RATING, ride: rides ? rideFrom(area, s.prep_minutes, at) : null, km: driveTo(area.shop, at ?? null)?.km ?? null, cuisines: of(cuisines, s.id), promo: of(dishes, s.id).some((d) => d.old_price) || (codes.get(s.id) ?? []).some((c) => c.deal.place !== "venue"),
       foods: foods.filter((f) => of(ticked, s.id).some((x) => x.food_id === f.id) || of(dishes, s.id).some((d) => d.foods.includes(f.id))),
       price: priceRange(of(menu, s.id).filter((d) => !d.weekdays).map((d) => ({ price: d.price, main: (d.food_auto || d.food_id !== null) && !d.foods.includes("coffee_drinks") }))),
       types: of(types, s.id), services: rides ? offers : offers.filter((x) => x !== "delivery"), hours: of(hours, s.id), closedDays: of(closed, s.id).map((x) => x.day),

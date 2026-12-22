@@ -362,6 +362,77 @@ export interface Invoices {
   created_at: GeneratedTimestamp;
 }
 
+export interface LoyaltyCards {
+  id: Generated<string>;
+  branch_id: string;
+  no: string;
+  old: Generated<string[]>;
+  secret: Generated<string>;
+  customer_id: string | null;
+  name: Generated<string>;
+  phone: Generated<string>;
+  phone_key: Generated<string>;
+  status: Generated<string>;
+  stamps: Generated<number>;
+  visits: Generated<number>;
+  redeemed: Generated<number>;
+  saved: Generated<number>;
+  last_at: Timestamp | null;
+  joined_at: GeneratedTimestamp;
+}
+
+export interface LoyaltyChecked {
+  branch_id: string;
+  alert: string;
+  user_id: string | null;
+  at: GeneratedTimestamp;
+}
+
+export interface LoyaltyLog {
+  id: Generated<string>;
+  branch_id: string;
+  n: Generated<number>;
+  at: GeneratedTimestamp;
+  card_id: string | null;
+  no: Generated<string>;
+  what: string;
+  role: string;
+  user_id: string | null;
+  who: Generated<string>;
+  change: Generated<number>;
+  stamps: number | null;
+  bill: Generated<string>;
+  bill_key: Generated<string>;
+  order_id: string | null;
+  spent: number | null;
+  value: number | null;
+  why: Generated<string>;
+  ref: number | null;
+  late: Generated<boolean>;
+  undone: Generated<boolean>;
+}
+
+export interface LoyaltyRules {
+  branch_id: string;
+  earn_in: Generated<string>;
+  use_in: Generated<string>;
+  goal: Generated<number>;
+  min_spend: Generated<number>;
+  kind: Generated<string>;
+  value: Generated<number>;
+  dish_id: string | null;
+  need_code: Generated<boolean>;
+  need_bill: Generated<boolean>;
+  day_limit: Generated<number>;
+}
+
+export interface LoyaltyStaff {
+  branch_id: string;
+  user_id: string;
+  phone: string;
+  phone_key: string;
+}
+
 export interface Memberships {
   id: Generated<string>;
   user_id: string;
@@ -509,6 +580,11 @@ export interface Orders {
   failed: Generated<string>;
   code: Generated<string>;
   code_cut: Generated<number>;
+  reward_card: string | null;
+  reward_stamps: Generated<number>;
+  reward_cut: Generated<number>;
+  reward_back: Generated<boolean>;
+  stamped: Generated<boolean>;
 }
 
 export interface Packages {
@@ -580,6 +656,7 @@ export interface PromoCodes {
   shown: Generated<boolean>;
   active: Generated<boolean>;
   created_at: GeneratedTimestamp;
+  loyal: Generated<boolean>;
 }
 
 export interface RateLimits {
@@ -781,6 +858,11 @@ export interface Database {
   food_types: FoodTypes;
   google_reviews: GoogleReviews;
   invoices: Invoices;
+  loyalty_cards: LoyaltyCards;
+  loyalty_checked: LoyaltyChecked;
+  loyalty_log: LoyaltyLog;
+  loyalty_rules: LoyaltyRules;
+  loyalty_staff: LoyaltyStaff;
   memberships: Memberships;
   menu_categories: MenuCategories;
   menu_drafts: MenuDrafts;

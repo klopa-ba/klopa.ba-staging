@@ -19,6 +19,7 @@
 | `tests/billing.test.ts` | The invoices of a month for all test shops against a manual calculation, numbers without gaps, a sent invoice cannot change, paid and late, requests of the owner, functions on and off, and who may see and change what |
 | `tests/reviews.test.ts` | One review for each completed order, replies, rating in search, complaints and their answers, the Google link and its reminder, private messages, and who may see and change what |
 | `tests/codes.test.ts` | The discount and every reason why a code does not work, for pickup, delivery, tables and staff. Once per customer, a limit with two orders at once, hidden codes, the message, and who may see and change what |
+| `tests/loyalty.test.ts` | Stamps from orders and by hand, one a day, the bill number and the code of the guest, the reward in the cart and in the venue, what comes back after a cancelled order, printed cards, corrections, undo, warnings, and who may see and change what |
 | `tests/photo.test.ts` | Only small, real JPEG pictures without camera data are accepted |
 | `tests/find.test.ts` | Home search: each filter, filters together, the remembered town |
 | `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |

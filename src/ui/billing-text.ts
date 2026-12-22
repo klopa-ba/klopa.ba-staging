@@ -28,7 +28,7 @@ export const planShort = (lang: Lang, lines: Line[], p: Prices) => (packageOf(li
 /** "Besplatno do 22.3.2027." or nothing. */
 export const freeText = (lang: Lang, s: Shop, today: string, months: number) => { const t = translator(lang); return s.status === "pending" ? (months ? fill(t("plan.freeMonths"), { n: months }) : "") : isFree(s, today) ? fill(t("plan.freeUntil"), { n: dateText(s.freeUntil!) }) : ""; };
 
-export const FUNCTION_TEXT = { daily: "daily.title", languages: "lang.title", google: "biz.google", promotions: "biz.promotions", cash: "nav.cash" } as const;
+export const FUNCTION_TEXT = { daily: "daily.title", languages: "lang.title", google: "biz.google", promotions: "biz.promotions", loyalty: "biz.loyalty", cash: "nav.cash" } as const;
 export function askText(lang: Lang, r: { kind: string; ref: string }, p: Prices) {
   const t = translator(lang);
   if (r.kind === "package") return lineName(lang, r, p);

@@ -64,7 +64,7 @@ export type Offer = Awaited<ReturnType<typeof readOffer>>;
 
 /** Which functions work in this shop. Everybody in the shop may ask, because it says nothing about money. */
 export const readFunctions = (me: string, branch: string) =>
-  asMember(me, async (tx) => (await sql<Record<FunctionName, boolean>>`select ${sql.join(FUNCTION_NAMES.map((n) => sql`private.has_function(b.id, ${n}) as ${sql.ref(n)}`))} from branches b where b.id = ${branch}`.execute(tx)).rows[0] ?? { daily: false, languages: false, google: false, promotions: false, cash: false });
+  asMember(me, async (tx) => (await sql<Record<FunctionName, boolean>>`select ${sql.join(FUNCTION_NAMES.map((n) => sql`private.has_function(b.id, ${n}) as ${sql.ref(n)}`))} from branches b where b.id = ${branch}`.execute(tx)).rows[0] ?? { daily: false, languages: false, google: false, promotions: false, loyalty: false, cash: false });
 
 /** Subscriptions of all shops, all requests that wait and the price list. For the lists of Admin. */
 export const readAllPlans = (me: string) =>
@@ -231,6 +231,7 @@ export const readUse = (me: string, branch: string, month: string) =>
       union all select 'tables', count(*), max(created_at) from orders where branch_id = ${branch} and kind = 'order' and channel = 'tables' and created_at >= ${from} and created_at < ${to}
       union all select 'reservations', count(*), max(created_at) from bookings where branch_id = ${branch} and created_at >= ${from} and created_at < ${to}
       union all select 'campaigns', count(*), max(created_at) from orders where branch_id = ${branch} and code <> '' and status not in ('rejected', 'cancelled') and created_at >= ${from} and created_at < ${to}
+      union all select 'loyalty', count(*), max(at) from loyalty_log where branch_id = ${branch} and what in ('stamp', 'manual') and not undone and at >= ${from} and at < ${to}
       union all select 'reviews', coalesce(sum(n), 0), max(day)::timestamptz from shop_counts where branch_id = ${branch} and what = 'google' and to_char(day, 'YYYY-MM') = ${month}`.execute(tx);
     return rows.map((r) => ({ ...r, n: Number(r.n) }));
   });

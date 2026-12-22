@@ -14,11 +14,13 @@ import type { Deal } from "@/core/codes";
 import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers, myPhoto } from "@/core/customer";
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, onlineOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import { address, addressRef, driverName, failedDelivery, zoneMap, zonePrices } from "@/core/delivery-input";
+import { alertCheck, cardFix, cardSet, handStamp, lineUndo, loyaltyRules, myCardRef, newCard, workerPhone } from "@/core/loyalty-input";
 import type { Line } from "@/core/orders";
 import { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
+import { rulesLine } from "@/ui/loyalty-text";
 import { getAdmin, getAdminPassword, getCustomer, getMember, getReadyCustomer } from "./access";
 import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
@@ -40,6 +42,7 @@ import { addInvoiceLine, deleteInvoice, prepareInvoices, removeInvoiceLine, send
 import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, deleteGroup, moveCategory, saveCategory, saveDaily, saveDish, saveGroup, setAvailable, setRecommended } from "./menu";
 import { allowed, visitorAddress } from "./limits";
+import { addCard, checkAlert, fixStamps, giveByHand, saveRules as saveLoyaltyRules, saveWorkerPhone, setCard, showCard, undoLine } from "./loyalty";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { acceptOrder, addOrderNote, assignDriver, collectCash, failDelivery, fixOrder, fixOutcome, missedOrder, moreTime, orderByStaff, rejectOrder, retryDelivery, saveLate, saveQrRules, saveScreens, saveSound, saveTimed, setAccepting, setWorkflow, stepOrder, uncollectCash } from "./orders";
 import { markSeen } from "./overview";
@@ -113,6 +116,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   prices: "error.price", free: "error.day", amount: "error.price", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
   promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
   stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", resolution: "error.resolution",
+  goal: "error.loyalty", reward: "error.reward", freeDish: "error.reward", dayLimit: "error.dayLimit", cardNo: "loy.no.number", bill: "error.tooLong", spent: "loy.no.spent", guestCode: "loy.no.code", stamps: "error.stamps", why: "error.reason", workerPhone: "error.phone", rewardCut: "cart.newTotal",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 
@@ -376,6 +380,36 @@ export async function countVisitAction(data: FormData): Promise<void> {
 }
 export const replyAction = async (_: ActionResult, data: FormData) => run(await worker(), reviewReply, data, replyToReview);
 export const googleSetupAction = async (_: ActionResult, data: FormData) => run(await worker(), googleSetup, data, saveGoogle);
+
+// Loyalty cards
+/** With the name of the guest, or the number of the new card, for the message. */
+export async function handStampAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await worker();
+  if (me && !(await allowed(`stamp:${me.id}`, 120))) return { error: "error.tooMany" }; // nobody can try out the codes of guests
+  let n = "";
+  return { ...(await run(me, handStamp, data, async (id, d) => { n = await giveByHand(id, d); })), n };
+}
+export async function newCardAction(_: ActionResult, data: FormData): Promise<ActionResult & { id?: string }> {
+  let made = {};
+  const result = await run(await worker(), newCard, data, async (me, d) => { const c = await addCard(me, d); made = { id: c.id, n: c.no }; });
+  return { ...result, ...made };
+}
+export const fixStampsAction = async (_: ActionResult, data: FormData) => run(await worker(), cardFix, data, fixStamps);
+export async function setCardAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  let n = "";
+  return { ...(await run(await worker(), cardSet, data, async (me, d) => { n = await setCard(me, d); })), n };
+}
+export const undoLineAction = async (_: ActionResult, data: FormData) => run(await worker(), lineUndo, data, undoLine);
+export const checkAlertAction = async (_: ActionResult, data: FormData) => run(await worker(), alertCheck, data, checkAlert);
+export const workerPhoneAction = async (_: ActionResult, data: FormData) => run(await worker(), workerPhone, data, saveWorkerPhone);
+export const loyaltyRulesAction = async (_: ActionResult, data: FormData) => run(await worker(), loyaltyRules, data, (me, d) => saveLoyaltyRules(me, d, (r) => rulesLine("bs", r)));
+/** My card with the code of this minute, for the window that the waiter looks at. */
+export async function showCardAction(id: string): Promise<{ no?: string; code?: string; left?: number; picture?: string; error?: TextKey }> {
+  const me = await getReadyCustomer(), card = myCardRef.safeParse({ id });
+  if (!me || !card.success) return { error: "error.notAllowed" };
+  if (!(await allowed(`card:${me.id}`, 60))) return { error: "error.tooMany" };
+  return (await showCard(me.id, card.data.id)) ?? { error: "error.notAllowed" };
+}
 
 // Klopa
 export const answerComplaintAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), complaintAnswer, data, answerComplaint);

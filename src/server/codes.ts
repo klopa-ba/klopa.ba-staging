@@ -11,9 +11,9 @@ import { logForShop, type Tx } from "./menu";
 /* Promo codes and the message of a shop. A code that is not shown on the page must never reach the browser of a guest who did not type it. */
 
 const today = () => localTime(new Date()).day;
-const COLUMNS = ["c.id", "c.branch_id", "c.code", "c.kind", "c.value", "c.min_order", "c.most", "c.place", "c.once", sql<string | null>`c.until::text`.as("until")] as const;
-type Row = { code: string; kind: string; value: number; min_order: number; most: number | null; place: string; once: boolean; until: string | null };
-const dealOf = (r: Row): Deal => ({ code: r.code, kind: r.kind as CodeKind, value: r.value, min: r.min_order, most: r.most, place: r.place as Place, once: r.once, until: r.until });
+const COLUMNS = ["c.id", "c.branch_id", "c.code", "c.kind", "c.value", "c.min_order", "c.most", "c.place", "c.once", "c.loyal", sql<string | null>`c.until::text`.as("until")] as const;
+type Row = { code: string; kind: string; value: number; min_order: number; most: number | null; place: string; once: boolean; loyal: boolean; until: string | null };
+const dealOf = (r: Row): Deal => ({ code: r.code, kind: r.kind as CodeKind, value: r.value, min: r.min_order, most: r.most, place: r.place as Place, once: r.once, loyal: r.loyal, until: r.until });
 
 /** Codes that work today. `tx` decides whose rights count. */
 const working = (tx: Tx, branch: string) => tx.selectFrom("promo_codes as c").select(COLUMNS).where("c.branch_id", "=", branch).where("c.active", "=", true)
@@ -31,6 +31,7 @@ async function findDeal(tx: Tx, branch: string, code: string, who: Buyer): Promi
   const row = CODE.test(code) ? await working(tx, branch).where("c.code", "=", code).executeTakeFirst() : undefined;
   if (!row) throw new Refused("promo.bad");
   if (row.once && (await usedBefore(tx, branch, code, who))) throw new Refused("promo.once");
+  if (row.loyal && !(await sql<{ ok: boolean }>`select private.has_card(${branch}::uuid, ${who.customer ?? null}::uuid, ${who.phoneKey ?? ""}) as ok`.execute(tx)).rows[0].ok) throw new Refused("promo.onlyLoyal");
   return dealOf(row);
 }
 

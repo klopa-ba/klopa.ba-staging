@@ -181,6 +181,20 @@ Customers write reviews and complaints only through `src/server/reviews.ts`. No 
 
 Everything works only while `private.has_function(shop, 'promotions')` is true: the service `campaigns` is paid and Admin did not switch it off.
 
+## Loyalty
+
+| Table | What | Who sees it |
+|---|---|---|
+| `loyalty_rules` | How many stamps, where, and the reward of a shop | Everybody reads the programme of an active shop. The protection rules only staff |
+| `loyalty_cards` | One card for each guest and shop, in the app or on paper | Staff of the shop. The phone number only through the server, and shortened |
+| `loyalty_log` | Every stamp, reward, correction and refused try, numbered for each shop | Staff of the shop. Nobody can change or delete a line |
+| `loyalty_checked` | Warnings that somebody has looked at | Owner and manager |
+| `loyalty_staff` | Phone numbers of workers | Owner |
+
+`orders.reward_card`, `reward_stamps` and `reward_cut` keep the reward of an order, `reward_back` says that the stamps were returned, and `stamped` that the order gave a stamp.
+
+Cards change only through `src/server/loyalty.ts`, which writes the log in the same step. Everything works only while `private.has_function(shop, 'loyalty')` is true.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
 import { currentIn, freeFrom, lowestFee, lowestMin, zoneAt } from "@/core/delivery";
 import { takesOrders } from "@/core/find";
+import { inVenue, isOn } from "@/core/loyalty";
 import { formatMoney } from "@/core/menu";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
@@ -15,6 +16,7 @@ import { delivers, myAddresses } from "@/server/delivery";
 import { guestBox } from "@/server/guest-bookings";
 import { tableState } from "@/server/guest-orders";
 import { getGuestShop } from "@/server/guest-shop";
+import { getProgram, myCard } from "@/server/loyalty";
 import { readShopReviews } from "@/server/reviews";
 import { CopyLink } from "@/ui/CopyLink";
 import { LangPick } from "@/ui/LangPick";
@@ -26,6 +28,8 @@ import { Cover, Pill, StarRow, Stars, VenueLogo } from "@/ui/kit";
 import { MenuView } from "@/ui/MenuView";
 import { dateText } from "@/ui/order-text";
 import { OfferStrip } from "@/ui/Promos";
+import { SignInButton } from "@/ui/SignIn";
+import { StampCard, StampInvite } from "@/ui/StampCard";
 import { TableBar } from "@/ui/TableBar";
 import { WayPicker, type Way } from "@/ui/WayPicker";
 import { ZoneTable } from "@/ui/Zones";
@@ -44,11 +48,12 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
   await connection();
   const t = translator(lang), shop = await getGuestShop((await params).slug, lang);
   if (!shop) notFound();
-  const [box, table, me] = await Promise.all([guestBox(shop.slug), tableState(shop.slug), getCustomer()]), [hearts, reviews, offers] = await Promise.all([myFavourites(me?.ready ? me.id : undefined), readShopReviews(shop.id), readOffers(shop.id)]), pickup = shop.services.includes("pickup"), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
+  const [box, table, me] = await Promise.all([guestBox(shop.slug), tableState(shop.slug), getCustomer()]), [hearts, reviews, offers, program, card] = await Promise.all([myFavourites(me?.ready ? me.id : undefined), readShopReviews(shop.id), readOffers(shop.id), getProgram(shop.id), me?.ready ? myCard(me.id, shop.id) : null]), pickup = shop.services.includes("pickup"), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
   // The address in the town of this shop decides what a delivery costs.
   const rides = delivers(shop.services, shop.area), online = !table && (pickup || rides), mine = await myAddresses(me?.ready ? me.id : undefined), here = currentIn(mine, shop.city_id), zone = rides ? zoneAt(shop.area, here?.at) : null, free = zone ? zone.free : freeFrom(shop.area);
   const ways: Way[] = [...(rides ? ["delivery" as const] : []), ...(pickup ? ["pickup" as const] : [])], off = ways.filter((w) => shop.paused.includes(w));
   const today = shop.closedDays.some((c) => c.day === day) ? undefined : shop.hours.find((h) => h.weekday === weekday), phone = shop.phone.replace(/[^+0-9]/g, "");
+  const loyal = program && (table ? inVenue(program) : isOn(program, shop.services)) ? (me?.ready ? <StampCard lang={lang} shop={{ name: shop.name, color: shop.color }} program={program} card={card} /> : <StampInvite lang={lang} color={shop.color} program={program}><SignInButton link lang={lang} half={me?.half} /></StampInvite>) : null;
   return (
     <SiteFrame lang={lang} alone={!shop.listed} at="home">
       <title>{shop.name}</title>
@@ -83,8 +88,10 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
         {shop.menu.length + shop.daily.length > 0 && <LangPick lang={lang} shop={shop} />}
         {online && <WayPicker lang={lang} ways={ways} />}
         <OfferStrip lang={lang} shop={{ slug: shop.slug, name: shop.name }} table={Boolean(table)} ways={online ? ways : []} tables={shop.services.includes("tables")} free={online && rides && !(here && !zone) ? free : null} codes={offers.codes} notice={offers.notice && worksFor(offers.notice.place, online ? "pickup" : "tables") ? (lang === "en" ? offers.notice.text_en || offers.notice.text_bs : offers.notice.text_bs || offers.notice.text_en) : ""} />
+        {!table && loyal}
         <div className="mix-catalog">
           <MenuView lang={lang} id={`profile-menu-${shop.slug}`} shop={{ slug: shop.slug, name: shop.name, color: shop.cover_color, groups: shop.groups, how: table ? "tables" : online ? "online" : "" }} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(weekday))} day={t(`day.${weekday as 0}`)} dailyLink={`/shop/${shop.slug}/daily`} />
+          {table && loyal && <div style={{ marginTop: 20 }}>{loyal}</div>}
           <section className="panel" id={`profile-hours-${shop.slug}`} style={{ marginTop: 20 }}>
             <h2 style={{ marginBottom: 12 }}>{t("hours.title")}</h2>
             {!shop.hours.length ? <p className="muted sm">{t("hours.missing")}</p> : (

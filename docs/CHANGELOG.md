@@ -2,6 +2,18 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 19. Loyalty: stamps and rewards (2026-12-22)
+
+- **Guests:** A guest with a profile collects stamps. The card with the number of stamps is on the page of the shop and in the profile.
+- **Guests:** “Show card” opens a QR code, the card number and a code for the waiter that changes every minute.
+- **Guests:** When the card is full, the reward is ticked in the cart and taken off the bill at once. If the order is cancelled or refused, the stamps come back.
+- **Business:** New page “Loyalty”. The owner chooses how many stamps are needed, where guests get them and what the reward is: an amount, a percentage or a dish. It must be in the subscription.
+- **Business:** The stamp for an online order is added by itself when the order is completed and the money is marked as received. In the venue a worker adds it, with the bill number, at most one a day for each card.
+- **Business:** A guest without the app can get a printed card. When they later open a profile with the same phone number, the card moves there.
+- **Business:** The owner and manager see a log of all stamps and rewards, can download it for Excel and undo a stamp given by hand. Unusual changes are marked.
+- **Business:** A promo code can now be only for guests with a loyalty card.
+- **Admin:** “Loyalty” can now be added to the subscription of a shop and switched off on the tab “Functions”.
+
 ## 18. Promo codes and the message of a shop (2026-12-22)
 
 - **Guests:** A promo code can be typed in the cart. The discount is shown on the receipt at once, and when a code does not work, the page says why.

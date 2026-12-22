@@ -101,3 +101,9 @@ All from 21 December 2026.
 | "Once per customer" looks at the account, the phone number and, at a table, the device | Guests at a table have no account. Somebody who clears the browser there can use a code again, which the waiter would see |
 | A refused or cancelled order gives the code back | The guest got nothing for it |
 | The name of a code cannot be changed, and orders keep a copy of it | Old orders must stay readable after a code is deleted |
+| In the venue, stamps and rewards are given by hand | Klopa sends table orders but does not see the bill of a table |
+| One stamp a day for each card, and one bill gives one stamp | As in the prototype. It stops most cheating |
+| A refused or cancelled order gives the reward back | The guest got nothing for it |
+| A line of the log is never changed or deleted. Undo writes a new line | The owner must be able to trust it |
+| A printed card moves to the profile with the same phone number | As in the prototype. The guest keeps the stamps. The number is not checked, because there is no SMS |
+| Workers in the loyalty page are the real accounts, without a PIN | PINs wait, as the owners decided |

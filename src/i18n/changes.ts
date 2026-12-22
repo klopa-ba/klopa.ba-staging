@@ -4,6 +4,21 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Vjernost gostiju: pečati i nagrade", "Loyalty: stamps and rewards"],
+    items: [
+      { area: "web", bs: "Gost s profilom skuplja pečate. Kartica s brojem pečata je na stranici objekta i u profilu.", en: "A guest with a profile collects stamps. The card with the number of stamps is on the page of the shop and in the profile." },
+      { area: "web", bs: "„Pokaži karticu” otvara QR kod, broj kartice i kod za konobara koji se mijenja svake minute.", en: "“Show card” opens a QR code, the card number and a code for the waiter that changes every minute." },
+      { area: "web", bs: "Kad je kartica puna, nagrada se označi u korpi i odmah skine s računa. Ako se narudžba otkaže ili odbije, pečati se vrate.", en: "When the card is full, the reward is ticked in the cart and taken off the bill at once. If the order is cancelled or refused, the stamps come back." },
+      { area: "business", bs: "Nova stranica „Vjernost gostiju”. Vlasnik bira koliko pečata treba, gdje se dobijaju i šta je nagrada: iznos, postotak ili jelo. Mora biti u pretplati.", en: "New page “Loyalty”. The owner chooses how many stamps are needed, where guests get them and what the reward is: an amount, a percentage or a dish. It must be in the subscription." },
+      { area: "business", bs: "Pečat za online narudžbu se upiše sam kad je narudžba završena i novac označen kao primljen. U objektu ga upiše radnik, s brojem računa, najviše jedan dnevno po kartici.", en: "The stamp for an online order is added by itself when the order is completed and the money is marked as received. In the venue a worker adds it, with the bill number, at most one a day for each card." },
+      { area: "business", bs: "Gost bez aplikacije može dobiti štampanu karticu. Kad kasnije otvori profil s istim telefonom, kartica pređe u profil.", en: "A guest without the app can get a printed card. When they later open a profile with the same phone number, the card moves there." },
+      { area: "business", bs: "Vlasnik i menadžer vide dnevnik svih pečata i nagrada, mogu ga preuzeti za Excel i poništiti ručni pečat. Neobične promjene su posebno označene.", en: "The owner and manager see a log of all stamps and rewards, can download it for Excel and undo a stamp given by hand. Unusual changes are marked." },
+      { area: "business", bs: "Promo kod sada može biti samo za goste s karticom vjernosti.", en: "A promo code can now be only for guests with a loyalty card." },
+      { area: "admin", bs: "„Vjernost” se sada može dodati u pretplatu objekta i isključiti na kartici „Funkcije”.", en: "“Loyalty” can now be added to the subscription of a shop and switched off on the tab “Functions”." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Promo kodovi i poruka objekta", "Promo codes and the message of a shop"],
     items: [
       { area: "web", bs: "U korpi se može upisati promo kod. Popust se odmah vidi na računu, a ako kod ne vrijedi, piše zašto.", en: "A promo code can be typed in the cart. The discount is shown on the receipt at once, and when a code does not work, the page says why." },

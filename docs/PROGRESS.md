@@ -13,8 +13,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | 5 | 19 | 4 | 0 | 23 |
 | 6 | 8 | 0 | 0 | 8 |
 | 7 | 16 | 1 | 0 | 17 |
-| 8 | 10 | 4 | 25 | 39 |
-| **All** | 177 | 26 | 25 | 228 |
+| 8 | 20 | 2 | 17 | 39 |
+| **All** | 187 | 24 | 17 | 228 |
 
 10 functions are not needed in staging and are not counted. Their note says why.
 
@@ -55,8 +55,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-CART-1 | Cart | 4 | Done | Done |  |
 | C-CART-2 | Change quantity, empty the cart | 4 | Done | Done |  |
 | C-CART-3 | Delivery or pickup | 5 | Done | Done |  |
-| C-CART-4 | Promo code | 8 | Partly | Done | A code only for loyal guests comes with the loyalty cards (phase 8, part 3). |
-| C-CART-5 | Use a loyalty reward | 8 | – | – |  |
+| C-CART-4 | Promo code | 8 | Done | Done |  |
+| C-CART-5 | Use a loyalty reward | 8 | Done | Done |  |
 | C-CHECKOUT-1 | One-page order | 5 | Done | Done |  |
 | C-CHECKOUT-2 | As soon as possible or later | 5 | Done | Done |  |
 | C-CHECKOUT-3 | Change needed | 5 | Done | Done |  |
@@ -89,9 +89,9 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-ACCOUNT-5 | Profile | 5 | Done | Done |  |
 | C-ACCOUNT-6 | Offers on or off | 8 | Partly | Done | The choice is saved. Shops do not send offers yet (phase 8). |
 | C-ACCOUNT-7 | Addresses | 6 | Done | Done |  |
-| C-LOYALTY-1 | Loyalty card | 8 | – | – |  |
+| C-LOYALTY-1 | Loyalty card | 8 | Done | Done |  |
 | C-LOYALTY-2 | Rate the shop | 8 | Done | Done |  |
-| C-LOYALTY-3 | Notifications | 5 | Partly | Done | Orders, reservations, replies to reviews and resolved complaints. Offers come with phase 8. |
+| C-LOYALTY-3 | Notifications | 5 | Partly | Done | Orders, reservations, replies to reviews and resolved complaints. Loyalty rewards too. Offers come with the messages (phase 8). |
 | C-LOYALTY-4 | Turn off one shop | 8 | – | – |  |
 | C-PARTNER-1 | Registration form | 2 | Done | Done |  |
 
@@ -144,7 +144,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-REQUESTS-5 | Reminder and stronger alert | 4 | Done | Done |  |
 | B-REQUESTS-6 | Confirm a finished request | 4 | Not needed | Not needed | No button in the prototype either. Staff correct a wrong completion. |
 | B-CASH-1 | Money received | 5 | Done | Done |  |
-| B-CASH-2 | Take back "money received" | 5 | Partly | Done | Works with a reason, and says who did it. Without a PIN, because PINs come later. Stamps come with phase 8. |
+| B-CASH-2 | Take back "money received" | 5 | Partly | Done | Works with a reason, and says who did it. Without a PIN, because PINs come later. The stamp of that order is then taken back. |
 | B-CASH-3 | Cash page | 5 | Done | Done |  |
 | B-CASH-4 | Close the day | 5 | Done | Done |  |
 | B-ENTRY-1 | New order by staff | 4 | Done | Done |  |
@@ -187,15 +187,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-TABLES-9 | Live tables or setup | 4 | Not needed | Not needed | Decision of the owners: Klopa only sends the order, and guests pay at the cash register of the shop. |
 | B-DELIVERY-1 | Draw zones | 6 | Done | Done |  |
 | B-DELIVERY-2 | Price of a zone | 6 | Done | Done |  |
-| B-PROMO-1 | Offers page | 8 | Partly | Done | Dishes on sale count everywhere: only online or only in the venue cannot be chosen yet. The part about loyalty comes with the loyalty cards. |
-| B-PROMO-2 | Promo code | 8 | Partly | Done | A code only for loyal guests comes with the loyalty cards (phase 8, part 3). |
+| B-PROMO-1 | Offers page | 8 | Partly | Done | Dishes on sale count everywhere: only online or only in the venue cannot be chosen yet. |
+| B-PROMO-2 | Promo code | 8 | Done | Done |  |
 | B-PROMO-3 | Message on the shop page | 8 | Done | Done |  |
-| B-LOYALTY-1 | Rules | 8 | – | – |  |
-| B-LOYALTY-2 | Cards | 8 | – | – |  |
-| B-LOYALTY-3 | Stamp by hand | 8 | – | – |  |
-| B-LOYALTY-4 | Owner corrections | 8 | – | – |  |
-| B-LOYALTY-5 | Activity log | 8 | – | – |  |
-| B-LOYALTY-6 | Warnings | 8 | – | – |  |
+| B-LOYALTY-1 | Rules | 8 | Done | Done |  |
+| B-LOYALTY-2 | Cards | 8 | Done | Done |  |
+| B-LOYALTY-3 | Stamp by hand | 8 | Done | Done |  |
+| B-LOYALTY-4 | Owner corrections | 8 | Done | Done |  |
+| B-LOYALTY-5 | Activity log | 8 | Done | Done |  |
+| B-LOYALTY-6 | Warnings | 8 | Done | Done |  |
 | B-LOYALTY-7 | Workers and PINs | 1 | Partly | Partly | Real accounts with a password replace the list. The PIN for a shared tablet comes later. |
 | B-GROW-1 | Google review link | 8 | Done | Done | Works when the service “Google reviews” is in the subscription. Only the owner reads private messages. |
 | B-GROW-2 | Reviews | 8 | Done | Done | A reply is written once and cannot be changed. |
@@ -235,7 +235,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-PACKAGE-2 | Free until a date | 7 | Done | Done |  |
 | A-PACKAGE-3 | Agreed prices | 7 | Done | Done |  |
 | A-PACKAGE-4 | Answer a request | 7 | Done | Done |  |
-| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash, Google reviews and promo codes. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
+| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash, Google reviews, promo codes and loyalty. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
 | A-CRM-1 | Notes | 2 | Done | Done |  |
 | A-CRM-2 | Reminder | 2 | Done | Done |  |
 | A-INVOICES-1 | Invoices of a month | 7 | Done | Done |  |

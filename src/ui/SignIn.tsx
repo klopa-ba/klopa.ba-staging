@@ -111,7 +111,7 @@ export function AfterGoogle({ lang, half, name }: Box & { name?: string }) {
 }
 
 /** A button that opens the sign-in as a window. */
-export function SignInButton({ label = "guest.signIn", look = "", icon, ...props }: Box & { label?: TextKey; look?: string; icon?: boolean }) {
+export function SignInButton({ label = "guest.signIn", look = "", icon, link, ...props }: Box & { label?: TextKey; look?: string; icon?: boolean; /** Looks like a link inside a sentence. */ link?: boolean }) {
   const t = translator(props.lang), [open, setOpen] = useState(false);
-  return <><button type="button" className={`btn ${look}`} onClick={() => setOpen(true)}>{icon && <Icon name="user" />}{t(label)}</button>{open && <SignInWindow {...props} onClose={() => setOpen(false)} />}</>;
+  return <><button type="button" className={link ? "link" : `btn ${look}`} onClick={() => setOpen(true)}>{icon && <Icon name="user" />}{t(label)}</button>{open && <SignInWindow {...props} onClose={() => setOpen(false)} />}</>;
 }

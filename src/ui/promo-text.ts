@@ -17,5 +17,5 @@ export function dealText(lang: Lang, d: Pick<Deal, "kind" | "value">) {
 /** "od 15,00 KM, najviše 5,00 KM, do 21.1.2027., jednom po kupcu" */
 export function dealRules(lang: Lang, d: Deal) {
   const t = translator(lang);
-  return [d.min > 0 && fill(t("promo.ruleMin"), { n: formatMoney(d.min) }), d.most !== null && fill(t("promo.ruleMax"), { n: formatMoney(d.most) }), d.until && fill(t("promo.ruleUntil"), { n: dateText(d.until) }), d.once && t("promo.ruleOnce")].filter(Boolean).join(", ");
+  return [d.min > 0 && fill(t("promo.ruleMin"), { n: formatMoney(d.min) }), d.most !== null && fill(t("promo.ruleMax"), { n: formatMoney(d.most) }), d.until && fill(t("promo.ruleUntil"), { n: dateText(d.until) }), d.once && t("promo.ruleOnce"), d.loyal && t("promo.ruleLoyal")].filter(Boolean).join(", ");
 }

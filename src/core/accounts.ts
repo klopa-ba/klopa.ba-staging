@@ -27,7 +27,7 @@ const access = { role: z.enum(STAFF_ROLES), branches: z.array(z.uuid()).min(1).m
  * What a form gets back from the server. `go` is the page that the browser opens next.
  * Do not use redirect() in an action: Next.js then loads the page from the wrong portal.
  */
-export type ActionResult = { error?: TextKey; done?: true; go?: string };
+export type ActionResult = { error?: TextKey; done?: true; go?: string; /** What to put into "{n}" of the message after success. */ n?: string };
 
 export const newAccount = z.object({ name: z.string().trim().min(2).max(60), username, password, ...access });
 export const changedAccess = z.object({ user: z.uuid(), ...access });

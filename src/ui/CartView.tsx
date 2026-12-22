@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cutOf, feeWith } from "@/core/codes";
 import { localTime, MIN } from "@/core/hours";
+import { earns, isFull, uses, worth, type Program } from "@/core/loyalty";
 import { formatMoney, parseMoney } from "@/core/menu";
 import { MOST, priceLine, putLine, type Line, type Named } from "@/core/orders";
 import { NOTES, SPARE } from "@/core/pickup";
@@ -12,6 +13,7 @@ import { dayLabel, timeLabel } from "@/i18n/when";
 import { orderFromTableAction, orderOnlineAction } from "@/server/actions";
 import type { OrderingNow } from "@/server/customer-orders";
 import type { TableState } from "@/server/guest-orders";
+import type { MyCard } from "@/server/loyalty";
 import type { Dish } from "@/server/menu";
 import { Confirm } from "./ActionButton";
 import { AddressPicker } from "./Addresses";
@@ -20,6 +22,7 @@ import { DishWindow } from "./DishWindow";
 import { Field, Select, TextField } from "./Field";
 import { Icon } from "./Icon";
 import { Empty, say, Thumb } from "./kit";
+import { rewardText } from "./loyalty-text";
 import { CodeBox, useDeal } from "./Promos";
 import { Choice } from "./Segment";
 import { RideFacts } from "./Zones";
@@ -35,13 +38,13 @@ export function Extras({ lang, options, without, note }: { lang: Lang; options: 
 }
 
 /** The shop of the cart as it is now. With `table` the guest sits there, otherwise the order is delivered or picked up. */
-export type CartShop = { shop: Seller; dishes: Dish[]; place: string; table: TableState | null; online: OrderingNow; /** The shop uses promo codes. */ codes: boolean };
+export type CartShop = { shop: Seller; dishes: Dish[]; place: string; table: TableState | null; online: OrderingNow; /** The shop uses promo codes. */ codes: boolean; /** The loyalty programme and my card there. */ loyalty: { program: Program; card: MyCard | null } | null };
 type Props = { lang: Lang; /** The shop that the page was read for. */ asked: string; here: CartShop | null; me: { name: string; phone: string } | null; half?: Half };
 type Details = { later: boolean; slot: string; note: string; change: boolean; from: string };
 
 /** The whole order on one page. Dishes that are gone leave the cart as soon as it opens. */
 export function CartView({ lang, asked, here: found, me, half }: Props) {
-  const t = translator(lang), router = useRouter(), cart = useCart(), [edit, setEdit] = useState<number>(), [asking, setAsking] = useState(false), [busy, start] = useTransition(), [wrong, setWrong] = useState(""), [picked, setPicked] = useState(""), way = useWay(found?.online.ways ?? []);
+  const t = translator(lang), router = useRouter(), cart = useCart(), [edit, setEdit] = useState<number>(), [asking, setAsking] = useState(false), [busy, start] = useTransition(), [wrong, setWrong] = useState(""), [picked, setPicked] = useState(""), [reward, setReward] = useState(false), way = useWay(found?.online.ways ?? []);
   const [d, setD] = useState<Details>({ later: false, slot: "", note: "", change: false, from: "" }), set = (next: Partial<Details>) => setD({ ...d, ...next });
   const here = found && cart?.slug === found.shop.slug ? found : null, wanted = cart?.slug, given = found?.shop.slug;
   const lines = !here || !cart ? [] : cart.lines.map((line) => { const dish = here.dishes.find((x) => x.id === line.dish); return { line, dish, priced: priceLine(line, dish, here.shop.groups) }; });
@@ -66,7 +69,9 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
   const step = (i: number, by: number) => save(cart.lines.flatMap((l, n) => (n !== i ? l : l.qty + by < 1 ? [] : { ...l, qty: Math.min(MOST.guest, l.qty + by) })));
   // A delivery: the address decides the zone, and the zone the price, the minimum and the time.
   const delivery = !table && way === "delivery", to = delivery ? online.addresses.find((a) => a.id === picked) ?? online.addresses[0] : undefined, zone = to?.zone ?? null, outside = Boolean(to) && !zone;
-  const cut = cutOf(promo.deal, food), fee = zone ? feeWith(promo.deal, zone, food) : 0, total = food + fee - cut, missing = zone ? Math.max(0, zone.min - food) : 0, prep = online.prep + (zone?.minutes ?? 0), pickupToo = online.ways.includes("pickup");
+  const cut = cutOf(promo.deal, food), fee = zone ? feeWith(promo.deal, zone, food) : 0, missing = zone ? Math.max(0, zone.min - food) : 0, prep = online.prep + (zone?.minutes ?? 0), pickupToo = online.ways.includes("pickup");
+  // A full card: the customer decides in which order to use it.
+  const loyal = !table && me ? here.loyalty : null, ready = Boolean(loyal && isFull(loyal.card, loyal.program.goal) && uses(loyal.program, [way!], way!)), rewardWorth = ready ? worth(loyal!.program, food - cut, lines.map((l) => ({ dish: l.line.dish, unit: l.priced?.unit ?? 0 }))) : 0, rewardCut = reward ? rewardWorth : 0, total = food + fee - cut - rewardCut;
   const times = delivery ? online.times.filter((at) => at > online.now + (prep + SPARE) * MIN) : online.times, later = d.later || !online.open, slot = times.includes(Number(d.slot)) ? Number(d.slot) : times[0];
   const stopped = table ? table.stopped && t(table.stopped) : online.stopped[way!] && t(online.stopped[way!]!);
   const send = () => start(async () => {
@@ -76,7 +81,7 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
     if (!table && later && !slot) { setWrong(t("error.slot")); return; }
     if (!table && d.change && (parseMoney(d.from) ?? 0) < total) { setWrong(t(parseMoney(d.from) === null ? "error.changeFrom" : "error.change")); return; }
     const data = new FormData();
-    for (const [key, value] of Object.entries({ slug: shop.slug, once: cart.once, lines: JSON.stringify(cart.lines), note: d.note, total: String(food), code: promo.deal?.code ?? "", cut: String(cut), ...(table ? {} : { type: way!, address: to?.id ?? "", fee: String(fee), at: later ? String(slot) : "", change: d.change ? d.from : "" }) })) data.set(key, value);
+    for (const [key, value] of Object.entries({ slug: shop.slug, once: cart.once, lines: JSON.stringify(cart.lines), note: d.note, total: String(food), code: promo.deal?.code ?? "", cut: String(cut), ...(table ? {} : { type: way!, address: to?.id ?? "", fee: String(fee), reward: String(rewardCut > 0), rewardCut: String(rewardCut), at: later ? String(slot) : "", change: d.change ? d.from : "" }) })) data.set(key, value);
     const { error, wait, order } = table ? { order: undefined, ...(await orderFromTableAction({}, data)) } : { wait: undefined, ...(await orderOnlineAction({}, data)) };
     if (error) { setWrong(t(error)); promo.again(); router.refresh(); return; } // the page then has the new prices
     if (wait) { setWrong(fill(t("table.wait"), { n: wait })); return; }
@@ -85,6 +90,7 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
     toast(t(order ? "checkout.done" : "table.ordered"));
   });
   const subtotal = <div className="receipt-line"><span>{t("cart.subtotal")}</span><span className="num">{formatMoney(food)}</span></div>, codeLine = promo.deal && <div className="receipt-line"><span>{t("promo.one")} {promo.deal.code}</span><span className="num">{cut ? `−${formatMoney(cut)}` : t("promo.freeRide")}</span></div>;
+  const rewardLine = rewardCut > 0 && <div className="receipt-line"><span>{t("loy.receipt")}</span><span className="num">−{formatMoney(rewardCut)}</span></div>;
   const editing = edit === undefined ? undefined : lines[edit];
   return (
     <div className="page">
@@ -137,13 +143,14 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
             <div className="receipt">
               <div className="receipt-head"><strong>{shop.name}</strong></div>
               {lines.map(({ line, dish, priced }, i) => dish && priced && <div key={i} className="receipt-line"><span>{line.qty} × {say(lang, dish)}</span><span className="num">{formatMoney(priced.unit * line.qty)}</span></div>)}
-              {(delivery || codeLine) && <><div className="receipt-sep" />{subtotal}</>}
+              {(delivery || codeLine || rewardLine) && <><div className="receipt-sep" />{subtotal}</>}
               {delivery && <><div className="receipt-line"><span>{t("cart.delivery")}{zone && ` (${fill(t("zone.n"), { n: zone.n })})`}</span><span className="num">{!zone ? "–" : fee ? formatMoney(fee) : t("free.free")}</span></div></>}
-              {codeLine}
+              {codeLine}{rewardLine}
               <div className="receipt-total"><span>{t("cart.cashTotal")}</span><span className="num">{formatMoney(total)}</span></div>
             </div>
           )}
           {here.codes && <CodeBox lang={lang} promo={promo} />}
+          {loyal && <RewardBox lang={lang} program={loyal.program} card={loyal.card} way={way!} ready={ready} worth={rewardWorth} enough={food - cut >= loyal.program.minSpend} on={rewardCut > 0} set={(on) => { setWrong(""); setReward(on); }} />}
           {zone && missing > 0 && <div className="notice amber">{fill(t("cart.missing"), { n: formatMoney(missing), min: formatMoney(zone.min) })}<div className="min-track"><i style={{ width: `${(food / zone.min) * 100}%` }} /></div></div>}
           {zone && !missing && (zone.free !== null || fee === 0) && (fee === 0 ? <div className="notice green row"><Icon name="check" /><strong>{t("free.have")}</strong></div> : <div className="notice free-ride">{fill(t("free.left"), { n: formatMoney(zone.free! - food) })}<div className="min-track"><i style={{ width: `${(food / zone.free!) * 100}%` }} /></div></div>)}
           {!table && !me ? <SignInButton lang={lang} label="guest.firstTitle" look="block" half={half} /> : (
@@ -158,6 +165,18 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
       {editing?.dish && <DishWindow lang={lang} dish={editing.dish} groups={shop.groups} color={shop.color} onClose={() => setEdit(undefined)} order={{ line: editing.line, onPut: (line) => { save(putLine(cart.lines, line, MOST.guest, edit)); setEdit(undefined); } }} />}
       {clear}
     </div>
+  );
+}
+
+/** A full card can pay a part of this order. Below it, whether the order earns a stamp. */
+function RewardBox({ lang, program: p, card, way, ready, worth: value, enough, on, set }: { lang: Lang; program: Program; card: MyCard | null; way: string; ready: boolean; worth: number; enough: boolean; on: boolean; set: (on: boolean) => void }) {
+  const t = translator(lang), reward = rewardText(lang, p), line = (text: ReactNode) => <p className="loyalty-line"><Icon name="gift" /><span>{text}</span></p>;
+  return (
+    <>
+      {ready ? <label className="radio-card reward-line"><input type="checkbox" checked={on} disabled={!value} onChange={(e) => set(e.target.checked)} /><Icon name="gift" /><span className="grow"><strong>{t("loy.useNow")}</strong><br /><small>{value ? reward : fill(t("loy.addDish"), { n: reward })}</small></span>{value > 0 && <b className="num">−{formatMoney(value)}</b>}</label>
+        : isFull(card, p.goal) && p.useIn !== "online" && line(<>{t("loy.ready")} <strong>{reward}</strong>. {t("loy.readyHow.venue")}</>)}
+      {card?.status !== "blocked" && earns(p, [way], way) && line(enough ? t("loy.willStamp") : fill(t("loy.minStamp"), { n: formatMoney(p.minSpend) }))}
+    </>
   );
 }
 

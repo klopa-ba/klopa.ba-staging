@@ -544,6 +544,112 @@ END) |  |
 
 Who may do what: admin changes invoices (UPDATE, app_member); admin deletes drafts (DELETE, app_member); admin prepares invoices (INSERT, app_member); owner reads invoices that were sent, admin all (SELECT, app_member).
 
+## loyalty_cards
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `no` | text | no | UNIQUE (no); CHECK ((no ~ '^[0-9]{8}$'::text)) | Seven digits and a check digit, so a typing mistake never finds another guest. Changes when a lost card is replaced. |
+| `old` | text[] | no |  | Earlier numbers. They do not work any more. |
+| `secret` | uuid | no |  | Makes the code on the phone of the guest, which changes every minute. Nobody but the server may read it. |
+| `customer_id` | uuid | yes | FOREIGN KEY (customer_id) REFERENCES customers(user_id) ON DELETE SET NULL; CHECK (((customer_id IS NULL) OR ((name = ''::text) AND (phone = ''::text) AND (phone_key = ''::text)))) |  |
+| `name` | text | no | CHECK (((customer_id IS NULL) OR ((name = ''::text) AND (phone = ''::text) AND (phone_key = ''::text)))); CHECK ((length(name) <= 60)) |  |
+| `phone` | text | no | CHECK (((customer_id IS NULL) OR ((name = ''::text) AND (phone = ''::text) AND (phone_key = ''::text)))); CHECK ((length(phone) <= 20)) |  |
+| `phone_key` | text | no | CHECK (((customer_id IS NULL) OR ((name = ''::text) AND (phone = ''::text) AND (phone_key = ''::text)))); CHECK ((phone_key ~ '^[0-9]*$'::text)) |  |
+| `status` | text | no | CHECK ((status = ANY (ARRAY['active'::text, 'blocked'::text, 'removed'::text]))) |  |
+| `stamps` | integer | no | CHECK ((stamps >= 0)) |  |
+| `visits` | integer | no | CHECK ((visits >= 0)) |  |
+| `redeemed` | integer | no | CHECK ((redeemed >= 0)) |  |
+| `saved` | integer | no | CHECK ((saved >= 0)) | The value of all used rewards, in feninga. |
+| `last_at` | timestamp with time zone | yes |  |  |
+| `joined_at` | timestamp with time zone | no |  |  |
+
+Who may do what: staff read cards (SELECT, app_member).
+
+## loyalty_checked
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, alert); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `alert` | text | no | PRIMARY KEY (branch_id, alert); CHECK ((length(alert) <= 60)) |  |
+| `user_id` | uuid | yes | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: manager reads checked warnings (SELECT, app_member).
+
+## loyalty_log
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (branch_id, n); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (card_id, branch_id) REFERENCES loyalty_cards(id, branch_id) ON DELETE CASCADE |  |
+| `n` | integer | no | UNIQUE (branch_id, n) | A running number in the shop, so a missing line would be noticed. |
+| `at` | timestamp with time zone | no |  |  |
+| `card_id` | uuid | yes | FOREIGN KEY (card_id, branch_id) REFERENCES loyalty_cards(id, branch_id) ON DELETE CASCADE |  |
+| `no` | text | no |  | The number of the card at that moment. |
+| `what` | text | no | CHECK ((what = ANY (ARRAY['stamp'::text, 'manual'::text, 'plus'::text, 'minus'::text, 'reward'::text, 'back'::text, 'new'::text, 'block'::text, 'open'::text, 'swap'::text, 'remove'::text, 'undo'::text, 'rules'::text, 'refused'::text]))) |  |
+| `role` | text | no | CHECK ((role = ANY (ARRAY['auto'::text, 'guest'::text, 'staff'::text, 'klopa'::text]))) | "auto": from an order. "guest": in the cart. "staff": a person of the shop. "klopa": Admin. |
+| `user_id` | uuid | yes | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `who` | text | no |  |  |
+| `change` | integer | no |  |  |
+| `stamps` | integer | yes |  | On the card after this line. |
+| `bill` | text | no | CHECK ((length(bill) <= 20)) |  |
+| `bill_key` | text | no |  | The number of the bill without spaces and signs, to find the same bill again. |
+| `order_id` | uuid | yes | FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL |  |
+| `spent` | integer | yes |  |  |
+| `value` | integer | yes |  |  |
+| `why` | text | no | CHECK ((length(why) <= 200)) | A reason in words, or the name of a text for refused tries ("loy.no.code"). |
+| `ref` | integer | yes |  | For "undo": the number of the line that was taken back. |
+| `late` | boolean | no |  |  |
+| `undone` | boolean | no |  |  |
+
+Who may do what: staff read the log (SELECT, app_member).
+
+## loyalty_rules
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (dish_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE SET NULL (dish_id) |  |
+| `earn_in` | text | no | CHECK ((earn_in = ANY (ARRAY['online'::text, 'venue'::text, 'both'::text]))) | "online": delivery and pickup, by itself when the money is received. "venue": the staff gives the stamp by hand. |
+| `use_in` | text | no | CHECK ((use_in = ANY (ARRAY['online'::text, 'venue'::text, 'both'::text]))) |  |
+| `goal` | integer | no | CHECK (((goal >= 3) AND (goal <= 12))) |  |
+| `min_spend` | integer | no | CHECK ((min_spend >= 0)) | The smallest bill for a stamp, in feninga, without delivery and after a promo code. |
+| `kind` | text | no | CHECK (
+CASE kind
+    WHEN 'dish'::text THEN (value = 0)
+    WHEN 'percent'::text THEN ((dish_id IS NULL) AND ((value >= 1) AND (value <= 10000)))
+    ELSE ((dish_id IS NULL) AND (value > 0))
+END); CHECK ((kind = ANY (ARRAY['amount'::text, 'percent'::text, 'dish'::text]))) |  |
+| `value` | integer | no | CHECK (
+CASE kind
+    WHEN 'dish'::text THEN (value = 0)
+    WHEN 'percent'::text THEN ((dish_id IS NULL) AND ((value >= 1) AND (value <= 10000)))
+    ELSE ((dish_id IS NULL) AND (value > 0))
+END) | For "amount" in feninga, for "percent" in hundredths of a percent, for "dish" zero. |
+| `dish_id` | uuid | yes | FOREIGN KEY (dish_id, branch_id) REFERENCES dishes(id, branch_id) ON DELETE SET NULL (dish_id); CHECK (
+CASE kind
+    WHEN 'dish'::text THEN (value = 0)
+    WHEN 'percent'::text THEN ((dish_id IS NULL) AND ((value >= 1) AND (value <= 10000)))
+    ELSE ((dish_id IS NULL) AND (value > 0))
+END) | Empty for "dish" when that dish was deleted. Then the reward cannot be used until the owner chooses another one. |
+| `need_code` | boolean | no |  |  |
+| `need_bill` | boolean | no |  |  |
+| `day_limit` | integer | no | CHECK (((day_limit >= 1) AND (day_limit <= 200))) | Stamps by hand for each worker and day. The owner has no limit. |
+
+Who may do what: everybody reads the programme of an active shop (SELECT, anon, authenticated); staff read the rules (SELECT, app_member).
+
+## loyalty_staff
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, user_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | PRIMARY KEY (branch_id, user_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `phone` | text | no | CHECK (((length(phone) >= 6) AND (length(phone) <= 20))) |  |
+| `phone_key` | text | no | CHECK ((phone_key ~ '^[0-9]{6,18}$'::text)) |  |
+
+Who may do what: owner reads phones of workers (SELECT, app_member).
+
 ## memberships
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -766,6 +872,11 @@ CASE
 END); CHECK ((length(failed) <= 200)) | Why the delivery did not succeed. Empty again when they try once more. |
 | `code` | text | no | CHECK (((code <> ''::text) OR (code_cut = 0))) | The promo code as it was written then. The code itself may be deleted later. |
 | `code_cut` | integer | no | CHECK (((code <> ''::text) OR (code_cut = 0))); CHECK ((code_cut >= 0)) | The discount in feninga, already taken off "total". Zero for free delivery, where "fee" is zero. |
+| `reward_card` | uuid | yes | FOREIGN KEY (reward_card) REFERENCES loyalty_cards(id) ON DELETE SET NULL | The card that paid the reward. |
+| `reward_stamps` | integer | no | CHECK ((reward_stamps >= 0)) | Stamps that the reward took. Zero again when they went back to the card. |
+| `reward_cut` | integer | no | CHECK ((reward_cut >= 0)) | The value of the reward in feninga, already taken off "total". |
+| `reward_back` | boolean | no |  | The shop declined the order or the customer cancelled it, so the stamps are back on the card. |
+| `stamped` | boolean | no |  | This order gave a stamp. |
 
 Who may do what: drivers move their deliveries (UPDATE, app_member); drivers read their deliveries (SELECT, app_member); staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
 
@@ -885,6 +996,7 @@ END); CHECK ((place = ANY (ARRAY['online'::text, 'venue'::text, 'both'::text])))
 | `shown` | boolean | no |  | On the page of the shop. Otherwise only people who got it from the shop know it. |
 | `active` | boolean | no |  |  |
 | `created_at` | timestamp with time zone | no |  |  |
+| `loyal` | boolean | no |  | Only for guests with an active loyalty card of this shop. |
 
 Who may do what: everybody reads the codes that a shop shows (SELECT, anon, authenticated); manager adds codes (INSERT, app_member); manager changes codes (UPDATE, app_member); manager deletes codes (DELETE, app_member); staff read codes (SELECT, app_member).
 
@@ -972,7 +1084,7 @@ Who may do what: closed for everybody except the server.
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
-| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text])) | Functions that Admin switched off although they are paid. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text])) | Functions that Admin switched off although they are paid. |
 
 Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
 

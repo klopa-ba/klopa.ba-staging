@@ -4,6 +4,8 @@ import { invoiceNo } from "@/core/billing";
 import { orderNo } from "@/core/orders";
 import { asMember } from "@/db";
 import type { IconName } from "@/ui/Icon";
+import { alertsOf } from "./loyalty";
+import type { Tx } from "./menu";
 
 /* The bell of a shop: what guests did in the last 14 days. PostgreSQL shows every person only what they may see. */
 
@@ -11,11 +13,22 @@ const NEWS_DAYS = 14;
 /** Orders, calls and reservations that came from guests, and for the owner also invoices and answers of Klopa. The manager also sees reviews and complaints, the owner private messages. */
 const events = sql`(select id, branch_id, created_at as at from orders where source = 'guest' union all select id, branch_id, closed_at from orders where source = 'guest' and status = 'cancelled' union all select id, branch_id, created_at from bookings where source = 'guest' union all select id, branch_id, sent_at from invoices where sent_at is not null union all select id, branch_id, answered_at from plan_requests where answered_at is not null union all select id, branch_id, at from reviews union all select id, branch_id, at from feedback union all select id, branch_id, at from complaints)`;
 
+/** Unusual changes of loyalty cards, for the owner and manager of shops with a programme. */
+async function loyaltyAlerts(db: Tx, branches: string[]) {
+  const { rows } = await sql<{ id: string }>`select id from branches where id in (${sql.join(branches)}) and private.manages_branch(id) and private.has_function(id, 'loyalty')`.execute(db);
+  return alertsOf(db, rows.map((r) => r.id));
+}
+
 export const unreadNews = (me: string, only: string[]) =>
   asMember(me, async (db) => {
     const { rows } = await sql<{ branch_id: string; n: string; latest: Date }>`select e.branch_id, count(*) as n, max(e.at) as latest from ${events} e left join shop_seen s on s.branch_id = e.branch_id and s.user_id = ${me}
       where e.branch_id in (${sql.join(only)}) and e.at > greatest(now() - make_interval(days => ${NEWS_DAYS}::integer), coalesce(s.seen_at, '-infinity')) group by e.branch_id`.execute(db);
-    return new Map(rows.map((r) => [r.branch_id, { n: Number(r.n), latest: r.latest.getTime() }]));
+    const news = new Map(rows.map((r) => [r.branch_id, { n: Number(r.n), latest: r.latest.getTime() }])), alerts = await loyaltyAlerts(db, only), seen = new Map((await db.selectFrom("shop_seen").select(["branch_id", "seen_at"]).where("user_id", "=", me).execute()).map((s) => [s.branch_id, s.seen_at.getTime()]));
+    for (const [branch, list] of alerts) {
+      const fresh = list.filter((a) => a.at > (seen.get(branch) ?? 0)), now = news.get(branch) ?? { n: 0, latest: 0 };
+      if (fresh.length) news.set(branch, { n: now.n + fresh.length, latest: Math.max(now.latest, ...fresh.map((a) => a.at)) });
+    }
+    return news;
   });
 
 export const readShopNews = (me: string, branch: string) =>
@@ -28,6 +41,7 @@ export const readShopNews = (me: string, branch: string) =>
     const reviews = await db.selectFrom("reviews").select(["id", "at", "stars", "name", "text"]).where("branch_id", "=", branch).where("at", ">", since).execute();
     const messages = await db.selectFrom("feedback").select(["id", "at", "text"]).where("branch_id", "=", branch).where("at", ">", since).execute();
     const complaints = await db.selectFrom("complaints as c").innerJoin("orders as o", "o.id", "c.order_id").select(["c.id", "c.at", "c.text", "o.number"]).where("c.branch_id", "=", branch).where("c.at", ">", since).execute();
+    const alerts = (await loyaltyAlerts(db, [branch])).get(branch) ?? [];
     const icon: Record<string, IconName> = { order: "board", waiter: "bell", bill: "receipt" };
     return [
       ...orders.map((o) => ({ id: o.id, at: o.created_at, kind: o.channel === "tables" ? o.kind as "order" | "waiter" | "bill" : o.channel as "pickup" | "delivery", icon: o.channel === "tables" ? icon[o.kind] : o.channel === "delivery" ? "bike" as IconName : "bag" as IconName, name: o.name, table: o.table_name, number: o.number, total: o.total, page: "orders" })),
@@ -38,6 +52,7 @@ export const readShopNews = (me: string, branch: string) =>
       ...reviews.map((r) => ({ id: r.id, at: r.at, kind: "review" as const, icon: "star" as IconName, stars: r.stars, text: [r.name, r.text].filter(Boolean).join(": "), page: "reviews" })),
       ...messages.map((m) => ({ id: m.id, at: m.at, kind: "feedback" as const, icon: "edit" as IconName, text: m.text, page: "google" })),
       ...complaints.map((c) => ({ id: c.id, at: c.at, kind: "complaint" as const, icon: "flag" as IconName, text: `${orderNo(c.number)}. ${c.text}`, page: `history?q=${orderNo(c.number)}&days=0` })),
+      ...alerts.map((a) => ({ id: a.id, at: new Date(a.at), kind: "loyalty" as const, icon: "flag" as IconName, alert: a.kind, who: a.who, n: a.n, page: "loyalty?tab=log" })),
     ].sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));
   });
 

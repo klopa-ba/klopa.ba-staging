@@ -7,7 +7,7 @@ import { Photo } from "./Photo";
 
 /* Small parts with the same names and classes as in the prototype (js/core/ui.js). */
 
-export type Tone = "" | "green" | "amber" | "red" | "blue";
+export type Tone = "" | "green" | "amber" | "red" | "blue" | "accent";
 export const Pill = ({ tone = "", children }: { tone?: Tone; children: ReactNode }) => <span className={`pill ${tone}`}>{children}</span>;
 export const Count = ({ n }: { n: number }) => (n ? <span className="count">{n > 99 ? "99+" : n}</span> : null);
 

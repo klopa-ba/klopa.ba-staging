@@ -15,6 +15,7 @@ import { takeCode } from "./codes";
 import { isBlocked } from "./customer";
 import { delivers, readAddresses, readArea } from "./delivery";
 import { allowed } from "./limits";
+import { followOrder, payReward, takeReward } from "./loyalty";
 import { readHours, type Tx } from "./menu";
 import { checkedLines, closeByTime, insertOrder, oneOrderAtATime, priceAll, type Drop } from "./orders";
 
@@ -54,9 +55,12 @@ export async function orderOnline(me: Pick<Me, "id" | "name" | "phone" | "phoneK
     const list = await checkedLines(tx, shop.id, d.lines, d.total);
     // A dish of the daily offer only on its days.
     if (d.at !== null) { const { weekday } = localTime(new Date(d.at)); if (list.some((x) => x.dish.weekdays && !x.dish.weekdays.includes(weekday))) throw new Refused("error.slot"); }
-    if (d.change !== null && d.change < d.total + (drop?.fee ?? 0) - cutOf(deal, d.total)) throw new Refused("error.change");
-    await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, deal, name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
-    return (await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirstOrThrow()).id;
+    const cut = cutOf(deal, d.total), reward = await takeReward(tx, shop.id, me.id, d.type, d.reward, d.total - cut, list.map((x) => ({ dish: x.dish.id, unit: x.priced.unit })), d.rewardCut);
+    if (d.change !== null && d.change < d.total + (drop?.fee ?? 0) - cut - (reward?.cut ?? 0)) throw new Refused("error.change");
+    const number = await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, deal, reward, name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
+    const { id } = await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirstOrThrow();
+    if (reward) await payReward(tx, shop.id, reward, { id, number });
+    return id;
   });
 }
 const isBlockedIn = async (tx: Tx, key: string, branch: string) => Boolean(await tx.selectFrom("phone_blocks").select("id").where("phone_key", "=", key).where((e) => e.or([e("branch_id", "is", null), e("branch_id", "=", branch)])).executeTakeFirst());
@@ -70,8 +74,8 @@ async function closeMine(tx: Tx, me: string) {
 /** My orders as I may see them: without the notes, names and problems that the shop writes down. */
 async function mine(tx: Tx, me: string, id?: string) {
   let list = tx.selectFrom("orders as o").innerJoin("branches as b", "b.id", "o.branch_id").leftJoin("order_rules as r", "r.branch_id", "b.id").leftJoin("reviews as v", "v.order_id", "o.id").leftJoin("complaints as c", "c.order_id", "o.id")
-    .select(["o.id", "o.number", "o.channel", "o.status", "o.table_name", "o.reason", "o.reason_text", "o.missing", "o.total", "o.change_from", "o.note", "o.prep", "o.created_at", "o.due_at", "o.scheduled_at", "o.closed_at", "o.address as to", "o.address_note", "o.zone", "o.zone_minutes", "o.fee", "o.code", "o.code_cut", "r.workflow",
-      "b.slug", "b.name as shop", "b.address", "b.phone", "b.logo_text", "b.color", "b.status as shop_status", "b.prep_minutes",
+    .select(["o.id", "o.number", "o.channel", "o.status", "o.table_name", "o.reason", "o.reason_text", "o.missing", "o.total", "o.change_from", "o.note", "o.prep", "o.created_at", "o.due_at", "o.scheduled_at", "o.closed_at", "o.address as to", "o.address_note", "o.zone", "o.zone_minutes", "o.fee", "o.code", "o.code_cut", "o.reward_cut", "o.reward_back", "o.stamped", "r.workflow",
+      "b.id as branch", "b.slug", "b.name as shop", "b.address", "b.phone", "b.logo_text", "b.color", "b.status as shop_status", "b.prep_minutes",
       "v.stars", "c.subject", "c.text as problem", "c.status as answer", "c.resolution",
       sql<boolean>`exists (select 1 from google_reviews g where g.branch_id = b.id and g.link <> '') and private.has_function(b.id, 'google')`.as("google")])
     .where("o.customer_id", "=", me).where("o.kind", "=", "order").orderBy("o.created_at", "desc").limit(100);
@@ -84,10 +88,10 @@ async function mine(tx: Tx, me: string, id?: string) {
     id: r.id, number: r.number, channel: r.channel as Channel, status: r.status as Status, table: r.table_name, reason: r.reason, reasonText: r.reason_text, missing: r.missing, total: r.total, changeFrom: r.change_from, note: r.note, prep: r.prep, usual: r.prep_minutes,
     // A shop may change its steps while an order is open, so an order that already has the longer steps keeps them.
     workflow: steps.some((s) => s.order_id === r.id && (s.status === "accepted" || s.status === "ready")) ? "full" : steps.some((s) => s.order_id === r.id && s.status === "preparing") ? "simple" : r.workflow ?? "simple",
-    createdAt: r.created_at.getTime(), dueAt: r.due_at?.getTime() ?? null, scheduledAt: r.scheduled_at?.getTime() ?? null, address: r.to, addressNote: r.address_note, zone: r.zone, zoneMinutes: r.zone_minutes, fee: r.fee, code: r.code, codeCut: r.code_cut, closedAt: r.closed_at?.getTime() ?? null,
+    createdAt: r.created_at.getTime(), dueAt: r.due_at?.getTime() ?? null, scheduledAt: r.scheduled_at?.getTime() ?? null, address: r.to, addressNote: r.address_note, zone: r.zone, zoneMinutes: r.zone_minutes, fee: r.fee, code: r.code, codeCut: r.code_cut, rewardCut: r.reward_cut, rewardBack: r.reward_back, stamped: r.stamped, closedAt: r.closed_at?.getTime() ?? null,
     steps: Object.fromEntries(steps.filter((s) => s.order_id === r.id && s.status).map((s) => [s.status!, s.at.getTime()])) as Record<string, number>,
     items: items.filter((i) => i.order_id === r.id).map((i) => ({ dish: i.dish_id, name_bs: i.name_bs, name_en: i.name_en, qty: i.qty, unit: i.unit, options: i.options as Named[], without: i.without as Named[], note: i.note })),
-    shop: { slug: r.slug, name: r.shop, address: r.address, phone: r.phone, logo_text: r.logo_text, color: r.color, active: r.shop_status === "active", google: r.google && r.shop_status === "active" },
+    shop: { id: r.branch, slug: r.slug, name: r.shop, address: r.address, phone: r.phone, logo_text: r.logo_text, color: r.color, active: r.shop_status === "active", google: r.google && r.shop_status === "active" },
     /** My stars for this order. */ stars: r.stars, complaint: r.subject ? { subject: r.subject as (typeof SUBJECTS)[number], text: r.problem!, status: r.answer as ComplaintStatus, resolution: r.resolution! } : null,
   }));
 }
@@ -104,6 +108,7 @@ export const cancelMyOrder = (me: string, d: { id: string }) =>
     const now = new Date(), done = await tx.updateTable("orders").set({ status: "cancelled", closed_at: now }).where("id", "=", d.id).where("customer_id", "=", me).where("status", "=", "new").executeTakeFirst();
     if (!done.numUpdatedRows) throw new Refused("track.tooLate");
     await tx.insertInto("order_log").values({ order_id: d.id, branch_id: o.branch_id, at: now, what: "status", status: "cancelled" }).execute();
+    await followOrder(tx, d.id); // a used reward goes back to the card
   });
 
 /** The same dishes for a new cart, at the prices of today. Dishes that are gone, or that the shop did not have, are left out. */

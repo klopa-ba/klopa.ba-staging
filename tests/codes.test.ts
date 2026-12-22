@@ -56,7 +56,7 @@ const saved = async () => (await db.query<{ total: number; code: string; code_cu
 const tenth = () => String(Math.round((price * 2) / 10)), page = async () => (await codes.readPromotions(me.vlasnik, ROMA)).codes;
 
 describe("rules", () => {
-  const deal: rules.Deal = { code: "X10", kind: "percent", value: 1000, min: 1500, most: 500, place: "online", until: null, once: false };
+  const deal: rules.Deal = { code: "X10", kind: "percent", value: 1000, min: 1500, most: 500, place: "online", until: null, once: false, loyal: false };
   test("the discount", () => {
     expect([2000, 5000, 9000].map((n) => rules.cutOf(deal, n))).toEqual([200, 500, 500]);
     expect([rules.cutOf({ kind: "amount", value: 500, most: null }, 300), rules.cutOf({ kind: "delivery", value: 0, most: null }, 300), rules.cutOf(null, 300)]).toEqual([300, 0, 0]);

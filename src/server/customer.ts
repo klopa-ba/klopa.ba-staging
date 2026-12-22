@@ -11,6 +11,7 @@ import { isStaff, usesGoogle } from "./account-kind";
 import { NotAllowed, Refused } from "./accounts";
 import { auth } from "./auth";
 import { allowed, visitorAddress } from "./limits";
+import { adoptCards } from "./loyalty";
 
 /* Sign-in and profile of a customer. Customers have no rights in the database, so every function here works only with the id
    of the person who is signed in (getCustomer in access.ts). Staff and Admin accounts cannot be opened this way. */
@@ -56,7 +57,8 @@ async function saving<T>(work: () => Promise<T>): Promise<T> {
 }
 export const saveFirstDetails = (me: string, d: z.output<typeof firstDetails>) =>
   saving(() => systemDb().transaction().execute(async (tx) => {
-    await tx.insertInto("customers").values({ user_id: me, phone: d.phone, phone_key: phoneKey(d.phone), offers: d.offers }).onConflict((c) => c.column("user_id").doNothing()).execute();
+    const done = await tx.insertInto("customers").values({ user_id: me, phone: d.phone, phone_key: phoneKey(d.phone), offers: d.offers }).onConflict((c) => c.column("user_id").doNothing()).executeTakeFirst();
+    if (done.numInsertedOrUpdatedRows) await adoptCards(tx, me, phoneKey(d.phone));
     await tx.updateTable("users").set({ name: d.name, updated_at: new Date() }).where("id", "=", me).execute();
   }));
 export const saveMyDetails = (me: string, d: z.output<typeof details>) =>

@@ -212,6 +212,23 @@ Reports have no tables. `src/server/reports.ts` reads the orders, dishes and tim
 
 Buying and sending go only through `src/server/messages.ts`, which takes one message off the stock in the same step. Admin gives messages, hides them and changes the price list. A purchase becomes one line on the invoice of its month in `billLines` (`src/core/billing.ts`). Everything works only while `private.has_function(shop, 'messages')` is true.
 
+## Marketing
+
+| Table | What | Who |
+|---|---|---|
+| `ad_settings` | One row: lengths, automatic approval, starting town, order of the rows, rules for alerts, blocked words | Visitors only the starting town and the order, Admin everything |
+| `ad_places` | For each kind of place: is it sold, how many positions, three prices | Admin. The owner sees the prices only through the app |
+| `ad_towns` | Own banner prices and own order of the rows of a town | Visitors only the order, Admin everything |
+| `ad_banners` | Text and look of banners. Without a shop it is Klopa's own | Visitors only those that are shown now, owner and manager their own, Admin |
+| `ad_campaigns` | Requests, and approved places with their time and position | The owner without Klopa's note, Admin |
+| `ad_counts` | Views and clicks for each shop, day and kind. No persons | Owner and manager of the shop, Admin |
+| `ad_attempts` | Refused texts that advertise past Klopa | Admin, and the shop only answered ones |
+| `ad_blocks` | Shops whose marketing Klopa stopped | Owner and manager of the shop, Admin |
+| `favourite_alerts` | News for favourites about a new offer of a shop | Owner and manager of the shop, Admin |
+| `favourite_alert_receivers` | Who got the news | Nobody through PostgreSQL, only the customer in the app |
+
+`orders.via` remembers which paid place brought the order. `private.shown_ads()` says which places are shown now, without prices and dates. A shop asks only through `src/server/marketing.ts`. A price of 0 is a gift and is not on the invoice.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.

@@ -10,6 +10,7 @@ import type { closedDay, newShop, openingHours, shopDetails, shopKinds, shopStat
 import { asMember, asSystem } from "@/db";
 import { insertUser, NotAllowed, Refused, writeLog } from "./accounts";
 import { firstPlan, planForStatus, readBillingSettings, readPrices } from "./billing";
+import { checkTexts } from "./guard";
 import { logForShop } from "./menu";
 
 /** Colours of the logo and the cover of a new shop, as in the prototype. */
@@ -26,7 +27,12 @@ export async function website() {
 }
 
 // ---------- By the owner or manager ----------
-export const saveDetails = (me: string, { branch, ...values }: z.output<typeof shopDetails>) =>
+export async function saveDetails(me: string, d: z.output<typeof shopDetails>) {
+  await checkTexts(me, d.branch, "name", [], [d.name]);
+  await checkTexts(me, d.branch, "desc", [d.description_bs, d.description_en]);
+  await writeDetails(me, d);
+}
+const writeDetails = (me: string, { branch, ...values }: z.output<typeof shopDetails>) =>
   asMember(me, async (tx) => {
     const done = await tx.updateTable("branches").set(values).where("id", "=", branch).executeTakeFirst();
     if (!done.numUpdatedRows) throw new NotAllowed();

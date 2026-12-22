@@ -7,14 +7,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | Phase | Done | Partly | Not started | All |
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
-| 2 | 47 | 11 | 0 | 58 |
+| 2 | 49 | 9 | 0 | 58 |
 | 3 | 25 | 3 | 0 | 28 |
-| 4 | 47 | 2 | 0 | 49 |
-| 5 | 19 | 4 | 0 | 23 |
+| 4 | 48 | 1 | 0 | 49 |
+| 5 | 20 | 3 | 0 | 23 |
 | 6 | 8 | 0 | 0 | 8 |
-| 7 | 16 | 1 | 0 | 17 |
-| 8 | 26 | 3 | 10 | 39 |
-| **All** | 193 | 25 | 10 | 228 |
+| 7 | 17 | 0 | 0 | 17 |
+| 8 | 37 | 2 | 0 | 39 |
+| **All** | 209 | 19 | 0 | 228 |
 
 10 functions are not needed in staging and are not counted. Their note says why.
 
@@ -22,15 +22,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 
 | No. | Function | Phase | Works | Looks | What is missing |
 |---|---|---|---|---|---|
-| C-HOME-1 | Home page | 2 | Partly | Partly | No banners and paid rows (phase 8). |
+| C-HOME-1 | Home page | 2 | Done | Done |  |
 | C-HOME-2 | Search | 2 | Done | Done |  |
 | C-HOME-3 | Choose a town | 2 | Partly | Done | From a list and remembered. For a signed-in customer the town of the own address counts. Not from the visitor's address. |
 | C-HOME-4 | Business types and food rows | 2 | Done | Done |  |
 | C-HOME-5 | Quick filters and filter window | 2 | Done | Done | The distance needs a saved address. |
 | C-HOME-6 | Clear filters | 2 | Done | Done |  |
 | C-HOME-7 | Sorting | 2 | Done | Done |  |
-| C-HOME-8 | Sliding rows | 8 | – | – |  |
-| C-HOME-9 | Banners | 8 | – | – |  |
+| C-HOME-8 | Sliding rows | 8 | Done | Done | A row is shown only when it has shops. An offer that is over leaves its row by itself. |
+| C-HOME-9 | Banners | 8 | Done | Done |  |
 | C-HOME-10 | Favourite shop | 5 | Done | Done |  |
 | C-HOME-11 | Shop outside the marketplace | 2 | Done | Done |  |
 | C-SHOP-1 | Shop page | 2 | Done | Done |  |
@@ -91,7 +91,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-ACCOUNT-7 | Addresses | 6 | Done | Done |  |
 | C-LOYALTY-1 | Loyalty card | 8 | Done | Done |  |
 | C-LOYALTY-2 | Rate the shop | 8 | Done | Done |  |
-| C-LOYALTY-3 | Notifications | 5 | Partly | Done | Orders, reservations, replies to reviews and resolved complaints. Under “Offers” are messages of shops and loyalty rewards. Klopa's own alerts about free delivery and discounts at favourites come with marketing. |
+| C-LOYALTY-3 | Notifications | 5 | Done | Done | Under “Offers” are messages of shops, loyalty rewards, and Klopa's own news about free delivery and discounts at favourites. |
 | C-LOYALTY-4 | Turn off one shop | 8 | Done | Done |  |
 | C-PARTNER-1 | Registration form | 2 | Done | Done |  |
 
@@ -201,8 +201,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-GROW-2 | Reviews | 8 | Done | Done | A reply is written once and cannot be changed. |
 | B-GROW-3 | Buy messages | 8 | Done | Done | Only the owner buys, because managers do not see prices of Klopa. The amount goes on the invoice of that month. |
 | B-GROW-4 | Send a message | 8 | Done | Done | The owner and the manager send. The shop sees only numbers, not the names of customers who got the message. |
-| B-GROW-5 | Ask for a paid place | 8 | – | – |  |
-| B-REPORTS-1 | Reports | 8 | Partly | Done | Works when the service “Reports” is in the subscription. The time guests stay at a table is not shown, because Klopa does not keep the table bill. Messages are in the promotion table, paid places come with marketing. |
+| B-GROW-5 | Ask for a paid place | 8 | Done | Done | Only the owner asks, because a manager does not see Klopa's prices. A manager sees the results. |
+| B-REPORTS-1 | Reports | 8 | Partly | Done | Works when the service “Reports” is in the subscription. The time guests stay at a table is not shown, because Klopa does not keep the table bill. |
 | B-REPORTS-2 | Export | 8 | Done | Done |  |
 | B-BILLING-1 | Package and price | 7 | Done | Done |  |
 | B-BILLING-2 | Ask for a change | 7 | Done | Done |  |
@@ -212,15 +212,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-SETTINGS-3 | Opening hours | 2 | Done | Done |  |
 | B-SETTINGS-4 | Holidays | 2 | Done | Done |  |
 | B-SETTINGS-5 | Waiting limits | 4 | Done | Done |  |
-| B-SETTINGS-6 | Notifications | 4 | Partly | Done | Orders, calls, reservations, reviews, complaints and messages that a colleague sent. Answers about ads come with marketing. |
+| B-SETTINGS-6 | Notifications | 4 | Done | Done | Only the owner sees answers about paid places. |
 
 ## Admin portal
 
 | No. | Function | Phase | Works | Looks | What is missing |
 |---|---|---|---|---|---|
-| A-HOME-1 | Overview | 2 | Partly | Done | Turnover, Klopa's income and completed orders exist. The list of shops is by number of changes, not by turnover. Income from ads comes in phase 8. |
+| A-HOME-1 | Overview | 2 | Partly | Done | The list of shops is by number of changes, not by turnover. |
 | A-HOME-2 | All orders | 4 | Done | Done |  |
-| A-HOME-3 | Notifications | 2 | Partly | Done | Registrations, new shops and customers, requests, reminders, complaints, bad reviews, bought and sent messages. Requests for ads and abuse come with marketing. |
+| A-HOME-3 | Notifications | 2 | Done | Done |  |
 | A-SHOPS-1 | List of shops | 2 | Done | Done |  |
 | A-SHOPS-2 | Add a shop | 2 | Done | Done |  |
 | A-SHOPS-3 | Approve, reject, suspend, activate | 2 | Done | Done |  |
@@ -235,7 +235,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-PACKAGE-2 | Free until a date | 7 | Done | Done |  |
 | A-PACKAGE-3 | Agreed prices | 7 | Done | Done |  |
 | A-PACKAGE-4 | Answer a request | 7 | Done | Done |  |
-| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash, Google reviews, promo codes, loyalty, reports and messages. Orders, tables and reservations are changed in the shop services. Marketing comes at the end of phase 8. |
+| A-PACKAGE-5 | Switch functions on or off | 7 | Done | Done | Orders, tables and reservations are changed in the shop services. |
 | A-CRM-1 | Notes | 2 | Done | Done |  |
 | A-CRM-2 | Reminder | 2 | Done | Done |  |
 | A-INVOICES-1 | Invoices of a month | 7 | Done | Done |  |
@@ -247,15 +247,15 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-CUSTOMERS-1 | Customers | 3 | Done | Done |  |
 | A-CUSTOMERS-2 | Block or unblock | 3 | Done | Done |  |
 | A-CUSTOMERS-3 | Complaints | 8 | Done | Done |  |
-| A-MARKETING-1 | Overview | 8 | – | – |  |
-| A-MARKETING-2 | Requests | 8 | – | – |  |
-| A-MARKETING-3 | Positions | 8 | – | – |  |
-| A-MARKETING-4 | Order of rows on the home page | 8 | – | – |  |
-| A-MARKETING-5 | Campaigns | 8 | – | – |  |
-| A-MARKETING-6 | Klopa's own banners | 8 | – | – |  |
-| A-MARKETING-7 | Messages of shops | 8 | Done | Done | A page of its own, “Messages”, until the part Marketing is built. |
-| A-MARKETING-8 | Protection against abuse | 8 | – | – |  |
-| A-MARKETING-9 | Marketing prices | 8 | Partly | Partly | Only the price list of messages exists. Prices of ads and alerts for favourites come with marketing. |
+| A-MARKETING-1 | Overview | 8 | Done | Done |  |
+| A-MARKETING-2 | Requests | 8 | Done | Done |  |
+| A-MARKETING-3 | Positions | 8 | Done | Done |  |
+| A-MARKETING-4 | Order of rows on the home page | 8 | Done | Done |  |
+| A-MARKETING-5 | Campaigns | 8 | Done | Done |  |
+| A-MARKETING-6 | Klopa's own banners | 8 | Done | Done |  |
+| A-MARKETING-7 | Messages of shops | 8 | Done | Done |  |
+| A-MARKETING-8 | Protection against abuse | 8 | Done | Done |  |
+| A-MARKETING-9 | Marketing prices | 8 | Done | Done | The price list of messages is on the tab “Messages”. |
 | A-CATALOG-1 | Lists | 2 | Done | Done |  |
 | A-CATALOG-2 | Delete | 2 | Done | Done |  |
 | A-CATALOG-3 | Filters | 2 | Done | Done |  |

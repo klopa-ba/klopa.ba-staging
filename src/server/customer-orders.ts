@@ -57,12 +57,14 @@ export async function orderOnline(me: Pick<Me, "id" | "name" | "phone" | "phoneK
     if (d.at !== null) { const { weekday } = localTime(new Date(d.at)); if (list.some((x) => x.dish.weekdays && !x.dish.weekdays.includes(weekday))) throw new Refused("error.slot"); }
     const cut = cutOf(deal, d.total), reward = await takeReward(tx, shop.id, me.id, d.type, d.reward, d.total - cut, list.map((x) => ({ dish: x.dish.id, unit: x.priced.unit })), d.rewardCut);
     if (d.change !== null && d.change < d.total + (drop?.fee ?? 0) - cut - (reward?.cut ?? 0)) throw new Refused("error.change");
-    const number = await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, deal, reward, name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
+    const number = await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, deal, reward, via: await reallyVia(tx, shop.id, d.via), name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
     const { id } = await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirstOrThrow();
     if (reward) await payReward(tx, shop.id, reward, { id, number });
     return id;
   });
 }
+/** Only a place that the shop has now, or had until yesterday, because the page may have been open for a while. */
+const reallyVia = async (tx: Tx, branch: string, via: string | null) => (via && (await tx.selectFrom("ad_campaigns").select("id").where("branch_id", "=", branch).where("kind", "=", via).where("status", "=", "approved").where("from_at", "<=", new Date()).where("to_at", ">", new Date(Date.now() - 86_400_000)).executeTakeFirst()) ? via : undefined);
 const isBlockedIn = async (tx: Tx, key: string, branch: string) => Boolean(await tx.selectFrom("phone_blocks").select("id").where("phone_key", "=", key).where((e) => e.or([e("branch_id", "is", null), e("branch_id", "=", branch)])).executeTakeFirst());
 
 /** Before reading, the clock closes what is over in the shops of my open orders. */

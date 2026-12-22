@@ -17,7 +17,7 @@ export const TIME_STEPS = ["30", "45", "60"] as const;
 export const DIST_STEPS = ["1", "2", "3", "5"] as const;
 /** The least average rating. */
 export const RATING_STEPS = ["4", "4.5", "4.8"] as const;
-/** The order of the shops. "top" is the rating too, until shops can pay for a better place. "near" needs an address. */
+/** The order of the shops. "top" is the rating too, after the shops that pay for the place "featured". "near" needs an address. */
 export const SORTS = ["top", "rating", "fast", "fee", "near"] as const;
 /** A choice that is only on or off. */
 export const SWITCHES = ["open", "free", "promo", "halal"] as const;
@@ -99,8 +99,8 @@ export function findShops<S extends FindShop, D extends FindDish>(shops: S[], di
 }
 
 /** Open shops first, then the chosen order. Shops without a rating, a time, a delivery price or a known place come last. */
-export function sortShops<S extends { until: string | null; prep_minutes: number; services: string[]; ride: Ride | null; km: number | null; rating: Rating }>(shops: S[], sort: Find["sort"]): S[] {
+export function sortShops<S extends { until: string | null; prep_minutes: number; services: string[]; ride: Ride | null; km: number | null; rating: Rating; ads?: { featured?: number } }>(shops: S[], sort: Find["sort"]): S[] {
   const LAST = 1e9, ride = (s: S) => (s.ride && !s.ride.out ? s.ride : null);
-  const time = (s: S) => (sort === "fast" ? (takesOrders(s) ? ride(s)?.minutes ?? s.prep_minutes : LAST) : sort === "fee" ? ride(s)?.fee ?? LAST : sort === "near" ? s.km ?? LAST : -s.rating.avg);
+  const time = (s: S) => (sort === "fast" ? (takesOrders(s) ? ride(s)?.minutes ?? s.prep_minutes : LAST) : sort === "fee" ? ride(s)?.fee ?? LAST : sort === "near" ? s.km ?? LAST : sort === "top" && s.ads?.featured ? s.ads.featured - 1000 : -s.rating.avg);
   return [...shops].sort((a, b) => Number(Boolean(b.until)) - Number(Boolean(a.until)) || time(a) - time(b));
 }

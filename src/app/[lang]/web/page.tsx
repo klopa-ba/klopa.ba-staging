@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
 import { countFilters, readFind, sortShops } from "@/core/find";
+import { AD_ROWS } from "@/core/marketing";
 import { isOpen } from "@/core/orders";
 import { trackKey } from "@/core/pickup";
 import { openUntil } from "@/core/hours";
@@ -11,8 +12,10 @@ import { getCustomer } from "@/server/access";
 import { myFavourites } from "@/server/customer";
 import { myOrders } from "@/server/customer-orders";
 import { myAddresses } from "@/server/delivery";
+import { readFront } from "@/server/marketing";
 import { searchShops } from "@/server/shops";
 import { SiteFrame } from "@/ui/frames";
+import { Highlights, placed } from "@/ui/Highlights";
 import { HomeSearch } from "@/ui/HomeSearch";
 import { Empty, say } from "@/ui/kit";
 import { VenueCard } from "@/ui/VenueCard";
@@ -43,7 +46,8 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   const chosen = [...result.foods.filter((x) => x.on).map((x) => say(lang, x)), ...result.types.filter((x) => x.on).map((x) => (lang === "en" ? x.many_en : x.many_bs) || say(lang, x))].join(", ");
   // A full load, so that the text field is empty too.
   const clear = <a href={`/?town=${find.town || "all"}`} className="link">{t("home.clear")}</a>;
-  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <VenueCard key={s.id} lang={lang} shop={s} viewer={viewer} far={Boolean(find.dist) || find.sort === "near"} free={find.free} />)}</div>;
+  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <VenueCard key={s.id} lang={lang} shop={s} viewer={viewer} far={Boolean(find.dist) || find.sort === "near"} free={find.free} promo={find.promo} />)}</div>;
+  const front = filtered ? null : await readFront(town?.id ?? "");
   const live = my ? (await myOrders(my)).find((o) => isOpen(o.status)) : undefined;
   return (
    <>
@@ -51,7 +55,9 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
     <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} addresses={addresses} signedIn={Boolean(my)} towns={result.towns} services={result.services} off={result.off} cuisines={result.cuisines.map((x) => ({ id: x.id, text: say(lang, x) }))}
       types={result.types.map((x) => ({ id: x.id, art: x.art, text: (lang === "en" ? x.many_en : x.many_bs) || say(lang, x) }))}
       foods={result.foods.map((x) => ({ id: x.id, art: x.art, text: say(lang, x), hint: lang === "en" ? x.hint_en : x.hint_bs }))}>
-      {!filtered && !town ? result.towns.map((x) => ({ ...x, shops: shops.filter((s) => s.city_id === x.id) })).filter((x) => x.shops.length).map((x) => (
+      {front && !town && front.at && (front.banners.length > 0 || AD_ROWS.some((k) => placed(shops, k, front.at).length > 0)) && <p className="town-lead"><span><strong>{fill(t("town.lead"), { n: result.towns.find((x) => x.id === front.at)?.name ?? "" })}</strong> <span className="muted">{t("town.leadText")}</span></span></p>}
+      {front && <Highlights lang={lang} front={front} shops={shops} />}
+      {!filtered && !town ? result.towns.map((x) => ({ ...x, shops: shops.filter((s) => s.city_id === x.id) })).filter((x) => x.shops.length).sort((a, b) => Number(b.id === front?.at) - Number(a.id === front?.at)).map((x) => (
         <section key={x.id} className="section">
           <div className="section-head"><h2>{fill(t("home.townShops"), { n: x.name })}</h2><Link className="link" href={`/?town=${x.id}`}>{x.shops.length > MAX ? fill(t("home.allOf"), { n: x.shops.length }) : t("home.onlyTown")}</Link></div>
           {grid(x.shops.slice(0, MAX))}

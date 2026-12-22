@@ -4,6 +4,23 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Marketing i početna stranica", "Marketing and the home page"],
+    items: [
+      { area: "web", bs: "Na vrhu početne stranice su baneri, a ispod klizni redovi: izdvojeni brendovi, istaknuti objekti, besplatna dostava i akcije. Plaćena mjesta imaju oznaku „Promovisano”.", en: "Banners are at the top of the home page, and below them sliding rows: featured brands, featured shops, free delivery and deals. Paid places are marked “Promoted”." },
+      { area: "web", bs: "Istaknuti objekti su prvi u listi, sa zvjezdicom. Svaki grad ima svoje banere i svoj redoslijed redova.", en: "Featured shops come first in the list, with a star. Every town has its own banners and its own order of the rows." },
+      { area: "web", bs: "Kad omiljeni objekat uvede besplatnu dostavu ili veći popust, kupac to vidi pod zvoncem, u „Ponude”. Samo ako je uključio ponude u profilu.", en: "When a favourite shop starts free delivery or a bigger discount, the customer sees it under the bell, in “Offers”. Only if offers are switched on in the profile." },
+      { area: "business", bs: "Nova stranica „Reklama na Klopi”. Vlasnik bira mjesto, trajanje, početak i poziciju, a za baner i tekst, sliku i boju. Klopa odobrava, i tek tada ide na račun.", en: "New page “Promote on Klopa”. The owner chooses the place, length, start and position, and for a banner also the text, picture and colour. Klopa approves, and only then it goes on the invoice." },
+      { area: "business", bs: "Za svako mjesto se vidi koliko ljudi ga je vidjelo i otvorilo, koliko je naručilo i koliki je promet. Isto je u izvještajima. Menadžer ne vidi cijene.", en: "For each place you see how many people saw and opened it, how many ordered and the sales. The reports show it too. A manager does not see prices." },
+      { area: "business", bs: "Telefon, link, društvene mreže i reklama u nazivu više se ne mogu sačuvati u tekstovima objekta. Klopa vidi svaki pokušaj.", en: "A phone number, a link, social networks and advertising in a name can no longer be saved in the texts of a shop. Klopa sees every attempt." },
+      { area: "business", bs: "Probni objekti su dobili nekoliko mjesta na poklon, na 60 dana.", en: "The test shops got a few places as a gift, for 60 days." },
+      { area: "admin", bs: "Nova stranica „Marketing” sa sedam kartica: pregled s prihodom i rezultatima, zahtjevi, pozicije po gradu, kampanje s planom za šest sedmica, poruke, zaštita i postavke. „Poruke kupcima” su sada tu.", en: "New page “Marketing” with seven tabs: overview with income and results, requests, positions by town, campaigns with a six week plan, messages, protection and settings. “Messages” are now here." },
+      { area: "admin", bs: "Zahtjev se može odobriti, promijeniti ili odbiti s razlogom. Kampanja se može pauzirati, produžiti, pomjeriti na drugu poziciju, zaustaviti ili pokloniti.", en: "A request can be approved, changed or declined with a reason. A campaign can be paused, extended, moved to another position, stopped or given as a gift." },
+      { area: "admin", bs: "Klopini baneri, cijene i broj mjesta, zabranjene riječi i javljanja omiljenima se uređuju u marketingu. Objektu koji krši pravila marketing se može zaustaviti.", en: "Klopa's own banners, prices and number of places, blocked words and news for favourites are edited in marketing. Marketing of a shop that breaks the rules can be stopped." },
+      { area: "admin", bs: "Pregled pokazuje i prihod od reklama i poruka, te zahtjeve i pokušaje koji čekaju.", en: "The overview also shows the income from promotion and messages, and the requests and attempts that wait." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Poruke kupcima", "Messages to customers"],
     items: [
       { area: "business", bs: "Nova stranica „Poruke kupcima”. Vlasnik i menadžer šalju poruku svim kupcima, stalnim kupcima ili onima koji dugo nisu naručili. Prije slanja se vidi koliko ljudi je dobija i kako izgleda.", en: "New page “Messages”. The owner and the manager send a message to all customers, to regulars or to those not seen lately. Before sending you see how many people get it and what it looks like." },

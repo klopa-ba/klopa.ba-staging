@@ -28,6 +28,8 @@ export const readNews = (me: string) =>
     const bad = await db.selectFrom("reviews as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "r.at", "r.stars", "r.text", "b.name", "b.slug"]).where("r.at", ">", since).where("r.stars", "<", 3).execute();
     const bought = await db.selectFrom("message_purchases as p").innerJoin("branches as b", "b.id", "p.branch_id").select(["p.id", "p.at", "p.count", "p.price", "b.name"]).where("p.at", ">", since).execute();
     const sent = await db.selectFrom("messages as m").innerJoin("branches as b", "b.id", "m.branch_id").select(["m.id", "m.at", "m.title", "b.name"]).where("m.at", ">", since).execute(), got = await gotOf(db, sent.map((m) => m.id));
+    const wanted = await db.selectFrom("ad_campaigns as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "a.asked_at", "a.price", "b.name"]).where("a.status", "=", "pending").where("a.asked_at", ">", since).execute();
+    const tries = await db.selectFrom("ad_attempts as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "a.at", "a.text", "b.name"]).where("a.at", ">", since).execute();
     const seen = (await db.selectFrom("admin_seen").select("seen_at").where("user_id", "=", me).executeTakeFirst())?.seen_at ?? new Date(0);
     const news: News[] = [
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
@@ -39,6 +41,8 @@ export const readNews = (me: string) =>
       ...bad.map((r): News => ({ id: r.id, at: r.at, icon: "star", tone: "red", title: "feed.review", n: r.stars, text: [r.name, r.text].filter(Boolean).join(". "), href: `/as/${r.slug}/reviews` })),
       ...bought.map((p): News => ({ id: p.id, at: p.at, icon: "cash", tone: "green", title: "feed.bought", text: `${p.name}, ${formatMoney(p.price)}`, many: { n: p.count, of: "messages" }, href: "/messages" })),
       ...sent.map((m): News => ({ id: m.id, at: m.at, icon: "send", tone: "blue", title: "feed.sentBy", n: m.name, text: m.title, many: { n: got.get(m.id) ?? 0, of: "customers" }, href: "/messages" })),
+      ...wanted.map((a): News => ({ id: a.id, at: a.asked_at, icon: "megaphone", tone: "amber", title: "feed.adAsk", text: `${a.name}, ${formatMoney(a.price)}`, href: "/marketing?tab=requests" })),
+      ...tries.map((a): News => ({ id: a.id, at: a.at, icon: "flag", tone: "red", title: "feed.abuse", text: `${a.name}: „${a.text}“`, href: "/marketing?tab=rules" })),
       ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
     ];
     return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));
@@ -70,6 +74,9 @@ export const readOverview = (me: string, days: number) =>
       open: await db.selectFrom("applications").select(["id", "name"]).where("status", "=", "new").orderBy("created_at").execute(),
       asked: await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name"]).orderBy("r.at").execute(),
       complaints: await db.selectFrom("complaints as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "b.name"]).where("c.status", "=", "open").orderBy("c.at").execute(),
+      ads: await db.selectFrom("ad_campaigns as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "b.name"]).where("a.status", "=", "pending").orderBy("a.asked_at").execute(),
+      tries: await db.selectFrom("ad_attempts as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "b.name"]).where("a.status", "=", "open").orderBy("a.at").execute(),
+      promo: await one(sql`select (select coalesce(sum(price), 0) from ad_campaigns where status = 'approved' and answered_at >= ${from}) + (select coalesce(sum(price), 0) from message_purchases where at >= ${from}) as n`),
       reminders: await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text"]).where(sql<boolean>`c.remind_on <= ${TODAY}`).orderBy("c.remind_on").execute(),
     };
   });

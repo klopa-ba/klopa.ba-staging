@@ -2,6 +2,124 @@
 
 Written by `npm run db:generate` from the migrations. Do not change by hand.
 
+## ad_attempts
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['contact'::text, 'promo'::text, 'word'::text, 'price'::text]))) |  |
+| `place` | text | no | CHECK ((place = ANY (ARRAY['name'::text, 'desc'::text, 'notice'::text, 'dish'::text, 'message'::text, 'reply'::text, 'banner'::text]))) |  |
+| `text` | text | no | CHECK ((length(text) <= 120)) |  |
+| `times` | integer | no | CHECK ((times > 0)) |  |
+| `status` | text | no | CHECK ((status = ANY (ARRAY['open'::text, 'ignored'::text, 'warned'::text, 'stopped'::text]))) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `answered_at` | timestamp with time zone | yes |  |  |
+
+Who may do what: admin answers attempts (UPDATE, app_member); admin reads attempts, the manager only answers (SELECT, app_member).
+
+## ad_banners
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) | Part of the web address of the photo. A changed banner is a new row, so browsers may keep the old photo. |
+| `branch_id` | uuid | yes | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE | Empty: a notice of Klopa itself, shown after the paid ones. Then city_id says where, and empty means everywhere. |
+| `city_id` | text | yes | FOREIGN KEY (city_id) REFERENCES cities(id) ON DELETE CASCADE |  |
+| `active` | boolean | no |  |  |
+| `title_bs` | text | no | CHECK (((length(TRIM(BOTH FROM title_bs)) >= 2) AND (length(TRIM(BOTH FROM title_bs)) <= 40))) |  |
+| `title_en` | text | no | CHECK ((length(title_en) <= 40)) |  |
+| `text_bs` | text | no | CHECK ((length(text_bs) <= 70)) |  |
+| `text_en` | text | no | CHECK ((length(text_en) <= 70)) |  |
+| `art` | text | no | CHECK ((art ~ '^[a-z]{2,20}(:[a-z]{2,20})?$'::text)) |  |
+| `color` | text | no | CHECK ((color ~ '^#[0-9a-f]{6}$'::text)) |  |
+| `photo` | bytea | yes | CHECK ((octet_length(photo) <= 60000)) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin adds banners (INSERT, app_member); admin changes banners (UPDATE, app_member); admin deletes banners (DELETE, app_member); everybody reads shown banners (SELECT, anon, authenticated); manager and admin read banners (SELECT, app_member).
+
+## ad_blocks
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin allows marketing (DELETE, app_member); admin stops marketing (INSERT, app_member); manager reads a stop (SELECT, app_member).
+
+## ad_campaigns
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `kind` | text | no | FOREIGN KEY (kind) REFERENCES ad_places(kind); CHECK (((kind = 'banner'::text) = (banner_id IS NOT NULL))) |  |
+| `pos` | integer | no | CHECK (((pos >= 1) AND (pos <= 100))) | The position in the row of the town of the shop. In one town, one position belongs to one shop at a time. |
+| `days` | integer | no | CHECK (((days >= 1) AND (days <= 365))) |  |
+| `price` | integer | no | CHECK (((price >= 0) AND (price <= 999999))) |  |
+| `want_at` | timestamp with time zone | no |  |  |
+| `status` | text | no | CHECK (((status = 'pending'::text) = (answered_at IS NULL))); CHECK (((status = 'approved'::text) = ((from_at IS NOT NULL) AND (to_at IS NOT NULL)))); CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))) |  |
+| `asked_at` | timestamp with time zone | no |  |  |
+| `answered_at` | timestamp with time zone | yes | CHECK (((status = 'pending'::text) = (answered_at IS NULL))) | The month of the approval is the month of the invoice. |
+| `from_at` | timestamp with time zone | yes | CHECK (((status = 'approved'::text) = ((from_at IS NOT NULL) AND (to_at IS NOT NULL)))); CHECK ((to_at >= from_at)) |  |
+| `to_at` | timestamp with time zone | yes | CHECK (((status = 'approved'::text) = ((from_at IS NOT NULL) AND (to_at IS NOT NULL)))); CHECK ((to_at >= from_at)) |  |
+| `paused_at` | timestamp with time zone | yes | CHECK (((paused_at IS NULL) OR (stopped_at IS NULL))) | The end moves by the length of the pause when the campaign goes on. |
+| `stopped_at` | timestamp with time zone | yes | CHECK (((paused_at IS NULL) OR (stopped_at IS NULL))) |  |
+| `by_klopa` | boolean | no |  |  |
+| `note` | text | no | CHECK ((length(note) <= 80)) | Only for Klopa. |
+| `reason` | text | no | CHECK ((length(reason) <= 160)) |  |
+| `banner_id` | uuid | yes | FOREIGN KEY (banner_id) REFERENCES ad_banners(id); CHECK (((kind = 'banner'::text) = (banner_id IS NOT NULL))) |  |
+
+Who may do what: admin adds campaigns (INSERT, app_member); admin changes campaigns (UPDATE, app_member); owner and admin read campaigns (SELECT, app_member).
+
+## ad_counts
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, day, kind); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `day` | date | no | PRIMARY KEY (branch_id, day, kind) |  |
+| `kind` | text | no | PRIMARY KEY (branch_id, day, kind); FOREIGN KEY (kind) REFERENCES ad_places(kind) |  |
+| `views` | integer | no | CHECK ((views >= 0)) |  |
+| `clicks` | integer | no | CHECK ((clicks >= 0)) |  |
+
+Who may do what: manager reads how often places were seen (SELECT, app_member).
+
+## ad_places
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `kind` | text | no | PRIMARY KEY (kind); CHECK ((kind = ANY (ARRAY['banner'::text, 'brand'::text, 'featured'::text, 'delivery'::text, 'deals'::text]))) |  |
+| `selling` | boolean | no |  |  |
+| `slots` | integer | no | CHECK (((slots >= 1) AND (slots <= 100))) |  |
+| `prices` | integer[] | no | CHECK (((cardinality(prices) = 3) AND (0 <= ALL (prices)) AND (1000000 > ALL (prices)))) |  |
+
+Who may do what: admin changes the prices of places (UPDATE, app_member); admin reads the prices of places (SELECT, app_member).
+
+## ad_settings
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | boolean | no | PRIMARY KEY (id); CHECK (id) |  |
+| `days` | integer[] | no | CHECK (((cardinality(days) = 3) AND ((days[1] >= 1) AND (days[1] <= 365)) AND (days[2] > days[1]) AND (days[3] > days[2]) AND (days[3] <= 365))) | The three lengths that shops can choose. |
+| `auto` | boolean | no |  | Requests are approved at once. Banners always wait for Admin. |
+| `guest_town` | text | yes | FOREIGN KEY (guest_town) REFERENCES cities(id) ON DELETE SET NULL | Visitors without a town see the banners and rows of this town. Empty: the first position of every town. |
+| `rows` | text[] | no | CHECK (((cardinality(rows) = 4) AND (rows @> '{brand,featured,delivery,deals}'::text[]))) | The order of the rows on the home page. A town can have its own in ad_towns. |
+| `alerts_on` | boolean | no |  |  |
+| `alert_days` | integer | no | CHECK (((alert_days >= 1) AND (alert_days <= 60))) |  |
+| `alert_cut` | integer | no | CHECK (((alert_cut >= 1) AND (alert_cut <= 90))) |  |
+| `words` | text[] | no | CHECK ((cardinality(words) <= 50)) | Words that Admin forbids in texts of shops. |
+
+Who may do what: admin changes the settings of marketing (UPDATE, app_member); admin reads the settings of marketing (SELECT, app_member); everybody reads the order of the rows (SELECT, anon, authenticated).
+
+## ad_towns
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `city_id` | text | no | PRIMARY KEY (city_id); FOREIGN KEY (city_id) REFERENCES cities(id) ON DELETE CASCADE |  |
+| `banner_prices` | integer[] | yes | CHECK (((cardinality(banner_prices) = 3) AND (0 <= ALL (banner_prices)) AND (1000000 > ALL (banner_prices)))) |  |
+| `rows` | text[] | yes | CHECK (((cardinality(rows) = 4) AND (rows @> '{brand,featured,delivery,deals}'::text[]))) |  |
+
+Who may do what: admin adds what a town has (INSERT, app_member); admin changes what a town has (UPDATE, app_member); admin reads what a town has (SELECT, app_member); everybody reads the order of a town (SELECT, anon, authenticated).
+
 ## admin_seen
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -407,6 +525,27 @@ Who may do what: staff read prices (SELECT, app_member).
 | `parts` | jsonb | no | CHECK (((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) <= 30))) | Ingredients that a guest can leave out: list of {id, name_bs, name_en}. |
 
 Who may do what: daily offer only when it is on (SELECT, anon, authenticated); everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
+
+## favourite_alert_receivers
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `alert_id` | uuid | no | PRIMARY KEY (alert_id, user_id); FOREIGN KEY (alert_id) REFERENCES favourite_alerts(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | PRIMARY KEY (alert_id, user_id); FOREIGN KEY (user_id) REFERENCES customers(user_id) ON DELETE CASCADE |  |
+
+Who may do what: closed for everybody except the server.
+
+## favourite_alerts
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['delivery'::text, 'sale'::text]))) |  |
+| `dishes` | uuid[] | no |  |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: manager reads alerts (SELECT, app_member).
 
 ## favourites
 
@@ -944,6 +1083,7 @@ END); CHECK ((length(failed) <= 200)) | Why the delivery did not succeed. Empty 
 | `reward_cut` | integer | no | CHECK ((reward_cut >= 0)) | The value of the reward in feninga, already taken off "total". |
 | `reward_back` | boolean | no |  | The shop declined the order or the customer cancelled it, so the stamps are back on the card. |
 | `stamped` | boolean | no |  | This order gave a stamp. |
+| `via` | text | yes | CHECK ((via = ANY (ARRAY['banner'::text, 'brand'::text, 'featured'::text, 'delivery'::text, 'deals'::text]))) | The customer came to the shop from this paid place. Empty for all other orders. |
 
 Who may do what: drivers move their deliveries (UPDATE, app_member); drivers read their deliveries (SELECT, app_member); staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
 
@@ -1151,7 +1291,7 @@ Who may do what: closed for everybody except the server.
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
-| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text, 'reports'::text, 'messages'::text])) | Functions that Admin switched off although they are paid. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text, 'reports'::text, 'messages'::text, 'marketing'::text])) | Functions that Admin switched off although they are paid. |
 
 Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
 

@@ -65,7 +65,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
         <div className="venue-top">
           <div className="row between"><VenueLogo shop={shop} /><div className="row" style={{ alignSelf: "end" }}><CopyLink lang={lang} link={`/shop/${shop.slug}`} look="icon-btn" />{shop.listed && <Heart lang={lang} shop={{ slug: shop.slug, name: shop.name }} on={hearts.has(shop.id)} guest={!me?.ready} half={me?.half} />}</div></div>
           <div className="stack tight">
-            <div className="row wrap"><h1>{shop.name}</h1><Pill tone={until ? "green" : "red"}>{until ? `${t("hours.openNow")} ${until}` : t("venue.closed")}</Pill></div>
+            <div className="row wrap"><h1>{shop.name}</h1><Pill tone={until ? "green" : "red"}>{until ? `${t("hours.openNow")} ${until}` : t("venue.closed")}</Pill>{shop.featured && <Pill tone="amber">★ {t("venue.featured")}</Pill>}</div>
             <p>{lang === "en" ? shop.description_en || shop.description_bs : shop.description_bs}</p>
             <div className="meta">
               {(takesOrders(shop) || reviews.rating.n > 0) && <Stars lang={lang} rating={reviews.rating} />}

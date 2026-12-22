@@ -3,8 +3,10 @@ import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { hideMessageAction } from "@/server/actions";
 import { readAllMessages } from "@/server/messages";
+import { readAdWaiting } from "@/server/marketing";
 import { ActionButton } from "@/ui/ActionButton";
 import { WorkTitle } from "@/ui/kit";
+import { MarketingTabs } from "@/ui/MarketingTabs";
 import { BalanceButton, MessagePrices } from "@/ui/Messages";
 import { orderDate } from "@/ui/order-text";
 import { percent } from "@/ui/Reports";
@@ -15,11 +17,12 @@ type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<{ q?: stri
 
 /** What shops send to customers, how many messages they bought, and the price list. */
 export default async function AllMessagesPage({ params, searchParams }: Props) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), query = (await searchParams).q, q = typeof query === "string" ? query.trim().slice(0, 80) : "", m = await readAllMessages(me.id, q);
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), query = (await searchParams).q, waiting = await readAdWaiting(me.id), q = typeof query === "string" ? query.trim().slice(0, 80) : "", m = await readAllMessages(me.id, q);
   const kpi = (label: string, value: string | number, note: string) => <div className="kpi"><span>{label}</span><b className="num">{value}</b><small>{note}</small></div>;
   return (
     <>
-      <WorkTitle title={t("msg.title")} sub={t("msg.allSub")}><BalanceButton lang={lang} shops={m.active} /></WorkTitle>
+      <WorkTitle title={t("adm.marketing")} sub={t("mk.sub.messages")}><BalanceButton lang={lang} shops={m.active} /></WorkTitle>
+      <MarketingTabs lang={lang} at="messages" waiting={waiting} />
       <div className="kpis">
         {kpi(t("mk.msgIncome"), formatMoney(m.income), t("common.last30"))}
         {kpi(t("mk.msgSent"), m.sent, fill(t("mk.msgTo"), { n: plural(lang, m.got, "customers") }))}

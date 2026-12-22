@@ -4,6 +4,7 @@ import { translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { countApplications } from "@/server/applications";
 import { countReported } from "@/server/customers";
+import { readAdWaiting } from "@/server/marketing";
 import { readNews } from "@/server/overview";
 import { countComplaints } from "@/server/reviews";
 import { englishIsOn } from "@/server/settings";
@@ -20,6 +21,6 @@ export default async function AdminLayout({ children, params }: Props) {
 }
 
 async function Frame({ lang, children }: { lang: Lang; children: ReactNode }) {
-  const me = await requireAdmin(), [waiting, news, english, reported, complaints] = await Promise.all([countApplications(me.id), readNews(me.id), englishIsOn(), countReported(me.id), countComplaints(me.id)]);
-  return <Workspace lang={lang} portal="admin" person={me.name} role="Klopa Admin" english={english} waiting={waiting} reported={reported} complaints={complaints} news={{ n: news.filter((x) => x.fresh).length, latest: news[0]?.at.getTime() ?? 0 }}>{children}</Workspace>;
+  const me = await requireAdmin(), [waiting, news, english, reported, complaints, ads] = await Promise.all([countApplications(me.id), readNews(me.id), englishIsOn(), countReported(me.id), countComplaints(me.id), readAdWaiting(me.id)]);
+  return <Workspace lang={lang} portal="admin" person={me.name} role="Klopa Admin" english={english} waiting={waiting} reported={reported} complaints={complaints} ads={ads.asks + ads.tries} news={{ n: news.filter((x) => x.fresh).length, latest: news[0]?.at.getTime() ?? 0 }}>{children}</Workspace>;
 }

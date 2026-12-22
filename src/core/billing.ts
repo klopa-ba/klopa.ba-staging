@@ -9,8 +9,8 @@ export type PaidService = (typeof PAID_SERVICES)[number];
 export const COMING: readonly PaidService[] = [];
 /** These change only together with the services of the shop, on the page "Services". */
 export const BY_SETUP: readonly PaidService[] = ["menu", "orders", "tables", "reservations"];
-/** What Admin can switch off for one shop, and the paid service that it belongs to. Cash and messages belong to none. */
-export const FUNCTIONS = { daily: "menu", languages: "languages", google: "reviews", promotions: "campaigns", loyalty: "loyalty", reports: "reports", messages: null, cash: null } as const;
+/** What Admin can switch off for one shop, and the paid service that it belongs to. Cash, messages and marketing belong to none. */
+export const FUNCTIONS = { daily: "menu", languages: "languages", google: "reviews", promotions: "campaigns", loyalty: "loyalty", reports: "reports", messages: null, marketing: null, cash: null } as const;
 export type FunctionName = keyof typeof FUNCTIONS;
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS) as FunctionName[];
 
@@ -109,7 +109,9 @@ export const startPlan = (lines: Line[], today: string) => lines.map((l) => (l.t
 // ---------- The free period ----------
 /** Messages that the shop bought on one day. The price is for all of them. */
 export type Bought = { day: string; count: number; price: number };
-export type Shop = { status: string; freeUntil: string | null; bought?: Bought[] };
+/** A place on the home page, approved on this day. The price is for all its days together. */
+export type BoughtAd = { day: string; place: string; days: number; price: number };
+export type Shop = { status: string; freeUntil: string | null; bought?: Bought[]; ads?: BoughtAd[] };
 export const isFree = (s: Shop, today: string) => Boolean(s.freeUntil && s.freeUntil >= today);
 /** The last free day of a shop that is approved today. Null when Klopa gives no free months. */
 export const freeFrom = (today: string, months: number) => (months ? addMonths(today, months) : null);
@@ -121,9 +123,10 @@ const paysFrom = (s: Shop) => (s.status === "pending" || s.status === "rejected"
 export type BillLine =
   | { kind: "package" | "service"; ref: string; name_bs: string; name_en: string; price: number; from: string; /** The last day. */ until: string; days: number; paid: number; of: number; amount: number }
   | { kind: "messages"; count: number; amount: number }
+  | { kind: "ad"; place: string; count: number; on: string; amount: number }
   | { kind: "manual"; text: string; amount: number };
 
-/** price × paid days / days of the month, rounded to whole feninga. Messages are paid as bought, also in the free months. */
+/** price × paid days / days of the month, rounded to whole feninga. Messages and places on the home page are paid as bought, also in the free months. Gifts are left out. */
 export function billLines(shop: Shop, lines: Line[], p: Prices, month: string): BillLine[] {
   const start = firstDay(month), next = firstDay(monthPlus(month, 1)), of = daysBetween(start, next), pays = paysFrom(shop), later = (a: string, b: string) => (a > b ? a : b);
   const bought = (shop.bought ?? []).filter((b) => monthOf(b.day) === month), count = bought.reduce((n, b) => n + b.count, 0);
@@ -131,6 +134,7 @@ export function billLines(shop: Shop, lines: Line[], p: Prices, month: string): 
     const from = later(l.from, start), to = l.to && l.to < next ? l.to : next, days = daysBetween(from, to), paid = daysBetween(later(from, pays), to), pack = l.kind === "package" ? p.packages.find((x) => x.id === l.ref) : undefined;
     return days ? [{ kind: l.kind, ref: l.ref, name_bs: pack?.name_bs ?? "", name_en: pack?.name_en ?? "", price: l.price, from, until: dayPlus(to, -1), days, paid, of, amount: Math.round((l.price * paid) / of) }] : [];
   });
+  plan.push(...(shop.ads ?? []).filter((a) => monthOf(a.day) === month && a.price > 0).map((a): BillLine => ({ kind: "ad", place: a.place, count: a.days, on: a.day, amount: a.price })));
   return count ? [...plan, { kind: "messages", count, amount: bought.reduce((n, b) => n + b.price, 0) }] : plan;
 }
 export function totals(lines: { amount: number }[], rate: number) {

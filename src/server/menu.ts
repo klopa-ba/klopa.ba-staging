@@ -8,6 +8,9 @@ import type { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
 import type { Choice, Group, Named, Part } from "@/core/orders";
 import { asMember, asVisitor } from "@/db";
 import type { Database } from "@/db/types";
+import { withAlert } from "./alerts";
+import { checkTexts, watchOldPrice } from "./guard";
+import { readShownAds } from "./marketing";
 import { NotAllowed, writeLog } from "./accounts";
 import { readArea } from "./delivery";
 
@@ -61,7 +64,7 @@ export const getPublicShop = (slug: string, chosen?: string) =>
     const languages = translated ? shop.languages.filter(isMenuLang) : [], menuLang = languages.find((l) => l === chosen) ?? null, words = (d: Dish) => ({ ...inMenuLang(d, menuLang), parts: d.parts.map((p) => inMenuLang(p, menuLang)) });
     const menu = (await readMenu(db, shop.id)).map((c) => ({ ...inMenuLang(c, menuLang), dishes: c.dishes.map(words) })), daily = (await readDaily(db, shop.id)).map(words), groups = (await readGroups(db, shop.id)).map((g) => ({ ...inMenuLang(g, menuLang), choices: g.choices.map((c) => inMenuLang(c, menuLang)) }));
     const services = (await db.selectFrom("branch_services").select("service").where("branch_id", "=", shop.id).execute()).map((s) => s.service);
-    return { ...shop, services, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), languages, menuLang, menu, daily, groups, area: await readArea(db, shop.id) };
+    return { ...shop, services, ...(await readHours(db, shop.id)), cover: await readCover(db, shop.id), featured: Boolean((await readShownAds(db)).get(shop.id)?.featured), languages, menuLang, menu, daily, groups, area: await readArea(db, shop.id) };
   });
 
 export const getMenu = (me: string, branch: string) => asMember(me, (db) => readMenu(db, branch));
@@ -172,7 +175,14 @@ const common = (d: z.output<typeof dish> | z.output<typeof dailyDish>) => ({
   highlight_bs: d.highlight, highlight_en: d.highlight_en, allergens: d.allergens as string[], labels: d.labels as string[], art: d.art, updated_at: new Date(),
 });
 
-export const saveDish = (me: string, d: z.output<typeof dish> & DishPhoto) =>
+type Written = { branch: string; name: string; name_en: string; description_bs: string; description_en: string; highlight: string; highlight_en: string };
+const checkDish = (me: string, d: Written) => checkTexts(me, d.branch, "dish", [d.description_bs, d.description_en, d.highlight, d.highlight_en], [d.name, d.name_en]);
+/** Returns how many favourites were told about a new discount. */
+export async function saveDish(me: string, d: z.output<typeof dish> & DishPhoto) {
+  await checkDish(me, d);
+  return withAlert(me, d.branch, () => watchOldPrice(me, d.branch, d, () => writeDish(me, d)));
+}
+const writeDish = (me: string, d: z.output<typeof dish> & DishPhoto) =>
   asMember(me, async (tx) => {
     const draft = await hasDraft(tx, d.branch), values = { ...common(d), ...(await extras(tx, d, draft)), category_id: d.category, old_price: d.old_price, recommended: d.recommended, food_auto: d.food === "", food_id: d.food === "" || d.food === "-" ? null : d.food };
     if (!(await tx.selectFrom("menu_categories").select("id").where("id", "=", d.category).where("branch_id", "=", d.branch).where("draft", "=", draft).executeTakeFirst())) throw new NotAllowed();
@@ -185,7 +195,11 @@ export const saveDish = (me: string, d: z.output<typeof dish> & DishPhoto) =>
   });
 
 /** The daily offer is never part of a draft. Guests see changes at once. */
-export const saveDaily = (me: string, d: z.output<typeof dailyDish> & DishPhoto) =>
+export async function saveDaily(me: string, d: z.output<typeof dailyDish> & DishPhoto) {
+  await checkDish(me, d);
+  await writeDaily(me, d);
+}
+const writeDaily = (me: string, d: z.output<typeof dailyDish> & DishPhoto) =>
   asMember(me, async (tx) => {
     const values = { ...common(d), ...(await extras(tx, d, false)), weekdays: d.weekdays };
     const saved = d.id

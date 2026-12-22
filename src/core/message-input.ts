@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { codeName } from "./codes";
 import { parseMoney } from "./menu";
-import { AUDIENCES, hasContact, MESSAGE_MAX, validPrices } from "./messages";
+import { AUDIENCES, MESSAGE_MAX, validPrices } from "./messages";
 
 /* What the server accepts for messages to customers. */
 
@@ -12,7 +12,7 @@ const written = (min: number, max: number) => z.string().trim().min(min).max(max
 export const messagesBuy = z.object({ branch, once: z.uuid(), howMany: whole(MESSAGE_MAX).pipe(z.number().min(1)), price: whole(9_999_999) });
 export const messageSend = z.object({
   branch, once: z.uuid(), who: z.enum(AUDIENCES), msgTitle: written(3, 50), msgText: written(5, 160), msgCode: z.string().max(40).default("").transform(codeName),
-}).superRefine((d, ctx) => { if (hasContact(`${d.msgTitle} ${d.msgText}`)) ctx.addIssue({ code: "custom", path: ["contact"], message: "contact" }); });
+});
 export const messageHide = z.object({ id: z.uuid(), hidden: z.enum(["true", "false"]).transform((x) => x === "true") });
 /** With `add` the number is added to what the shop has, otherwise it replaces it. */
 export const messageBalance = z.object({ branch: z.union([branch, z.literal("")]), balance: whole(100_000), add: z.string().optional().transform(Boolean) }).transform((d, ctx) => {

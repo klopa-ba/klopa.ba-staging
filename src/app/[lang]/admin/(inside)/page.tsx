@@ -18,7 +18,7 @@ const TODO = 9;
 /** The first page of Admin: money, shops, what waits and what changed. */
 export default async function OverviewPage({ params, searchParams }: Props) {
   const me = await requireAdmin(), { lang } = await params, t = translator(lang), days = (await searchParams).days === "7" ? 7 : 30, [o, { plans, prices, today, waiting }, bills] = await Promise.all([readOverview(me.id, days), readAllPlans(me.id), readOpen(me.id)]);
-  const active = o.shops.filter((s) => s.status === "active"), pending = o.shops.filter((s) => s.status === "pending"), updates = o.perDay.reduce((n, d) => n + d.n, 0);
+  const active = o.shops.filter((s) => s.status === "active"), pending = o.shops.filter((s) => s.status === "pending"), updates = o.perDay.reduce((n, d) => n + d.n, 0), subs = income(plans, today, days);
   const todo = [
     ...o.open.map((a) => ({ id: a.id, text: `${t("feed.application")}: ${a.name}`, href: "/applications" })),
     ...pending.map((s) => ({ id: s.id, text: `${t("adm.pendingShop")}: ${s.name}`, href: `/shop/${s.slug}` })),
@@ -28,6 +28,8 @@ export default async function OverviewPage({ params, searchParams }: Props) {
     ...(bills.drafts ? [{ id: "drafts", text: fill(t("inv.draftsHome"), { n: bills.drafts }), href: "/invoices" }] : []),
     ...bills.open.filter((i) => i.shown === "overdue").map((i) => ({ id: i.id, text: `${t("inv.status.overdue")}: ${i.no}, ${i.shop}`, href: `/invoices/${i.id}` })),
     ...o.complaints.map((c) => ({ id: c.id, text: `${t("feed.complaint")}: ${c.name}`, href: "/complaints" })),
+    ...o.ads.map((a) => ({ id: a.id, text: `${t("feed.adAsk")}: ${a.name}`, href: "/marketing?tab=requests" })),
+    ...o.tries.map((a) => ({ id: a.id, text: `${t("feed.abuse")}: ${a.name}`, href: "/marketing?tab=rules" })),
     ...o.reminders.map((s) => ({ id: `${s.id}m`, text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
   ];
   const group = (labels: string[]) => [...new Set(labels)].map((label) => ({ label, value: labels.filter((x) => x === label).length })).sort((a, b) => b.value - a.value);
@@ -39,7 +41,7 @@ export default async function OverviewPage({ params, searchParams }: Props) {
       <WorkTitle title={t("adm.overview")} sub={t("adm.overviewText")}><Segment label={t("adm.period")} chosen={String(days)} options={[{ id: "7", text: t("adm.days7"), href: "/?days=7" }, { id: "30", text: t("adm.days30"), href: "/" }]} /></WorkTitle>
       <div className="kpis">
         {kpi(t("adm.gmv"), formatMoney(o.sold.total), t("adm.gmvNote"))}
-        {kpi(t("adm.income"), formatMoney(income(plans, today, days)), t("adm.incomeNote"))}
+        {kpi(t("adm.income"), formatMoney(subs + o.promo), t("adm.incomeNote"))}
         {kpi(t("adm.completed"), o.sold.n, fill(t("adm.customersOf"), { n: o.customers }))}
       </div>
       <div className="kpis">
@@ -67,6 +69,7 @@ export default async function OverviewPage({ params, searchParams }: Props) {
         <section className="panel"><div className="panel-head"><h2>{t("adm.byTown")}</h2></div><Hbars label={t("adm.byTown")} list={group(active.map((s) => s.city))} /></section>
         <section className="panel"><div className="panel-head"><h2>{t("adm.byType")}</h2></div><Hbars label={t("adm.byType")} list={group(o.types.map((x) => say(lang, x)))} /></section>
       </div>
+      <section className="panel"><div className="panel-head"><h2>{t("adm.incomeSplit")}</h2></div><Hbars label={t("adm.incomeSplit")} list={[{ label: t("adm.promoIncome"), value: o.promo, show: formatMoney(o.promo) }, { label: t("inv.plans"), value: subs, show: formatMoney(subs) }]} /><small className="under">{t("adm.incomeSplitNote")}</small></section>
       <section className="panel">
         <div className="panel-head"><h2>{t("adm.busy")}</h2></div>
         {!o.busy.length ? <Empty title={t("adm.noChanges")} text="" /> : (

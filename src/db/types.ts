@@ -4,6 +4,92 @@ import type { ColumnType, Generated } from "kysely";
 type Timestamp = ColumnType<Date, Date | string, Date | string>;
 type GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 
+export interface AdAttempts {
+  id: Generated<string>;
+  branch_id: string;
+  kind: string;
+  place: string;
+  text: string;
+  times: Generated<number>;
+  status: Generated<string>;
+  at: GeneratedTimestamp;
+  answered_at: Timestamp | null;
+}
+
+export interface AdBanners {
+  id: Generated<string>;
+  branch_id: string | null;
+  city_id: string | null;
+  active: Generated<boolean>;
+  title_bs: string;
+  title_en: Generated<string>;
+  text_bs: Generated<string>;
+  text_en: Generated<string>;
+  art: Generated<string>;
+  color: string;
+  photo: Uint8Array | null;
+  created_at: GeneratedTimestamp;
+}
+
+export interface AdBlocks {
+  branch_id: string;
+  at: GeneratedTimestamp;
+}
+
+export interface AdCampaigns {
+  id: string;
+  branch_id: string;
+  kind: string;
+  pos: number;
+  days: number;
+  price: number;
+  want_at: Timestamp;
+  status: Generated<string>;
+  asked_at: GeneratedTimestamp;
+  answered_at: Timestamp | null;
+  from_at: Timestamp | null;
+  to_at: Timestamp | null;
+  paused_at: Timestamp | null;
+  stopped_at: Timestamp | null;
+  by_klopa: Generated<boolean>;
+  note: Generated<string>;
+  reason: Generated<string>;
+  banner_id: string | null;
+}
+
+export interface AdCounts {
+  branch_id: string;
+  day: string;
+  kind: string;
+  views: Generated<number>;
+  clicks: Generated<number>;
+}
+
+export interface AdPlaces {
+  kind: string;
+  selling: Generated<boolean>;
+  slots: number;
+  prices: number[];
+}
+
+export interface AdSettings {
+  id: Generated<boolean>;
+  days: Generated<number[]>;
+  auto: Generated<boolean>;
+  guest_town: string | null;
+  rows: Generated<string[]>;
+  alerts_on: Generated<boolean>;
+  alert_days: Generated<number>;
+  alert_cut: Generated<number>;
+  words: Generated<string[]>;
+}
+
+export interface AdTowns {
+  city_id: string;
+  banner_prices: number[] | null;
+  rows: string[] | null;
+}
+
 export interface AdminSeen {
   user_id: string;
   seen_at: GeneratedTimestamp;
@@ -300,6 +386,19 @@ export interface Dishes {
   translations: Generated<unknown>;
   groups: Generated<string[]>;
   parts: Generated<unknown>;
+}
+
+export interface FavouriteAlertReceivers {
+  alert_id: string;
+  user_id: string;
+}
+
+export interface FavouriteAlerts {
+  id: Generated<string>;
+  branch_id: string;
+  kind: string;
+  dishes: Generated<string[]>;
+  at: GeneratedTimestamp;
 }
 
 export interface Favourites {
@@ -628,6 +727,7 @@ export interface Orders {
   reward_cut: Generated<number>;
   reward_back: Generated<boolean>;
   stamped: Generated<boolean>;
+  via: string | null;
 }
 
 export interface Packages {
@@ -868,6 +968,14 @@ export interface Verifications {
 }
 
 export interface Database {
+  ad_attempts: AdAttempts;
+  ad_banners: AdBanners;
+  ad_blocks: AdBlocks;
+  ad_campaigns: AdCampaigns;
+  ad_counts: AdCounts;
+  ad_places: AdPlaces;
+  ad_settings: AdSettings;
+  ad_towns: AdTowns;
   admin_seen: AdminSeen;
   applications: Applications;
   audit_log: AuditLog;
@@ -895,6 +1003,8 @@ export interface Database {
   delivery_zones: DeliveryZones;
   dish_prices: DishPrices;
   dishes: Dishes;
+  favourite_alert_receivers: FavouriteAlertReceivers;
+  favourite_alerts: FavouriteAlerts;
   favourites: Favourites;
   feedback: Feedback;
   floor_plans: FloorPlans;

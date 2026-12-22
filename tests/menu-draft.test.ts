@@ -192,7 +192,7 @@ describe("daily offer", () => {
     expect(dailyDish.safeParse({ ...FORM, name: "Jelo", price: "5", weekdays: [] }).success).toBe(false);
     expect(dailyDish.safeParse({ ...FORM, name: "Jelo", price: "5", weekdays: ["7"] }).success).toBe(false);
     for (const who of [waiter, stranger])
-      await expect(saveDaily(who, dailyDish.parse({ ...FORM, name: "Jelo", price: "5", weekdays: ["1"] }))).rejects.toThrow(/row-level security/);
+      await expect(saveDaily(who, dailyDish.parse({ ...FORM, name: "Jelo", price: "5", weekdays: ["1"] }))).rejects.toBeInstanceOf(NotAllowed);
   });
 });
 

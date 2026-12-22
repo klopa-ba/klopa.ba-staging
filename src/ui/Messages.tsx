@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Deal } from "@/core/codes";
 import { formatAmount, formatMoney } from "@/core/menu";
-import { AUDIENCES, better, hasContact, MESSAGE_MAX, totalPrice, unitPrice, validCount, type Audience, type MessagePrice } from "@/core/messages";
+import { AUDIENCES, better, MESSAGE_MAX, totalPrice, unitPrice, validCount, type Audience, type MessagePrice } from "@/core/messages";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { buyMessagesAction, messageBalanceAction, messagePricesAction, muteShopAction, sendMessageAction } from "@/server/actions";
 import type { AllMessages } from "@/server/messages";
@@ -29,7 +29,7 @@ export function NewMessage({ lang, shop, left, counts, codes, open, owner }: New
   const change = (x: Partial<typeof EMPTY>) => { setM({ ...m, ...x }); setWrong(""); }, count = counts[m.who], code = codes.some((c) => c.code === m.code) ? m.code : "", title = m.title.trim(), text = m.text.trim(), who = plural(lang, count, "customers");
   function check(e: React.FormEvent) {
     e.preventDefault();
-    const problem = title.length < 3 ? t("msg.needTitle") : text.length < 5 ? t("msg.needText") : hasContact(`${title} ${text}`) ? t("guard.contact") : "";
+    const problem = title.length < 3 ? t("msg.needTitle") : text.length < 5 ? t("msg.needText") : "";
     setWrong(problem);
     if (!problem) setAsking(newId()); // a new number for each question, so one answer sends once
   }

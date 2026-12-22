@@ -6,6 +6,7 @@ All addresses start with `/api/v1`, except the one for Google. The pages use the
 |---|---|
 | `GET /api/v1/health` | `{"ok": true}` when the app and the database work, otherwise status 503 |
 | `GET /api/v1/photos/{id}?size=small` or `large` | One JPEG photo, or 404. Guests get it for active shops, staff and Admin also before that |
+| `GET /api/v1/banners/{id}` | The photo of a banner, or 404. Guests get only shown ones, the shop and Admin also those that wait |
 | `GET /api/v1/table?shop={slug}` | For the guest at a table: table, and the answer to the last request. `null` without a visit |
 | `GET /api/auth/callback/google` | Google sends customers back here. Only on the guest website. No other address of the sign-in library is open |
 | `GET /api/v1/me` | For open pages of a customer: a version that changes with every step of the own orders, and the number of new notifications |

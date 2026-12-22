@@ -9,6 +9,7 @@ import { systemDb } from "@/db";
 import type { IconName } from "@/ui/Icon";
 import type { Tone } from "@/ui/kit";
 import type { Me } from "./access";
+import { readMyAlerts } from "./alerts";
 import { myReservations } from "./guest-bookings";
 import { myCards } from "./loyalty";
 import { readMyMessages } from "./messages";
@@ -18,7 +19,8 @@ import { readMyMessages } from "./messages";
 const DAYS = 30, SOON = 120 * MIN, LATER = 60 * MIN;
 export type CustomerNews = { id: string; at: number; kind: "orders" | "offers"; icon: IconName; tone: Tone; title: TextKey; shop: string; href: string; fresh: boolean;
   /** Written by a person: an answer of the shop or of Klopa. */ text?: string; textKey?: TextKey; /** The reward that waits. */ program?: Program; order?: string; reason?: string | null; reasonText?: string; booking?: { at: number; guests: number; reason: string | null };
-  /** A message of a shop. The title is written by the shop too. */ message?: { title: string; code: string; muted: boolean; slug: string; logo: { color: string; logo_text: string } } };
+  /** A message of a shop. The title is written by the shop too. */ message?: { title: string; code: string; muted: boolean; slug: string; logo: { color: string; logo_text: string } };
+  /** Free news about a favourite shop: free delivery from an amount, or a reduced dish. */ alert?: { slug: string; free: number | null; dish: { name_bs: string; name_en: string; price: number; old_price: number } | null; logo: { color: string; logo_text: string } } };
 const ICON: Record<string, IconName> = { accepted: "receipt", ready: "bag", delivering: "bike", completed: "check", rejected: "x", noshow: "x" };
 
 export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
@@ -44,6 +46,7 @@ export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
   for (const o of ask) say(`${o.id}g`, o.closed_at!.getTime() + LATER, "star", "amber", "feed.rate", o.name, `/shop/${o.slug}/rate`, { textKey: "feed.rateText" });
   for (const c of await myCards(me.id)) if (isFull(c.card, c.program.goal)) say(`${c.card.id}f`, c.lastAt, "gift", "amber", "feed.cardFull", c.shop.name, `/shop/${c.shop.slug}`, { kind: "offers", program: c.program });
   for (const m of await readMyMessages(me.id, from)) say(m.id, m.at.getTime(), "send", "", "msg.one", m.name, `/shop/${m.slug}`, { kind: "offers", text: m.text, message: { title: m.title, code: m.code, muted: m.muted, slug: m.slug, logo: { color: m.color, logo_text: m.logo_text } } });
+  for (const a of await readMyAlerts(me.id, from)) say(a.id, a.at.getTime(), "heart", "", a.dish ? "alert.favSale" : "alert.favDelivery", a.name, `/shop/${a.slug}`, { kind: "offers", alert: { slug: a.slug, free: a.free, dish: a.dish, logo: { color: a.color, logo_text: a.logo_text } } });
   for (const b of await myReservations()) {
     const add = (id: string, at: number, title: TextKey, icon: IconName, tone: Tone) => { if (at > from.getTime() && at <= now) news.push({ id: b.id + id, at, kind: "orders", icon, tone, title, shop: b.shop.name, href: "/orders", fresh: at > seen, booking: { at: b.at, guests: b.guests, reason: b.reason } }); };
     if (b.answeredAt && b.yes) add("y", b.answeredAt, "feed.bookYes", "calendar", "green");

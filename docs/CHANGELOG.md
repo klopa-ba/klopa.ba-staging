@@ -2,6 +2,20 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 22. Marketing and the home page (2026-12-22)
+
+- **Guests:** Banners are at the top of the home page, and below them sliding rows: featured brands, featured shops, free delivery and deals. Paid places are marked “Promoted”.
+- **Guests:** Featured shops come first in the list, with a star. Every town has its own banners and its own order of the rows.
+- **Guests:** When a favourite shop starts free delivery or a bigger discount, the customer sees it under the bell, in “Offers”. Only if offers are switched on in the profile.
+- **Business:** New page “Promote on Klopa”. The owner chooses the place, length, start and position, and for a banner also the text, picture and colour. Klopa approves, and only then it goes on the invoice.
+- **Business:** For each place you see how many people saw and opened it, how many ordered and the sales. The reports show it too. A manager does not see prices.
+- **Business:** A phone number, a link, social networks and advertising in a name can no longer be saved in the texts of a shop. Klopa sees every attempt.
+- **Business:** The test shops got a few places as a gift, for 60 days.
+- **Admin:** New page “Marketing” with seven tabs: overview with income and results, requests, positions by town, campaigns with a six week plan, messages, protection and settings. “Messages” are now here.
+- **Admin:** A request can be approved, changed or declined with a reason. A campaign can be paused, extended, moved to another position, stopped or given as a gift.
+- **Admin:** Klopa's own banners, prices and number of places, blocked words and news for favourites are edited in marketing. Marketing of a shop that breaks the rules can be stopped.
+- **Admin:** The overview also shows the income from promotion and messages, and the requests and attempts that wait.
+
 ## 21. Messages to customers (2026-12-22)
 
 - **Business:** New page “Messages”. The owner and the manager send a message to all customers, to regulars or to those not seen lately. Before sending you see how many people get it and what it looks like.

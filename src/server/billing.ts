@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
-import { agreePrice, BY_SETUP, changePlan, COMING, extrasOf, firstDay, freeFrom, FUNCTION_NAMES, FUNCTIONS, isFree, isPaid, monthly, monthPlus, neededFor, openLines, packageOf, PAID_SERVICES, paidServices, covers, resumePlan, startPlan, stopPlan, type Bought, type FunctionName, type Line, type PaidService, type Prices } from "@/core/billing";
+import { agreePrice, BY_SETUP, changePlan, COMING, extrasOf, firstDay, freeFrom, FUNCTION_NAMES, FUNCTIONS, isFree, isPaid, monthly, monthPlus, neededFor, openLines, packageOf, PAID_SERVICES, paidServices, covers, resumePlan, startPlan, stopPlan, type Bought, type BoughtAd, type FunctionName, type Line, type PaidService, type Prices } from "@/core/billing";
 import type { agreedPrices, freePeriod, functionSwitch, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
 import { localTime } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
@@ -34,9 +34,11 @@ export async function readPlans(tx: Tx, branch?: string) {
   if (branch) { shops = shops.where("b.id", "=", branch); lines = lines.where("branch_id", "=", branch); }
   let bought = tx.selectFrom("message_purchases").select(["branch_id", "count", "price", sql<string>`(at at time zone 'Europe/Sarajevo')::date::text`.as("day")]).orderBy("at");
   if (branch) bought = bought.where("branch_id", "=", branch);
-  const all = await lines.execute(), messages = await bought.execute();
+  let ads = tx.selectFrom("ad_campaigns").select(["branch_id", "kind", "days", "price", sql<string>`(answered_at at time zone 'Europe/Sarajevo')::date::text`.as("day")]).where("status", "=", "approved").orderBy("answered_at");
+  if (branch) ads = ads.where("branch_id", "=", branch);
+  const all = await lines.execute(), messages = await bought.execute(), places = await ads.execute();
   return (await shops.execute()).map(({ free, off, status, ...s }) => ({
-    ...s, status, freeUntil: free, off: (off ?? []) as FunctionName[], bought: messages.filter((m) => m.branch_id === s.id).map(({ day, count, price }): Bought => ({ day, count, price })),
+    ...s, status, freeUntil: free, off: (off ?? []) as FunctionName[], bought: messages.filter((m) => m.branch_id === s.id).map(({ day, count, price }): Bought => ({ day, count, price })), ads: places.filter((a) => a.branch_id === s.id).map(({ kind, days, price, day }): BoughtAd => ({ day, place: kind, days, price })),
     lines: all.filter((l) => l.branch_id === s.id).map((l): Line => ({ id: l.id, kind: l.package ? "package" : "service", ref: (l.package ?? l.service)!, price: l.price, from: l.from, to: l.to, stopped: l.stopped }))
       .sort((a, b) => a.from.localeCompare(b.from) || PAID_SERVICES.indexOf(a.ref as PaidService) - PAID_SERVICES.indexOf(b.ref as PaidService)), // a package first, then the menu
   }));
@@ -66,7 +68,7 @@ export type Offer = Awaited<ReturnType<typeof readOffer>>;
 
 /** Which functions work in this shop. Everybody in the shop may ask, because it says nothing about money. */
 export const readFunctions = (me: string, branch: string) =>
-  asMember(me, async (tx) => (await sql<Record<FunctionName, boolean>>`select ${sql.join(FUNCTION_NAMES.map((n) => sql`private.has_function(b.id, ${n}) as ${sql.ref(n)}`))} from branches b where b.id = ${branch}`.execute(tx)).rows[0] ?? { daily: false, languages: false, google: false, promotions: false, loyalty: false, reports: false, messages: false, cash: false });
+  asMember(me, async (tx) => (await sql<Record<FunctionName, boolean>>`select ${sql.join(FUNCTION_NAMES.map((n) => sql`private.has_function(b.id, ${n}) as ${sql.ref(n)}`))} from branches b where b.id = ${branch}`.execute(tx)).rows[0] ?? { daily: false, languages: false, google: false, promotions: false, loyalty: false, reports: false, messages: false, marketing: false, cash: false });
 
 /** Subscriptions of all shops, all requests that wait and the price list. For the lists of Admin. */
 export const readAllPlans = (me: string) =>

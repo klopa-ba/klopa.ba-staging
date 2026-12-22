@@ -8,6 +8,7 @@ import { LATEST, NO_RATING, shortName, type ComplaintStatus, type Rating, type S
 import { asMember, asVisitor, systemDb } from "@/db";
 import type { Me } from "./access";
 import { NotAllowed, Refused, writeLog } from "./accounts";
+import { checkTexts } from "./guard";
 import { logForShop, type Tx } from "./menu";
 
 /* Reviews, complaints, the Google link and private messages.
@@ -89,7 +90,11 @@ export const readReviews = (me: string, branch: string) =>
 export type ShopReview = Awaited<ReturnType<typeof readReviews>>["list"][number];
 
 /** Everybody sees the answer. It is written once. */
-export const replyToReview = (me: string, d: z.output<typeof reviewReply>) =>
+export async function replyToReview(me: string, d: z.output<typeof reviewReply>) {
+  await checkTexts(me, d.branch, "reply", [d.reply]);
+  await writeReply(me, d);
+}
+const writeReply = (me: string, d: z.output<typeof reviewReply>) =>
   asMember(me, async (tx) => {
     const done = await tx.updateTable("reviews").set({ reply: d.reply, replied_at: new Date() }).where("id", "=", d.id).where("branch_id", "=", d.branch).where("reply", "=", "").executeTakeFirst();
     if (!done.numUpdatedRows) throw new NotAllowed();

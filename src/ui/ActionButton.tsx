@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
+import { fill, plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import type { Action } from "./ActionForm";
 import { Icon, type IconName } from "./Icon";
 import { Modal } from "./Modal";
@@ -13,9 +13,9 @@ export function useAction(lang: Lang) {
     const data = new FormData();
     for (const [key, value] of Object.entries(fields)) data.set(key, value);
     const result = await action({}, data);
-    if (result.error) toast(translator(lang)(result.error), true);
+    if (result.error) toast(fill(translator(lang)(result.error), { n: result.n ?? "" }), true);
     else if (result.go) location.assign(result.go);
-    else onDone?.();
+    else { onDone?.(); if (result.told) toast(fill(translator(lang)("alert.sent"), { n: plural(lang, result.told, "customers") })); }
   });
   return [run, busy] as const;
 }
@@ -38,18 +38,18 @@ export function Confirm({ lang, title, text, yes, look = "danger", busy, onYes, 
 type Props = { lang: Lang; action: Action; fields?: Record<string, string>; label: TextKey;
   /** What the button is about, for people who hear the page. */
   about?: string;
-  look?: string; icon?: IconName; fill?: boolean;
+  look?: string; icon?: IconName; fill?: boolean; /** An arrow or another sign in place of an icon. */ sign?: string;
   /** Only the icon, with the text as its description. */
   small?: boolean; ask?: { title: string; text: string; look?: string }; said?: TextKey };
 
 /** One button that changes something. With `ask` it opens a question first. */
-export function ActionButton({ lang, action, fields = {}, label, about, look = "", icon, fill: solid, small, ask, said }: Props) {
+export function ActionButton({ lang, action, fields = {}, label, about, look = "", icon, sign, fill: solid, small, ask, said }: Props) {
   const t = translator(lang), [run, busy] = useAction(lang), [asking, setAsking] = useState(false), name = about ? `${t(label)}: ${about}` : t(label);
   const go = () => run(action, fields, () => { setAsking(false); if (said) toast(fill(t(said), { n: about ?? "" })); });
   return (
     <>
       <button type="button" className={small ? `icon-btn ${look}` : `btn ${look}`} disabled={busy} aria-label={small || about ? name : undefined} title={small ? name : undefined} onClick={() => (ask ? setAsking(true) : go())}>
-        {icon && <Icon name={icon} fill={solid} />}{!small && t(label)}
+        {icon && <Icon name={icon} fill={solid} />}{sign}{!small && t(label)}
       </button>
       {ask && asking && <Confirm lang={lang} title={ask.title} text={ask.text} yes={t(label)} look={ask.look ?? "danger"} busy={busy} onYes={go} onClose={() => setAsking(false)} />}
     </>

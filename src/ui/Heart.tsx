@@ -18,7 +18,7 @@ export function Heart({ lang, shop, on: saved, guest, half }: Props) {
     data.set("on", String(!on));
     setOn(!on);
     const { error } = await heartAction({}, data);
-    toast(t(error ?? (on ? "fav.removed" : "fav.added")), Boolean(error));
+    toast(t(error ?? (on ? "fav.removed" : "fav.addedAlert")), Boolean(error));
   });
   return (
     <>

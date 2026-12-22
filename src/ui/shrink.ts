@@ -25,7 +25,7 @@ export async function addPhoto(data: FormData, file: File, kind: keyof typeof SM
 }
 
 /** The profile picture: a small square as text, which is saved with the profile. Fails for a file that is not a picture. */
-export async function smallPicture(file: File): Promise<string> {
-  const blob = await draw(await createImageBitmap(file, { imageOrientation: "from-image" }), PROFILE_PHOTO.side, PROFILE_PHOTO.side, PROFILE_PHOTO.bytes);
+export async function smallPicture(file: File, { side, bytes }: { side: number; bytes: number } = PROFILE_PHOTO): Promise<string> {
+  const blob = await draw(await createImageBitmap(file, { imageOrientation: "from-image" }), side, side, bytes);
   return new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result)); reader.onerror = fail; reader.readAsDataURL(blob); });
 }

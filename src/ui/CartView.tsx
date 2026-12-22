@@ -30,6 +30,7 @@ import type { Seller } from "./OrderToTable";
 import { type Half, SignInBox, SignInButton } from "./SignIn";
 import { TableBar } from "./TableBar";
 import { toast } from "./toast";
+import { viaOf } from "./via";
 
 /** "Velika, Kajmak. Bez: luk. „bez soli“" */
 export function Extras({ lang, options, without, note }: { lang: Lang; options: Named[]; without: Named[]; note: string }) {
@@ -81,7 +82,7 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
     if (!table && later && !slot) { setWrong(t("error.slot")); return; }
     if (!table && d.change && (parseMoney(d.from) ?? 0) < total) { setWrong(t(parseMoney(d.from) === null ? "error.changeFrom" : "error.change")); return; }
     const data = new FormData();
-    for (const [key, value] of Object.entries({ slug: shop.slug, once: cart.once, lines: JSON.stringify(cart.lines), note: d.note, total: String(food), code: promo.deal?.code ?? "", cut: String(cut), ...(table ? {} : { type: way!, address: to?.id ?? "", fee: String(fee), reward: String(rewardCut > 0), rewardCut: String(rewardCut), at: later ? String(slot) : "", change: d.change ? d.from : "" }) })) data.set(key, value);
+    for (const [key, value] of Object.entries({ slug: shop.slug, once: cart.once, lines: JSON.stringify(cart.lines), note: d.note, total: String(food), code: promo.deal?.code ?? "", cut: String(cut), ...(table ? {} : { type: way!, address: to?.id ?? "", fee: String(fee), reward: String(rewardCut > 0), rewardCut: String(rewardCut), at: later ? String(slot) : "", via: viaOf(shop.slug), change: d.change ? d.from : "" }) })) data.set(key, value);
     const { error, wait, order } = table ? { order: undefined, ...(await orderFromTableAction({}, data)) } : { wait: undefined, ...(await orderOnlineAction({}, data)) };
     if (error) { setWrong(t(error)); promo.again(); router.refresh(); return; } // the page then has the new prices
     if (wait) { setWrong(fill(t("table.wait"), { n: wait })); return; }

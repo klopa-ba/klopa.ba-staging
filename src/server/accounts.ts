@@ -14,7 +14,7 @@ import { allowed } from "./limits";
 export class NotAllowed extends Error {}
 /** The work is not possible now, and the person should read why. */
 export class Refused extends Error {
-  constructor(readonly text: TextKey) { super(text); }
+  constructor(readonly text: TextKey, /** What to put into "{n}" of the text. */ readonly n = "") { super(text); }
 }
 type Tx = Transaction<Database>;
 

@@ -16,6 +16,7 @@ import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lat
 import { address, addressRef, driverName, failedDelivery, zoneMap, zonePrices } from "@/core/delivery-input";
 import { alertCheck, cardFix, cardSet, handStamp, lineUndo, loyaltyRules, myCardRef, newCard, workerPhone } from "@/core/loyalty-input";
 import { messageBalance, messageHide, messageMute, messagePrices, messagesBuy, messageSend } from "@/core/message-input";
+import * as ads from "@/core/marketing-input";
 import type { Line } from "@/core/orders";
 import { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
@@ -46,6 +47,8 @@ import { allowed, visitorAddress } from "./limits";
 import { addCard, checkAlert, fixStamps, giveByHand, saveRules as saveLoyaltyRules, saveWorkerPhone, setCard, showCard, undoLine } from "./loyalty";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { acceptOrder, addOrderNote, assignDriver, collectCash, failDelivery, fixOrder, fixOutcome, missedOrder, moreTime, orderByStaff, rejectOrder, retryDelivery, saveLate, saveQrRules, saveScreens, saveSound, saveTimed, setAccepting, setWorkflow, stepOrder, uncollectCash } from "./orders";
+import { allowAds, answerAttempt, saveWords } from "./guard";
+import { approveAd, askAd, countSeen, deleteOwnBanner, moveAd, moveRowOf, pauseAd, rejectAd, sameRows, saveAdPrices, saveAlertRules, saveAuto, saveCampaign, saveGuestTown, saveOwnBanner, stopAd, switchOwnBanner } from "./marketing";
 import { buyMessages, hideMessage, muteShop, saveMessagePrices, sendMessage, setBalance } from "./messages";
 import { markSeen } from "./overview";
 import { answerComplaint, countVisit, replyToReview, saveGoogle, sendComplaint, sendFeedback, writeReview } from "./reviews";
@@ -119,7 +122,9 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
   stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", resolution: "error.resolution",
   goal: "error.loyalty", reward: "error.reward", freeDish: "error.reward", dayLimit: "error.dayLimit", cardNo: "loy.no.number", bill: "error.tooLong", spent: "loy.no.spent", guestCode: "loy.no.code", stamps: "error.stamps", why: "error.reason", workerPhone: "error.phone", rewardCut: "cart.newTotal",
-  howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", contact: "guard.contact", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
+  howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
+  adPos: "camp.needPos", start: "error.day", adDays: "camp.needDays", adPrice: "error.price", adNote: "error.tooLong", length: "camp.needDays", banTitle: "error.bannerTitle", banTitleEn: "error.bannerTitle", banText: "error.bannerText", banTextEn: "error.bannerText", banPhoto: "error.adPhoto",
+  adLengths: "mk.badDays", adSlots: "mk.badSlots", adPriceList: "error.adPrices", alertRules: "mk.badAlerts", words: "mk.wordsShort", adShop: "camp.needVenue",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 
@@ -141,7 +146,7 @@ async function run<S extends z.ZodType>(me: { id: string } | null, schema: S, da
     go = await work(me.id, input.data);
   } catch (error) {
     if (error instanceof NotAllowed) return { error: "error.notAllowed" };
-    if (error instanceof Refused) return { error: error.text };
+    if (error instanceof Refused) return { error: error.text, n: error.n };
     const code = (error as { code?: string }).code;
     if (code === "42501") return { error: "error.notAllowed" }; // refused by PostgreSQL
     if (code === "KL030") return { error: "error.oldPrice" }; // see the migration "menu_offers_and_drafts"
@@ -152,6 +157,13 @@ async function run<S extends z.ZodType>(me: { id: string } | null, schema: S, da
   if (typeof go === "string") return { go };
   refresh();
   return { done: true };
+}
+
+/** For work that can bring a new offer. Says how many favourites were told about it. */
+async function runAndTell<S extends z.ZodType>(me: { id: string } | null, schema: S, data: FormData, work: (me: string, input: z.output<S>) => Promise<number>): Promise<ActionResult> {
+  let told = 0;
+  const result = await run(me, schema, data, async (id, d) => { told = await work(id, d); });
+  return told ? { ...result, told } : result;
 }
 
 const owner = async () => { const me = await getMember(); return me?.isOwner ? me : null; };
@@ -174,7 +186,7 @@ export const deleteCategoryAction = async (_: ActionResult, data: FormData) => r
 /** The photo comes with the dish, in two sizes that the browser made. */
 const withPhoto = <T extends z.output<typeof dishPhoto>>({ small, large, ...d }: T) => ({ ...d, photo: small && large ? { small, large } : undefined });
 export const saveDishAction = async (_: ActionResult, data: FormData) =>
-  run(await worker(), dish.and(dishPhoto), data, (me, d) => saveDish(me, withPhoto(d)));
+  runAndTell(await worker(), dish.and(dishPhoto), data, (me, d) => saveDish(me, withPhoto(d)));
 export const setRecommendedAction = async (_: ActionResult, data: FormData) =>
   run(await worker(), entry.extend({ recommended: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setRecommended);
 export const deleteDishAction = async (_: ActionResult, data: FormData) =>
@@ -187,7 +199,7 @@ const shopOnly = z.object({ branch: z.uuid() });
 export const startDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, startDraft);
 export const restoreMenuAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, restoreMenu);
 export const discardDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, discardDraft);
-export const publishDraftAction = async (_: ActionResult, data: FormData) => run(await worker(), shopOnly, data, publishDraft);
+export const publishDraftAction = async (_: ActionResult, data: FormData) => runAndTell(await worker(), shopOnly, data, publishDraft);
 export const setAvailableAction = async (_: ActionResult, data: FormData) =>
   run(await worker(), z.object({ id: z.uuid(), available: z.enum(["true", "false"]).transform((x) => x === "true") }), data, setAvailable);
 export const saveDetailsAction = async (_: ActionResult, data: FormData) => run(await worker(), shopDetails, data, saveDetails);
@@ -322,8 +334,8 @@ export const missedOrderAction = async (_: ActionResult, data: FormData) => run(
 export const driverAction = async (_: ActionResult, data: FormData) => run(await worker(), driverName, data, assignDriver);
 export const failDeliveryAction = async (_: ActionResult, data: FormData) => run(await worker(), failedDelivery, data, failDelivery);
 export const retryDeliveryAction = async (_: ActionResult, data: FormData) => run(await worker(), orderRef, data, retryDelivery);
-export const publishMapAction = async (_: ActionResult, data: FormData) => run(await worker(), zoneMap, data, publishMap);
-export const zonePricesAction = async (_: ActionResult, data: FormData) => run(await worker(), zonePrices, data, saveZonePrices);
+export const publishMapAction = async (_: ActionResult, data: FormData) => runAndTell(await worker(), zoneMap, data, publishMap);
+export const zonePricesAction = async (_: ActionResult, data: FormData) => runAndTell(await worker(), zonePrices, data, saveZonePrices);
 export const collectCashAction = async (_: ActionResult, data: FormData) => run(await worker(), orderRef, data, collectCash);
 export const uncollectCashAction = async (_: ActionResult, data: FormData) => run(await worker(), unpaid, data, uncollectCash);
 export const timedAction = async (_: ActionResult, data: FormData) => run(await worker(), timedSwitch, data, saveTimed);
@@ -378,6 +390,31 @@ export const complaintAction = async (_: ActionResult, data: FormData) => run(aw
 export async function feedbackAction(_: ActionResult, data: FormData): Promise<ActionResult> {
   if (!(await allowed(`feedback:${await visitorAddress()}`, 10)) || !(await allowed("feedback", 200))) return { error: "error.tooMany" };
   return run({ id: "" }, newFeedback, data, (_me, d) => sendFeedback(d));
+}
+// Places on the home page
+export const askAdAction = async (_: ActionResult, data: FormData) => run(await owner(), ads.adAsk, data, askAd);
+export const approveAdAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adRef, data, approveAd);
+export const rejectAdAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adReject, data, rejectAd);
+export const saveCampaignAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adSave, data, saveCampaign);
+export const moveAdAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adMove, data, moveAd);
+export const pauseAdAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adPause, data, pauseAd);
+export const stopAdAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adRef, data, stopAd);
+export const saveAdPricesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adPrices, data, saveAdPrices);
+export const saveAutoAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.autoSwitch, data, saveAuto);
+export const saveAlertRulesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.alertRules, data, saveAlertRules);
+export const saveGuestTownAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.guestTown, data, saveGuestTown);
+export const moveRowAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.rowMove, data, moveRowOf);
+export const sameRowsAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.townRef, data, sameRows);
+export const saveOwnBannerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.ownBanner, data, saveOwnBanner);
+export const switchOwnBannerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.bannerSwitch, data, switchOwnBanner);
+export const deleteOwnBannerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adRef, data, deleteOwnBanner);
+export const answerAttemptAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.attemptAnswer, data, answerAttempt);
+export const allowAdsAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.adsAllow, data, allowAds);
+export const saveWordsAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), ads.guardWords, data, saveWords);
+/** Counts places that a visitor saw or opened. Without an answer, like the visits below. */
+export async function countSeenAction(data: FormData): Promise<void> {
+  const seen = ads.adSeen.safeParse(Object.fromEntries(data));
+  if (seen.success && (await allowed(`ads:${await visitorAddress()}`, 120)) && (await allowed("ads", 6000))) await countSeen(seen.data);
 }
 /** Without an answer: a visit that is not counted is no problem for the guest. */
 export async function countVisitAction(data: FormData): Promise<void> {

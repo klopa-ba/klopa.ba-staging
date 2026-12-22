@@ -1,7 +1,7 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { ActionResult } from "@/core/accounts";
-import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
+import { fill, plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { toast } from "./toast";
 
 export type Action = (before: ActionResult, data: FormData) => Promise<ActionResult>;
@@ -28,7 +28,7 @@ export function ActionForm({ lang, action, button, look = "", children, classNam
   useEffect(() => {
     if (result.done) {
       if (!keep) form.current?.reset();
-      toast(fill(translator(lang)(said), { n: result.n ?? "" }));
+      toast(result.told ? fill(translator(lang)("alert.sent"), { n: plural(lang, result.told, "customers") }) : fill(translator(lang)(said), { n: result.n ?? "" }));
       done.current?.();
     }
     if (result.go) location.assign(result.go); // a full load, so nothing of the person before stays on a shared tablet
@@ -41,7 +41,7 @@ export function ActionForm({ lang, action, button, look = "", children, classNam
       startTransition(() => send(data));
     }}>
       {children}
-      {result.error && !busy && <p className="form-error" role="alert">{t(result.error)}</p>}
+      {result.error && !busy && <p className="form-error" role="alert">{fill(t(result.error), { n: result.n ?? "" })}</p>}
       {beside ? <div className="modal-foot">{beside}{submit}</div> : <div>{submit}</div>}
     </form>
   );

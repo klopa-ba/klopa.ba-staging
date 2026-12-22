@@ -22,6 +22,8 @@
 | `tests/loyalty.test.ts` | Stamps from orders and by hand, one a day, the bill number and the code of the guest, the reward in the cart and in the venue, what comes back after a cancelled order, printed cards, corrections, undo, warnings, and who may see and change what |
 | `tests/reports.test.ts` | Periods and the comparison, midnight in Sarajevo, sales by service, discounts, speed, late deliveries, returning guests, dishes, the Excel file, openings of the menu, who may read reports, and the invented orders of two months |
 | `tests/messages.test.ts` | Prices by number, buying once, the line on the invoice, who gets a message, turning a shop off, what a message brought in, hiding, gifts, the bells, and that a shop never learns who got it |
+| `tests/marketing-rules.test.ts` | Without a database: positions, dates, pauses, moving, prices, offers and refused texts |
+| `tests/marketing.test.ts` | Asking and approving, positions of two shops, banners and who sees their photo, pausing, moving and stopping, prices, counting views, the invoice, refused texts, news for favourites, and who may see what |
 | `tests/photo.test.ts` | Only small, real JPEG pictures without camera data are accepted |
 | `tests/find.test.ts` | Home search: each filter, filters together, the remembered town |
 | `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |

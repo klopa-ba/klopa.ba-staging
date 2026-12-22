@@ -6,6 +6,7 @@ import { plain } from "@/core/menu";
 import type { Part } from "@/core/orders";
 import { asMember } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
+import { checkTexts } from "./guard";
 import { hasDraft, logForShop, readGroups, type Tx } from "./menu";
 
 /* Translations belong to the menu that the owner or manager changes now: the draft while there is one. The daily offer never has a draft. */
@@ -80,7 +81,12 @@ async function start(tx: Tx, branch: string, lang: MenuLang) {
   return parts(tx, branch);
 }
 
-export const saveTranslations = (me: string, f: z.output<typeof translationForm>) =>
+export async function saveTranslations(me: string, f: z.output<typeof translationForm>) {
+  const words = [...f.texts.values()];
+  await checkTexts(me, f.branch, "dish", words.map((x) => x.desc), words.map((x) => x.name));
+  return writeTranslations(me, f);
+}
+const writeTranslations = (me: string, f: z.output<typeof translationForm>) =>
   asMember(me, async (tx) => {
     const all = await start(tx, f.branch, f.lang);
     // The form belongs to a menu that is not edited any more, for example because the draft was published meanwhile.

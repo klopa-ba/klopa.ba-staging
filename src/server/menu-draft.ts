@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "kysely";
 import { asMember } from "@/db";
 import { NotAllowed } from "./accounts";
+import { withAlert } from "./alerts";
 import { logForShop, type Tx } from "./menu";
 
 /* A draft is a second copy of the categories, dishes and options. PostgreSQL hides it from guests.
@@ -66,7 +67,8 @@ export const discardDraft = (me: string, { branch }: { branch: string }) =>
   });
 
 /** Guests see all changes at the same moment, because everything is one transaction. */
-export const publishDraft = (me: string, { branch }: { branch: string }) =>
+export const publishDraft = (me: string, d: { branch: string }) => withAlert(me, d.branch, () => writeMenu(me, d));
+const writeMenu = (me: string, { branch }: { branch: string }) =>
   asMember(me, async (tx) => {
     if (!(await tx.deleteFrom("menu_drafts").where("branch_id", "=", branch).executeTakeFirst()).numDeletedRows) throw new NotAllowed();
     await sql`insert into menu_versions (branch_id, menu) select ${branch}::uuid, jsonb_build_object(

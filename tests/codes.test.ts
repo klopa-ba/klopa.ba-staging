@@ -175,7 +175,7 @@ describe("who sees and changes codes", () => {
       await expect(add({ id: code, value: "90" }, who)).rejects.toBeInstanceOf(NotAllowed);
       await expect(codes.saveCodePlace(me[who], { branch: ROMA, id: code, place: "venue" })).rejects.toBeInstanceOf(NotAllowed);
       await expect(codes.deleteCode(me[who], { branch: ROMA, id: code })).rejects.toBeInstanceOf(NotAllowed);
-      await expect(codes.saveNotice(me[who], { branch: ROMA, notice: "x", notice_en: "", place: "both" })).rejects.toMatchObject({ code: "42501" });
+      await expect(codes.saveNotice(me[who], { branch: ROMA, notice: "x", notice_en: "", place: "both" })).rejects.toBeInstanceOf(NotAllowed);
     }
     expect(await codes.readStaffCodes(me["sonihan.vlasnik"], ROMA)).toEqual([]);
     await codes.saveCodePlace(me.vlasnik, { branch: ROMA, id: code, place: "venue" });

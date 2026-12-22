@@ -6,6 +6,7 @@ import { CODE, codeStatus, cutOf, dealProblem, type CodeKind, type Deal, type Pl
 import { localTime } from "@/core/hours";
 import { asMember, asVisitor, systemDb } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
+import { checkTexts } from "./guard";
 import { logForShop, type Tx } from "./menu";
 
 /* Promo codes and the message of a shop. A code that is not shown on the page must never reach the browser of a guest who did not type it. */
@@ -109,7 +110,11 @@ export const deleteCode = (me: string, d: z.output<typeof codeRef>) =>
     if (!row) throw new NotAllowed();
     await logForShop(tx, me, d.branch, "code_deleted", row.code);
   });
-export const saveNotice = (me: string, d: z.output<typeof shopNotice>) =>
+export async function saveNotice(me: string, d: z.output<typeof shopNotice>) {
+  await checkTexts(me, d.branch, "notice", [d.notice, d.notice_en]);
+  await writeNotice(me, d);
+}
+const writeNotice = (me: string, d: z.output<typeof shopNotice>) =>
   asMember(me, async (tx) => {
     const values = { text_bs: d.notice, text_en: d.notice_en, place: d.place };
     await tx.insertInto("shop_notices").values({ branch_id: d.branch, ...values }).onConflict((c) => c.column("branch_id").doUpdateSet(values)).execute();

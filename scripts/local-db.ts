@@ -85,6 +85,11 @@ export const seedMessages = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from message_stock)")).rows.length;
   if (missing) await run(db, "seed-messages.sql");
 };
+/** Also for a database from part 5 of phase 8, which has no places on the home page. Campaigns are never deleted, so they do not come back. */
+export const seedMarketing = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from ad_campaigns)")).rows.length;
+  if (missing) await run(db, "seed-marketing.sql");
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
@@ -96,4 +101,5 @@ export async function seed(db: Db) {
   await seedCodes(db);
   await seedLoyalty(db);
   await seedMessages(db);
+  await seedMarketing(db);
 }

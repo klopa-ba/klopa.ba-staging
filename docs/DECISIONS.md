@@ -116,4 +116,8 @@ All from 21 December 2026.
 | Messages are paid also in the free months | As in the prototype: they are bought by number and are not part of the subscription |
 | A shop sees how many people got a message, never who | Customers agreed to offers, not to be watched |
 | Admin sees the page of a shop but does not buy or send for it | A message in the name of a shop must come from the shop |
-| Phone numbers, links and social networks are refused in messages, but the attempt is not recorded yet | The record belongs to the protection against abuse, which comes with marketing |
+| Texts of a shop with a phone number, link, social network or a blocked word are refused and recorded | As in the prototype. Klopa may ignore, warn, or stop the marketing of the shop. Klopa itself may write what it wants |
+| Only the owner asks for places on the home page | They cost money, and managers do not see prices of Klopa. A manager sees the results |
+| A place is billed in the month of the approval, also in the free months. Stopping it does not change the bill | As in the prototype, and one rule for messages and places |
+| Another shop on a position is only "taken" for a shop | Who pays how long is the business of that shop. Admin sees the names |
+| Admin opens "Messages" as a tab of marketing | As in the prototype, but with its own web address, because it existed before |

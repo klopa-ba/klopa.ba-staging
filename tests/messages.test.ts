@@ -74,7 +74,6 @@ describe("rules", () => {
     expect(field({ msgTitle: " ab " })).toBe("msgTitle");
     expect(field({ msgText: "abcd" })).toBe("msgText");
     expect(field({ msgText: "x".repeat(161) })).toBe("msgText");
-    expect(field({ msgText: "Zovite 061 123 456" })).toBe("contact");
     expect(form.messageBalance.safeParse({ branch: "", balance: "5" }).error?.issues[0].path[0]).toBe("giveTo");
   });
 });

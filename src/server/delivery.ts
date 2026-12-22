@@ -5,6 +5,7 @@ import { MOST_ADDRESSES, openZones, tooFar, usualZone, ZONES, type Address, type
 import type { address, zoneMap, zonePrices } from "@/core/delivery-input";
 import { asMember, systemDb } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
+import { withAlert } from "./alerts";
 import { logForShop, type Tx } from "./menu";
 
 /* Zones of a shop and the saved addresses of a customer. */
@@ -26,7 +27,8 @@ export const readArea = async (tx: Tx, branch: string) => (await readAreas(tx, [
 export const getArea = (me: string, branch: string) => asMember(me, (tx) => readArea(tx, branch));
 
 /** The place of the shop and all borders at once. Nothing is saved when somebody else published in the meantime. */
-export const publishMap = (me: string, d: z.output<typeof zoneMap>) =>
+export const publishMap = (me: string, d: z.output<typeof zoneMap>) => withAlert(me, d.branch, () => writeMap(me, d));
+const writeMap = (me: string, d: z.output<typeof zoneMap>) =>
   asMember(me, async (tx) => {
     const { radius_km } = await tx.selectFrom("platform_settings").select("radius_km").executeTakeFirstOrThrow();
     if (tooFar(d.shop, d.rings, radius_km)) throw new Refused("zone.tooFarAway");
@@ -43,7 +45,8 @@ export const publishMap = (me: string, d: z.output<typeof zoneMap>) =>
     await logForShop(tx, me, d.branch, "zones_published", "");
   });
 
-export const saveZonePrices = (me: string, d: z.output<typeof zonePrices>) =>
+export const saveZonePrices = (me: string, d: z.output<typeof zonePrices>) => withAlert(me, d.branch, () => writeZonePrices(me, d));
+const writeZonePrices = (me: string, d: z.output<typeof zonePrices>) =>
   asMember(me, async (tx) => {
     for (const x of d.zones) {
       const values = { fee: x.fee, min_order: x.min, minutes: x.minutes, free_from: x.free };

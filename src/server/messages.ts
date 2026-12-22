@@ -7,6 +7,7 @@ import { AUDIENCES, AWAY_DAYS, REGULAR, RESULT_DAYS, totalPrice, type Audience, 
 import { asMember, asSystem, systemDb } from "@/db";
 import { NotAllowed, Refused, writeLog } from "./accounts";
 import { codeWorks } from "./codes";
+import { checkTexts } from "./guard";
 import { logForShop, type Tx } from "./menu";
 
 /* Messages of a shop to its customers. PostgreSQL lets the people of a shop only read them, so buying and sending go through this file, which first checks who asks.
@@ -17,7 +18,7 @@ const days = (n: number) => sql`make_interval(days => ${n}::integer)`;
 /** What this person may do here. Klopa looks at the page of a shop, but does not buy or write for it. */
 async function rights(tx: Tx, branch: string) {
   const { rows } = await sql<{ manages: boolean; admin: boolean; owner: boolean; open: boolean }>`select private.manages_branch(b.id) as manages, private.is_admin() as admin, private.is_owner(b.business_id) as owner,
-    b.status = 'active' and private.has_function(b.id, 'messages') as open from branches b where b.id = ${branch}`.execute(tx);
+    b.status = 'active' and not exists (select 1 from ad_blocks x where x.branch_id = b.id) and private.has_function(b.id, 'messages') as open from branches b where b.id = ${branch}`.execute(tx);
   if (!rows[0]?.manages) throw new NotAllowed();
   return rows[0];
 }
@@ -88,8 +89,9 @@ export const buyMessages = (me: string, d: z.output<typeof messagesBuy>) =>
   });
 
 /** One sending uses one message, however many customers get it. */
-export const sendMessage = (me: string, d: z.output<typeof messageSend>) =>
-  asMember(me, async (tx) => {
+export async function sendMessage(me: string, d: z.output<typeof messageSend>) {
+  await checkTexts(me, d.branch, "message", [d.msgTitle, d.msgText]);
+  await asMember(me, async (tx) => {
     const r = await rights(tx, d.branch);
     if (r.admin || !r.open) throw new NotAllowed();
     if (d.msgCode && !(await codeWorks(tx, d.branch, d.msgCode))) throw new Refused("promo.bad");
@@ -104,6 +106,7 @@ export const sendMessage = (me: string, d: z.output<typeof messageSend>) =>
     });
     if (done) await logForShop(tx, me, d.branch, "message_sent", d.msgTitle);
   });
+}
 
 // ---------- The customer ----------
 /** Turns the messages of one shop off or on again. */

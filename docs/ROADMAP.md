@@ -12,7 +12,7 @@ One phase at a time. A phase is finished when each of its functions in [docs/fun
 | 5. Pickup | Customer accounts, cart, times, cash | A double tap creates only one order | Built. The owners still have to try it |
 | 6. Delivery | Zones, addresses, driver screen | Right price inside a zone, refusal outside | Built. The owners still have to try it |
 | 7. Klopa billing | Packages, free months, invoices | An invoice matches a manual calculation | Built, `tests/billing.test.ts` proves it. The owners still have to try it |
-| 8. Growth | Loyalty, codes, reviews, messages, marketing, reports | One at a time, by demand from shops | Reviews, complaints, promo codes, loyalty, reports and messages are built, `tests/reviews.test.ts`, `tests/codes.test.ts`, `tests/loyalty.test.ts`, `tests/reports.test.ts` and `tests/messages.test.ts` prove it. Next: marketing |
+| 8. Growth | Loyalty, codes, reviews, messages, marketing, reports | One at a time, by demand from shops | All parts are built, `tests/reviews.test.ts`, `tests/codes.test.ts`, `tests/loyalty.test.ts`, `tests/reports.test.ts`, `tests/messages.test.ts` and `tests/marketing.test.ts` prove it |
 
 Real shops are a separate step after staging, with their own database, a paid Vercel plan, a domain, a developer's review and legal advice.
 

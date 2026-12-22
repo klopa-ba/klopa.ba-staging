@@ -14,6 +14,9 @@ export const applicationChoices = () =>
   asVisitor(async (db) => ({
     cities: await db.selectFrom("cities").select(["id", "name"]).where("active", "=", true).orderBy("position").execute(),
     types: await db.selectFrom("business_types").select(["id", "name_bs", "name_en"]).where("active", "=", true).orderBy("position").execute(),
+    /** What Klopa costs, for the text above the form. */
+    from: (await db.selectFrom("packages").select((e) => e.fn.min("price").as("n")).executeTakeFirst())?.n ?? null,
+    months: (await db.selectFrom("billing_settings").select("free_months").executeTakeFirst())?.free_months ?? 0,
   }));
 
 /** Stops somebody who sends the form again and again. */

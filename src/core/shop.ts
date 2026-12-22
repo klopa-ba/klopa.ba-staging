@@ -26,7 +26,7 @@ export const application = z.object({
 });
 
 /** A shop for an owner who is already here, or for a new business with its first owner. */
-export const newShop = z.object({ ...details, city: text(1, 40), types: z.array(z.string()).min(1).max(5), services: z.array(z.enum(SERVICES)).min(1), listed: onOff, application: z.uuid().optional() })
+export const newShop = z.object({ ...details, city: text(1, 40), types: z.array(z.string()).min(1).max(5), services: z.array(z.enum(SERVICES)).min(1), listed: onOff, application: z.uuid().optional(), package: z.string().regex(/^[a-z]{0,20}$/).default("") })
   .and(z.union([
     z.object({ business: z.uuid() }),
     z.object({ business: z.literal("").transform(() => null), company: text(2, 80), owner: text(2, 60), username, password }),

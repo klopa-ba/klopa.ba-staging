@@ -4,11 +4,13 @@ import { formatMoney } from "@/core/menu";
 import { fill, plural } from "@/i18n/texts";
 import { dayLabel, timeLabel } from "@/i18n/when";
 import { openCashDayAction } from "@/server/actions";
+import { readFunctions } from "@/server/billing";
 import { readCash } from "@/server/cash";
 import { shopFrames } from "@/server/shop-frame";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionButton } from "@/ui/ActionButton";
 import { CashForm, PrintButton } from "@/ui/CashForm";
+import { FunctionOff } from "@/ui/FunctionOff";
 import { Pill, WorkTitle } from "@/ui/kit";
 
 export const instant = false; // private page: read fresh for each person
@@ -16,7 +18,9 @@ const signed = (n: number) => (n < 0 ? `−${formatMoney(-n)}` : formatMoney(n))
 
 /** The cash of pickup orders, day by day, and closing the day. Only owners and managers. */
 export default async function CashPage(props: ShopProps) {
-  const { me, lang, t, shop, role, base } = await openShop(props, true), [frame] = await shopFrames(me.id, [{ ...shop, role }]);
+  const { me, lang, t, shop, role, base } = await openShop(props, true);
+  if (!(await readFunctions(me.id, shop.id)).cash) return <FunctionOff lang={lang} me={me.id} branch={shop.id} name="cash" owner={role === "owner"} canAsk={!props.as} base={base} />;
+  const [frame] = await shopFrames(me.id, [{ ...shop, role }]);
   if (!frame.cash) redirect(base);
   const query = (await props.searchParams)?.day, c = await readCash(me.id, shop.id, typeof query === "string" ? query : ""), { chosen, today } = c, closed = chosen.closed;
   return (

@@ -2,6 +2,20 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 16. Packages, free months and invoices of Klopa (2026-12-22)
+
+- **Business:** New page “Plan and invoices” for the owner: what the shop pays, the bill for this month, all plans and prices, and invoices that can be printed.
+- **Business:** The owner can request another plan or a service. Nothing changes until Klopa approves, and the answer and new invoices arrive under “Notifications”.
+- **Business:** When the owner asks for other services, the current and the new monthly price are shown. Managers and staff do not see prices.
+- **Business:** The daily offer, menu languages and the cash page work only when they are in the subscription and switched on. Otherwise the page says why, and the owner can request them.
+- **Admin:** New page “Invoices”: at the end of the month prepare the invoices of all shops, add a line or a discount, send them and mark the paid ones. The list can be downloaded for Excel.
+- **Admin:** A sent invoice can no longer be changed or deleted. No email is sent yet: the shop sees the invoice in its portal.
+- **Admin:** New page “Plans and prices”: names, prices and services of the three plans, the price of each service and the number of free months.
+- **Admin:** Every shop has a tab “Plan and invoices” with agreed prices and the free period, and a tab “Functions” with switches.
+- **Admin:** The list of shops shows the plan, the bill of this month and the debt, and can show who is late and whose free period ends. The first page shows turnover and income.
+- **Admin:** The settings have Klopa's details for invoices, the days to pay and 17% VAT, which is off at the start.
+- **Guests:** Above the registration form it says how many months are free and where the prices start.
+
 ## 15. Delivery: zones, addresses and the driver (2026-12-22)
 
 - **Guests:** Customers save an address and mark it on a real street map. They can have several, and later just choose one.

@@ -7,14 +7,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | Phase | Done | Partly | Not started | All |
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
-| 2 | 43 | 15 | 0 | 58 |
+| 2 | 44 | 14 | 0 | 58 |
 | 3 | 25 | 3 | 0 | 28 |
 | 4 | 46 | 3 | 0 | 49 |
 | 5 | 18 | 5 | 0 | 23 |
 | 6 | 8 | 0 | 0 | 8 |
-| 7 | 0 | 0 | 17 | 17 |
+| 7 | 16 | 1 | 0 | 17 |
 | 8 | 0 | 1 | 38 | 39 |
-| **All** | 145 | 28 | 55 | 228 |
+| **All** | 162 | 28 | 38 | 228 |
 
 10 functions are not needed in staging and are not counted. Their note says why.
 
@@ -108,7 +108,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-SERVICES-2 | Ask for other services | 2 | Done | Done |  |
 | B-SERVICES-3 | Marketplace or direct link | 2 | Done | Done |  |
 | B-SERVICES-4 | Links and QR codes per service | 2 | Partly | Done | For the menu and the daily offer. The link of the menu also leads to delivery and pickup, but there is no separate card for each service yet. |
-| B-SERVICES-5 | A function that is off | 7 | – | – |  |
+| B-SERVICES-5 | A function that is off | 7 | Done | Done |  |
 | B-SERVICES-6 | Optional staff screens | 4 | Done | Done |  |
 | B-MENU-1 | Menu page | 2 | Done | Done |  |
 | B-MENU-2 | Edit live or prepare a draft | 2 | Done | Done |  |
@@ -204,9 +204,9 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-GROW-5 | Ask for a paid place | 8 | – | – |  |
 | B-REPORTS-1 | Reports | 8 | – | – |  |
 | B-REPORTS-2 | Export | 8 | – | – |  |
-| B-BILLING-1 | Package and price | 7 | – | – |  |
-| B-BILLING-2 | Ask for a change | 7 | – | – |  |
-| B-BILLING-3 | Invoices | 7 | – | – |  |
+| B-BILLING-1 | Package and price | 7 | Done | Done |  |
+| B-BILLING-2 | Ask for a change | 7 | Done | Done |  |
+| B-BILLING-3 | Invoices | 7 | Done | Done |  |
 | B-SETTINGS-1 | Shop details | 2 | Done | Done |  |
 | B-SETTINGS-2 | Business types and food | 2 | Done | Done |  |
 | B-SETTINGS-3 | Opening hours | 2 | Done | Done |  |
@@ -218,32 +218,32 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 
 | No. | Function | Phase | Works | Looks | What is missing |
 |---|---|---|---|---|---|
-| A-HOME-1 | Overview | 2 | Partly | Done | Counts what exists. Orders have their own page. Revenue and Klopa's income come with phase 7. |
+| A-HOME-1 | Overview | 2 | Partly | Done | Turnover, Klopa's income and completed orders exist. The list of shops is by number of changes, not by turnover. Income from ads comes in phase 8. |
 | A-HOME-2 | All orders | 4 | Done | Done |  |
-| A-HOME-3 | Notifications | 2 | Partly | Done | Registrations, new shops, requests and reminders. The other kinds come with the services. |
-| A-SHOPS-1 | List of shops | 2 | Partly | Done | No filter by package, because packages come in phase 7. |
+| A-HOME-3 | Notifications | 2 | Partly | Done | Registrations, new shops and customers, requests for services and subscriptions, reminders. The other kinds come in phase 8. |
+| A-SHOPS-1 | List of shops | 2 | Done | Done |  |
 | A-SHOPS-2 | Add a shop | 2 | Done | Done |  |
 | A-SHOPS-3 | Approve, reject, suspend, activate | 2 | Done | Done |  |
-| A-SHOPS-4 | One shop | 2 | Partly | Done | No bill and monthly use. |
+| A-SHOPS-4 | One shop | 2 | Partly | Done | The bill, the debt and monthly use exist. Openings of the menu are not counted yet. |
 | A-SHOPS-5 | Edit the shop's own pages | 2 | Partly | Done | Settings, menu and daily offer. The other pages come with the services. |
 | A-SHOPS-6 | Open as the shop | 2 | Done | Done |  |
 | A-SHOPS-7 | Company data | 2 | Done | Done |  |
-| A-SETUP-1 | Publish services | 2 | Partly | Done | Services, visibility and the owner's agreement. No price and staff screens. |
+| A-SETUP-1 | Publish services | 2 | Partly | Done | Services, visibility, package, price and the owner's agreement. The shop switches staff screens on itself. |
 | A-SETUP-2 | Close a shop's request | 2 | Done | Done |  |
 | A-SETUP-3 | History of services | 2 | Done | Done |  |
-| A-PACKAGE-1 | Change package and extra services | 7 | – | – |  |
-| A-PACKAGE-2 | Free until a date | 7 | – | – |  |
-| A-PACKAGE-3 | Agreed prices | 7 | – | – |  |
-| A-PACKAGE-4 | Answer a request | 7 | – | – |  |
-| A-PACKAGE-5 | Switch functions on or off | 7 | – | – |  |
+| A-PACKAGE-1 | Change package and extra services | 7 | Done | Done |  |
+| A-PACKAGE-2 | Free until a date | 7 | Done | Done |  |
+| A-PACKAGE-3 | Agreed prices | 7 | Done | Done |  |
+| A-PACKAGE-4 | Answer a request | 7 | Done | Done |  |
+| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages and cash. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
 | A-CRM-1 | Notes | 2 | Done | Done |  |
 | A-CRM-2 | Reminder | 2 | Done | Done |  |
-| A-INVOICES-1 | Invoices of a month | 7 | – | – |  |
-| A-INVOICES-2 | Prepare and send | 7 | – | – |  |
-| A-INVOICES-3 | Change a draft | 7 | – | – |  |
-| A-INVOICES-4 | Paid or not paid | 7 | – | – |  |
-| A-INVOICES-5 | Export and print | 7 | – | – |  |
-| A-INVOICES-6 | Price list | 7 | – | – |  |
+| A-INVOICES-1 | Invoices of a month | 7 | Done | Done |  |
+| A-INVOICES-2 | Prepare and send | 7 | Done | Done |  |
+| A-INVOICES-3 | Change a draft | 7 | Done | Done |  |
+| A-INVOICES-4 | Paid or not paid | 7 | Done | Done |  |
+| A-INVOICES-5 | Export and print | 7 | Done | Done |  |
+| A-INVOICES-6 | Price list | 7 | Done | Done |  |
 | A-CUSTOMERS-1 | Customers | 3 | Done | Done |  |
 | A-CUSTOMERS-2 | Block or unblock | 3 | Done | Done |  |
 | A-CUSTOMERS-3 | Complaints | 8 | – | – |  |
@@ -260,8 +260,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-CATALOG-2 | Delete | 2 | Done | Done |  |
 | A-CATALOG-3 | Filters | 2 | Done | Done |  |
 | A-SETTINGS-1 | Platform rules | 2 | Done | Done |  |
-| A-SETTINGS-2 | Klopa's company | 7 | – | – |  |
-| A-SETTINGS-3 | VAT 17% | 7 | – | – |  |
+| A-SETTINGS-2 | Klopa's company | 7 | Done | Done |  |
+| A-SETTINGS-3 | VAT 17% | 7 | Done | Done |  |
 | A-SETTINGS-4 | Switches | 2 | Partly | Done | Approval of shops and English. The other switches come with the services. |
 
 ## Shared functions and demo tools

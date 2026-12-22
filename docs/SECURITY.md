@@ -15,8 +15,8 @@
 | Kitchen | Own shops. Can mark a dish sold out. No reservations or guests | Only what the work needs |
 | Driver | Own shops. Can mark a dish sold out. Only deliveries that are ready, on the way or just finished, with name, phone and address. No reservations, no other orders and no dishes of an order | – |
 | Manager | Own shops. Can change the menu, photos, details and hours | Tables, reports of the shop |
-| Owner | All own shops, accounts, activity. Can change the same as a manager | Reports, invoices |
-| Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
+| Owner | All own shops, accounts, activity. Can change the same as a manager. Only the owner sees what the shop pays and its sent invoices, and can ask for a change | Reports |
+| Admin | All shops, all activity. Can make shops and owners, and change status, services, prices and invoices. Not even Admin can change a sent invoice | – |
 | Customer | Only the own orders, addresses, favourites, notifications and profile. No rights in PostgreSQL: the server works for them and filters by their id | – |
 
 - Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop. Admin can give every owner and staff member a new password and turn the account off, on the page **Nalozi**. The owner sees it in the activity.

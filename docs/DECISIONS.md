@@ -83,3 +83,10 @@ All from 21 December 2026.
 | The driver of an order is a name, not an account | The owner or a waiter often drives |
 | With a saved address, the home page shows only that town | As in the prototype |
 | The floor plan is the code of the prototype, copied by the script | It was already agreed and tried. Writing it again would bring new mistakes |
+| "Send" an invoice shows it in the shop's portal, without an email | We have no email service yet. As in the prototype |
+| A sent invoice is protected by PostgreSQL, also from Admin. Mistakes are corrected on the next one | Numbers and amounts must stay as the shop got them |
+| The free months begin with the approval, not with the registration | A shop does not lose days while it waits for us |
+| An agreed price counts from the first of this month | One month has one price. Older months keep theirs |
+| Menu, orders, tables and reservations change only together with the services of the shop | The price and what works can never be different |
+| Functions of phase 8 are shown as "coming soon" and cannot be bought alone | The packages stay as in the prototype, and nobody pays for something that does not exist |
+| Managers and staff do not see prices or invoices | It is between Klopa and the owner |

@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { formatMoney } from "@/core/menu";
 import { SERVICES } from "@/core/shop";
-import { translator, type Lang } from "@/i18n/texts";
+import { fill, translator, type Lang } from "@/i18n/texts";
 import { applyAction } from "@/server/actions";
 import { applicationChoices } from "@/server/applications";
 import { ActionForm } from "@/ui/ActionForm";
@@ -29,8 +30,10 @@ export default async function RegisterPage({ params }: Props) {
 
 async function Form({ lang }: { lang: Lang }) {
   await connection();
-  const t = translator(lang), { cities, types } = await applicationChoices();
+  const t = translator(lang), { cities, types, from, months } = await applicationChoices();
   return (
+    <>
+    {from !== null && <p className="notice" style={{ marginBottom: 16 }}>{fill(t("partner.sub"), { m: months, s: formatMoney(from) })}</p>}
     <section className="panel">
       <ActionForm lang={lang} action={applyAction} button="apply.send">
         <div className="field-row">
@@ -52,5 +55,6 @@ async function Form({ lang }: { lang: Lang }) {
         <p className="sm muted">{t("apply.privacy")}</p>
       </ActionForm>
     </section>
+    </>
   );
 }

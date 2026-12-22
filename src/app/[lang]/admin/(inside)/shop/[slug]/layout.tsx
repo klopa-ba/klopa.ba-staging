@@ -5,6 +5,7 @@ import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { setStatusAction } from "@/server/actions";
 import { readServices } from "@/server/admin-shops";
+import { readBilling } from "@/server/billing";
 import { guestLink } from "@/server/manage-shops";
 import { getMyShop } from "@/server/my-shops";
 import { ActionButton } from "@/ui/ActionButton";
@@ -24,7 +25,7 @@ const NEXT: Record<string, [string, TextKey, string][]> = {
 export default async function AdminShopLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string; slug: string }> }) {
   const me = await requireAdmin(), { slug, ...p } = await params, lang = p.lang as Lang, t = translator(lang), shop = await getMyShop(me.id, slug);
   if (!shop) notFound();
-  const [{ request }, link] = await Promise.all([readServices(me.id, shop.id), guestLink(slug)]);
+  const [{ request }, link, { waiting }] = await Promise.all([readServices(me.id, shop.id), guestLink(slug), readBilling(me.id, shop.id)]);
   return (
     <>
       <Link href="/shops" className="back"><Icon name="back" />{t("shops.objects")}</Link>
@@ -39,7 +40,7 @@ export default async function AdminShopLayout({ children, params }: { children: 
           {shop.status === "active" && <a className="btn light small" href={link} target="_blank" rel="noopener">{t("services.open")}</a>}
         </div>
       </header>
-      <ShopTabs lang={lang} slug={slug} name={shop.name} asked={Boolean(request)} />
+      <ShopTabs lang={lang} slug={slug} name={shop.name} asked={Boolean(request)} plans={waiting.length} />
       {children}
     </>
   );

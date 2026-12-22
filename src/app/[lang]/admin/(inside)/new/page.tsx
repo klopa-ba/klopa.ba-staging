@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { formatMoney } from "@/core/menu";
 import { SERVICES } from "@/core/shop";
-import { translator, type Lang } from "@/i18n/texts";
+import { fill, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { createShopAction } from "@/server/actions";
 import { getApplication, suggestPassword } from "@/server/applications";
@@ -19,7 +20,7 @@ type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<{ applicat
 
 /** An empty form, or one filled in from an application. */
 export default async function NewShopPage({ params, searchParams }: Props) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), { cities, types, businesses } = await newShopChoices(me.id);
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), { cities, types, businesses, packages, months } = await newShopChoices(me.id);
   const id = (await searchParams).application, a = id && z.uuid().safeParse(id).success ? await getApplication(me.id, id) : null;
   if (id && !a) notFound(); // unknown, or already decided
   return (
@@ -45,6 +46,7 @@ export default async function NewShopPage({ params, searchParams }: Props) {
           <DetailFields lang={lang} shop={a ? { ...a, description_bs: a.description, description_en: "" } : undefined} />
           <Checks label={t("admin.types")} name="types" look="grid" chosen={a?.types} options={types.map((x) => ({ id: x.id, text: say(lang, x) }))} />
           <Checks label={t("shops.services")} name="services" look="tiles" chosen={a?.services ?? ["menu"]} options={SERVICES.map((s) => ({ id: s, text: t(`service.${s}`) }))} />
+          <Select label={t("setup.price")} name="package" hint={`${t("setup.onlyBookings")} ${fill(t("plan.freeMonths"), { n: months })}.`}><option value="">{t("sub.custom")}</option>{packages.map((p) => <option key={p.id} value={p.id}>{say(lang, p)}, {formatMoney(p.price)}/{t("inv.perMonth")}</option>)}</Select>
           <label className="check"><input type="checkbox" name="listed" defaultChecked={a?.listed} />{t("admin.listed")}</label>
         </ActionForm>
       </section>

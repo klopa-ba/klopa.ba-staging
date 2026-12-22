@@ -7,6 +7,7 @@ import { portalFor } from "@/config/portals";
 import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
 import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
+import { agreedPrices, freePeriod, functionSwitch, invoiceLine, invoiceLineOff, invoiceMonth, invoicePaid, invoiceRef, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
 import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers, myPhoto } from "@/core/customer";
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, onlineOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
@@ -19,6 +20,7 @@ import { getAdmin, getAdminPassword, getCustomer, getMember, getReadyCustomer } 
 import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
+import { answerPlan, askPlan, saveFree, saveKlopa, savePlan, savePriceList, savePrices, switchFunction, switchVat } from "./billing";
 import { addByStaff, blockPhone, blockTime, chooseTables, freeTime, pauseService, refuseBooking, reportPhone, saveApproval, saveRules as saveBookingRules, unblockPhone, visitStep } from "./bookings";
 import { closeCashDay, openCashDay } from "./cash";
 import { askForCode, markMySeen, saveFirstDetails, saveMyDetails, saveMyOffers, saveMyPhoto, setHeart, signInWithCode } from "./customer";
@@ -30,6 +32,7 @@ import { decideCustomer } from "./customers";
 import { chooseAddress, deleteAddress, publishMap, saveAddress, saveZonePrices } from "./delivery";
 import { cancelMine, reserve } from "./guest-bookings";
 import { callFromTable, endVisit, orderFromTable } from "./guest-orders";
+import { addInvoiceLine, deleteInvoice, prepareInvoices, removeInvoiceLine, sendInvoice, sendInvoices, setInvoicePaid } from "./invoices";
 import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, deleteGroup, moveCategory, saveCategory, saveDaily, saveDish, saveGroup, setAvailable, setRecommended } from "./menu";
 import { allowed, visitorAddress } from "./limits";
@@ -102,8 +105,9 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   reason: "error.choose", reason_text: "error.reason", missing: "error.missing", late_order: "error.late", late_pickup: "error.late", total: "error.cart", change: "error.changeFrom", counted: "error.counted", cashNote: "error.tooLong", photo: "error.photo", code: "login.badCode",
   session_minutes: "error.numbers", call_pause: "error.numbers", order_pause: "error.numbers", remind_minutes: "error.numbers", escalate_minutes: "error.numbers", close_minutes: "error.limits",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
+  prices: "error.price", free: "error.day", amount: "error.price", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
 };
-const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens"];
+const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 
 /** The first wrong field. For a choice between two forms Zod hides it one level deeper. */
 function wrongField(issue: z.core.$ZodIssue | undefined): string {
@@ -361,3 +365,21 @@ export async function markSeenAction(): Promise<void> {
   const me = await getAdmin();
   if (me) await markSeen(me.id);
 }
+
+// Packages, free months and invoices. The owner only asks, everything else is done by Admin.
+export const askPlanAction = async (_: ActionResult, data: FormData) => run(await owner(), planAsk, data, askPlan);
+export const answerPlanAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), planAnswer, data, answerPlan);
+export const savePlanAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), planChange, data, savePlan);
+export const saveFreeAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), freePeriod, data, saveFree);
+export const savePricesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), agreedPrices, data, savePrices);
+export const switchFunctionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), functionSwitch, data, switchFunction);
+export const savePriceListAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), priceList, data, savePriceList);
+export const saveKlopaAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), klopaCompany, data, saveKlopa);
+export const switchVatAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), vatSwitch, data, switchVat);
+export const prepareInvoicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceMonth, data, prepareInvoices);
+export const sendInvoicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceMonth, data, sendInvoices);
+export const sendInvoiceAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceRef, data, sendInvoice);
+export const addInvoiceLineAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceLine, data, addInvoiceLine);
+export const removeInvoiceLineAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceLineOff, data, removeInvoiceLine);
+export const deleteInvoiceAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceRef, data, deleteInvoice);
+export const setInvoicePaidAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoicePaid, data, setInvoicePaid);

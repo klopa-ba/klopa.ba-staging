@@ -1,10 +1,12 @@
 import { CARD_TEXTS, MENU_LANG_IDS, MENU_LANGS } from "@/core/languages";
 import { fill } from "@/i18n/texts";
 import { switchLanguageAction } from "@/server/actions";
+import { readFunctions } from "@/server/billing";
 import { readLanguages } from "@/server/languages";
 import { guestLink } from "@/server/manage-shops";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionButton } from "@/ui/ActionButton";
+import { FunctionOff } from "@/ui/FunctionOff";
 import { Pill, WorkTitle } from "@/ui/kit";
 import { QrCard } from "@/ui/QrCard";
 import { TranslateForm } from "@/ui/TranslateForm";
@@ -13,7 +15,9 @@ export const instant = false; // private page: read fresh for each person
 
 /** The menu in German and Turkish: which languages guests can choose, the translations, and a QR code for each language. */
 export default async function LanguagesPage(props: ShopProps) {
-  const { me, lang, t, shop } = await openShop(props, true), [page, link] = await Promise.all([readLanguages(me.id, shop.id), guestLink(shop.slug)]);
+  const { me, lang, t, shop, role, base, klopa } = await openShop(props, true);
+  if (!klopa && !(await readFunctions(me.id, shop.id)).languages) return <FunctionOff lang={lang} me={me.id} branch={shop.id} name="languages" owner={role === "owner"} canAsk={!props.as} base={base} />;
+  const [page, link] = await Promise.all([readLanguages(me.id, shop.id), guestLink(shop.slug)]);
   const free = MENU_LANG_IDS.filter((l) => !page.languages.includes(l));
   return (
     <>

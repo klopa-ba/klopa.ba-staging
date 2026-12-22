@@ -1,0 +1,287 @@
+import { PGlite } from "@electric-sql/pglite";
+import { Kysely, PGliteDialect } from "kysely";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { openLines, PAID_SERVICES, packageOf, monthly } from "@/core/billing";
+import * as form from "@/core/billing-input";
+import { servicesPublished, servicesRequest } from "@/core/admin-input";
+import type { TextKey } from "@/i18n/texts";
+import { migrate, seed } from "../scripts/local-db";
+import { seedAccounts } from "../scripts/seed-accounts";
+
+/* Subscriptions, free months and invoices with the real server code and the rules of PostgreSQL. For the code it is the 22nd of December 2026.
+   The amounts are calculated by hand: see the comments. PostgreSQL has its own clock, so what works "now" is tested with lines that are long over or never end. */
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], get: () => undefined, set: () => undefined, delete: () => undefined }) }));
+const bill = await import("@/server/billing"), inv = await import("@/server/invoices"), shops = await import("@/server/admin-shops"), manage = await import("@/server/manage-shops"), { Refused, NotAllowed } = await import("@/server/accounts"), { readShopNews } = await import("@/server/shop-news"), { getPublicShop } = await import("@/server/menu"), { switchLanguage } = await import("@/server/languages"), { shopFrames } = await import("@/server/shop-frame"), { readNews } = await import("@/server/overview"), { applicationChoices } = await import("@/server/applications");
+
+const [ROMA, PANONIKA, HAN, NANE, PARK] = [1, 2, 3, 4, 5].map((n) => `00000000-0000-4000-8000-00000000010${n}`), NOV = "2026-11", DEC = "2026-12";
+let db: PGlite, empty: Blob, me: Record<string, string>;
+beforeAll(async () => {
+  db = await PGlite.create();
+  await migrate(db);
+  await seed(db);
+  await seedAccounts(db);
+  await db.exec(`delete from subscription_lines; delete from shop_billing;
+    insert into subscription_lines (branch_id, package, service, price, from_day) values
+      ('${ROMA}', 'sales', null, 5900, '2026-10-01'), ('${PANONIKA}', null, 'menu', 900, '2026-10-10'), ('${PANONIKA}', null, 'tables', 1900, '2026-10-10'),
+      ('${HAN}', null, 'menu', 900, '2026-11-11'), ('${HAN}', null, 'orders', 2000, '2026-11-11'), ('${NANE}', 'start', null, 1700, '2026-10-05'), ('${NANE}', null, 'reservations', 1200, '2026-11-20'),
+      ('${PARK}', null, 'menu', 900, '2026-11-01'), ('${PARK}', null, 'reservations', 1200, '2026-11-01');
+    insert into shop_billing (branch_id, free_until) values ('${ROMA}', '2026-10-31'), ('${PANONIKA}', '2026-11-15'), ('${PARK}', '2026-12-31')`);
+  empty = await db.dumpDataDir("none");
+}, 60_000);
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T11:00:00Z") });
+  db = await PGlite.create({ loadDataDir: empty });
+  (globalThis as Record<string, unknown>).klopaDb = new Kysely({ dialect: new PGliteDialect({ pglite: db }) });
+  me = Object.fromEntries((await db.query<{ username: string; id: string }>("select username, id from users where username is not null")).rows.map((r) => [r.username, r.id]));
+}, 30_000);
+
+const refused = (key: TextKey) => new Refused(key), admin = () => me["klopa.admin"], owner = () => me["roma.vlasnik"];
+const plan = async (shop: string) => (await bill.readBilling(admin(), shop)).plan;
+const short = async (shop: string) => (await plan(shop)).lines.map((l) => `${l.ref} ${l.from}${l.to ? `–${l.to}` : ""} ${l.price}`).sort();
+const prepared = async () => { await inv.prepareInvoices(admin(), { month: NOV }); return (await inv.readMonth(admin(), NOV)).list; };
+const of = (list: Awaited<ReturnType<typeof prepared>>, shop: string) => list.find((i) => i.branch === shop)!;
+const company = (change = {}) => bill.saveKlopa(admin(), form.klopaCompany.parse({ name: "Klopa d.o.o.", address: "Test 1", jib: "4200000000001", vat_no: "", account: "111 222", bank: "Banka", email: "", due_days: "15", ...change }));
+/** One query as this person or as a visitor, undone afterwards. */
+async function as(who: string, query: string, values: unknown[] = []) {
+  let rows: Record<string, unknown>[] = [], changed = 0;
+  await db.transaction(async (tx) => {
+    if (who !== "visitor") await tx.query("select set_config('app.user_id', $1, true)", [me[who]]);
+    await tx.exec(`set local role ${who === "visitor" ? "anon" : "app_member"}`);
+    const r = await tx.query<Record<string, unknown>>(query, values);
+    rows = r.rows; changed = r.affectedRows ?? 0;
+    await tx.rollback();
+  });
+  return { rows, changed };
+}
+
+describe("an invoice matches a manual calculation", () => {
+  test("November of all five shops", async () => {
+    const list = await prepared(), net = (shop: string) => of(list, shop)?.sum.net;
+    expect(net(ROMA)).toBe(5900); // a whole month
+    expect(net(PANONIKA)).toBe(1400); // free until the 15th: 9,00 × 15/30 + 19,00 × 15/30 = 4,50 + 9,50
+    expect(net(HAN)).toBe(1933); // from the 11th, 20 days: 9,00 × 20/30 + 20,00 × 20/30 = 6,00 + 13,33
+    expect(net(NANE)).toBe(2140); // 17,00 + 12,00 × 11/30 = 17,00 + 4,40
+    expect(net(PARK)).toBeUndefined(); // free, so there is no invoice
+    expect(of(list, ROMA)).toMatchObject({ status: "draft", no: "", sum: { rate: 0, vat: 0, total: 5900 } });
+  });
+  test("with VAT, a line by hand and a discount: 59,00 + 25,00 − 10,00 = 74,00, VAT 12,58, total 86,58", async () => {
+    await bill.switchVat(admin(), { on: true });
+    const { id } = of(await prepared(), ROMA);
+    await inv.addInvoiceLine(admin(), form.invoiceLine.parse({ id, lineText: "Štampa QR kartica", amount: "25" }));
+    await inv.addInvoiceLine(admin(), form.invoiceLine.parse({ id, lineText: "Popust", amount: "-10" }));
+    await inv.sendInvoice(admin(), { id });
+    expect((await inv.readInvoice(owner(), id))!.sum).toEqual({ net: 7400, rate: 17, vat: 1258, total: 8658 });
+  });
+  test("the running month is only an estimate", async () => {
+    await expect(inv.prepareInvoices(admin(), { month: DEC })).rejects.toEqual(refused("inv.nothing"));
+    const month = await inv.readMonth(admin(), DEC);
+    expect([month.live, month.list, month.estimate.map((e) => [e.name, e.sum.net])]).toEqual([true, [], [["Pizzeria Roma", 5900], ["Kod Nane", 2900], ["Soni Han", 2900], ["Panonika", 2800], ["Bistro Park", 0]].map(([name, n]) => [expect.stringContaining(String(name).split(" ").at(-1)!), n])]);
+  });
+});
+
+describe("sending and paying", () => {
+  test("nobody gets two invoices for a month", async () => {
+    expect(await prepared()).toHaveLength(4);
+    await expect(inv.prepareInvoices(admin(), { month: NOV })).rejects.toEqual(refused("inv.nothing"));
+    await expect(db.query("insert into invoices (branch_id, month, lines) values ($1, $2, '[]')", [ROMA, NOV])).rejects.toThrow(/duplicate key/);
+  });
+  test("numbers follow each other without a gap, also after a deleted draft", async () => {
+    const list = await prepared(), numbers = async () => (await inv.readMonth(admin(), NOV)).list.map((i) => i.no).sort();
+    await inv.sendInvoice(admin(), { id: of(list, NANE).id });
+    expect(await inv.deleteInvoice(admin(), { id: of(list, HAN).id })).toBe("/invoices");
+    await inv.sendInvoices(admin(), { month: NOV });
+    expect(await numbers()).toEqual(["001/2026", "002/2026", "003/2026"]);
+    await prepared();
+    await inv.sendInvoices(admin(), { month: NOV });
+    expect(await numbers()).toEqual(["001/2026", "002/2026", "003/2026", "004/2026"]);
+    await expect(inv.sendInvoices(admin(), { month: NOV })).rejects.toEqual(refused("inv.nothing"));
+  });
+  test("a sent invoice stays as it was", async () => {
+    await company();
+    const { id } = of(await prepared(), ROMA);
+    await inv.sendInvoice(admin(), { id });
+    const before = await inv.readInvoice(admin(), id);
+    expect(before).toMatchObject({ no: "001/2026", sent: "2026-12-22", due: "2027-01-06", seller: { name: "Klopa d.o.o." }, buyer: { name: "Test Roma d.o.o." } });
+    await company({ name: "Nova firma" });
+    await bill.switchVat(admin(), { on: true });
+    await db.exec(`update packages set name_bs = 'Drugo', price = 1 where id = 'sales'; update branches set name = 'Novo ime' where id = '${ROMA}'`);
+    const after = await inv.readInvoice(admin(), id);
+    expect([after!.seller, after!.buyer, after!.lines, after!.sum]).toEqual([before!.seller, before!.buyer, before!.lines, before!.sum]);
+    for (const work of [inv.addInvoiceLine(admin(), { id, lineText: "Xx", amount: 100 }), inv.removeInvoiceLine(admin(), { id, n: 0, was: "" })]) await expect(work).rejects.toEqual(refused("inv.sentAlready"));
+    await expect(inv.deleteInvoice(admin(), { id })).rejects.toBeInstanceOf(NotAllowed);
+    // Also not with a direct command in the database.
+    for (const change of ["total = 1", "lines = '[]'", "number = 9", "status = 'draft'", "due_on = '2030-01-01'"]) await expect(db.query(`update invoices set ${change} where id = $1`, [id])).rejects.toThrow();
+    await expect(db.query("delete from invoices where id = $1", [id])).rejects.toThrow();
+  });
+  test("late after the due date, then paid and back", async () => {
+    const { id } = of(await prepared(), ROMA), shown = async () => (await inv.readInvoice(owner(), id))!.shown;
+    await inv.sendInvoice(admin(), { id });
+    vi.setSystemTime(new Date("2027-01-06T12:00:00Z"));
+    expect(await shown()).toBe("sent");
+    vi.setSystemTime(new Date("2027-01-07T12:00:00Z"));
+    expect([await shown(), (await inv.readOpen(admin())).open.map((i) => i.no)]).toEqual(["overdue", ["001/2026"]]);
+    await inv.setInvoicePaid(admin(), { id, paid: true });
+    expect(await inv.readInvoice(owner(), id)).toMatchObject({ shown: "paid", paid: "2027-01-07" });
+    await expect(inv.setInvoicePaid(admin(), { id, paid: true })).rejects.toBeInstanceOf(NotAllowed);
+    await inv.setInvoicePaid(admin(), { id, paid: false });
+    expect(await shown()).toBe("overdue");
+  });
+  test("a discount cannot make an invoice negative", async () => {
+    const { id } = of(await prepared(), PANONIKA); // 14,00
+    await expect(inv.addInvoiceLine(admin(), { id, lineText: "Popust", amount: -1401 })).rejects.toEqual(refused("error.negative"));
+    await inv.addInvoiceLine(admin(), { id, lineText: "Popust", amount: -1400 });
+    await expect(inv.removeInvoiceLine(admin(), { id, n: 0, was: "Popust" })).rejects.toBeInstanceOf(NotAllowed); // a line of the subscription
+    await inv.removeInvoiceLine(admin(), { id, n: 2, was: "Popust" });
+    expect((await inv.readInvoice(admin(), id))!.sum.net).toBe(1400);
+  });
+  test("the owner sees it in the portal and in the notifications, but no drafts", async () => {
+    const { id } = of(await prepared(), ROMA);
+    expect([await inv.shopInvoices(owner(), ROMA), await inv.readInvoice(owner(), id)]).toEqual([[], null]);
+    await inv.sendInvoice(admin(), { id });
+    await db.exec("alter table invoices disable trigger user; update invoices set sent_at = now() where status = 'sent'"); // PostgreSQL has the real clock
+    expect((await inv.shopInvoices(owner(), ROMA)).map((i) => i.no)).toEqual(["001/2026"]);
+    expect(await inv.readInvoice(owner(), id, PANONIKA)).toBeNull();
+    expect((await readShopNews(owner(), ROMA)).find((n) => n.kind === "invoice")).toMatchObject({ no: "001/2026", total: 5900, page: `billing/${id}` });
+    expect((await readShopNews(me["roma.konobar"], ROMA)).filter((n) => n.kind === "invoice")).toEqual([]);
+  });
+});
+
+describe("the subscription", () => {
+  test("another package: the new one from today, the old one until the end of the month", async () => {
+    await bill.savePlan(admin(), { branch: NANE, pack: "sales", extras: [] });
+    expect(await short(NANE)).toEqual(["reservations 2026-11-20–2027-01-01 1200", "sales 2026-12-22 5900", "start 2026-10-05–2027-01-01 1700"]);
+    await expect(bill.savePlan(admin(), { branch: NANE, pack: "sales", extras: [] })).rejects.toEqual(refused("sub.noChange"));
+  });
+  test("a service that guests use cannot be taken away", async () => {
+    await expect(bill.savePlan(admin(), { branch: ROMA, pack: "start", extras: [] })).rejects.toEqual(refused("sub.inUse"));
+    await expect(bill.savePlan(admin(), { branch: NANE, pack: "start", extras: ["reports"] })).rejects.toBeInstanceOf(NotAllowed); // not built yet
+  });
+  test("an agreed price counts from this month", async () => {
+    const line = (await plan(ROMA)).lines[0].id;
+    await bill.savePrices(admin(), { branch: ROMA, prices: { [line]: 5000 } });
+    expect(await short(ROMA)).toEqual(["sales 2026-10-01–2026-12-01 5900", "sales 2026-12-01 5000"]);
+    expect(of(await prepared(), ROMA).sum.net).toBe(5900);
+    await expect(bill.savePrices(admin(), { branch: ROMA, prices: { [line]: 1 } })).rejects.toEqual(refused("setup.stale"));
+  });
+  test("the owner asks, Admin approves or declines", async () => {
+    const ask = (kind: string, ref: string) => bill.askPlan(owner(), form.planAsk.parse({ branch: ROMA, kind, ref }));
+    await ask("package", "all"); await ask("package", "all");
+    for (const [kind, ref] of [["package", "sales"], ["package", "none"], ["on", "languages"], ["on", "reports"], ["on", "orders"], ["off", "languages"], ["function", "daily"]]) await expect(ask(kind, ref)).rejects.toBeInstanceOf(NotAllowed);
+    const { waiting } = await bill.readBilling(admin(), ROMA);
+    expect(waiting).toHaveLength(1);
+    expect((await readNews(admin())).filter((n) => n.title === "feed.planAsk")).toHaveLength(1);
+    expect(packageOf((await plan(ROMA)).lines)).toBe("sales");
+    await expect(bill.answerPlan(owner(), { branch: ROMA, id: waiting[0].id, yes: true })).rejects.toBeInstanceOf(NotAllowed);
+    await bill.answerPlan(admin(), { branch: ROMA, id: waiting[0].id, yes: true });
+    expect(packageOf((await plan(ROMA)).lines)).toBe("all");
+    await expect(bill.answerPlan(admin(), { branch: ROMA, id: waiting[0].id, yes: false })).rejects.toBeInstanceOf(NotAllowed);
+    await ask("package", "start");
+    const next = (await bill.readBilling(admin(), ROMA)).waiting[0];
+    await expect(bill.answerPlan(admin(), { branch: ROMA, id: next.id, yes: true })).rejects.toEqual(refused("sub.inUse"));
+    await bill.answerPlan(admin(), { branch: ROMA, id: next.id, yes: false });
+    expect([packageOf((await plan(ROMA)).lines), (await bill.readBilling(admin(), ROMA)).waiting]).toEqual(["all", []]);
+  });
+  test("published services change the price", async () => {
+    const now = await shops.readServices(admin(), HAN), publish = (services: string[], pack: string, state: string) => shops.publishServices(admin(), servicesPublished.parse({ branch: HAN, services, listed: "on", agreed: "on", state, package: pack }));
+    await publish(["menu", "pickup", "delivery", "reservations"], "", now.state);
+    expect(await short(HAN)).toEqual(["menu 2026-11-11 900", "orders 2026-11-11 2000", "reservations 2026-12-22 1200"]); // the agreed price stays
+    await expect(publish(["menu"], "", now.state)).rejects.toEqual(refused("setup.stale"));
+    await publish(["menu", "pickup"], "sales", (await shops.readServices(admin(), HAN)).state);
+    expect(await short(HAN)).toEqual(["menu 2026-11-11–2026-12-22 900", "orders 2026-11-11–2026-12-22 2000", "sales 2026-12-22 5900"]);
+    await publish(["reservations"], "sales", (await shops.readServices(admin(), HAN)).state);
+    expect(openLines((await plan(HAN)).lines).map((l) => l.ref)).toEqual(["reservations"]);
+  });
+  test("the owner asks for services with a package, a manager without", async () => {
+    const ask = (who: string, pack?: string) => shops.askServices(who, servicesRequest.parse({ branch: ROMA, services: ["menu", "pickup"], listed: "on", ...(pack === undefined ? {} : { package: pack }) }));
+    await ask(owner(), "all");
+    expect((await shops.readServices(admin(), ROMA)).request?.package).toBe("all");
+    await ask(me["roma.menadzer"], "start");
+    expect((await shops.readServices(admin(), ROMA)).request?.package).toBeNull();
+  });
+  test("free months begin with the approval, and a suspended shop pays until the end of the month", async () => {
+    const status = (s: "active" | "suspended") => manage.setStatus(admin(), { branch: NANE, status: s, listed: true } as Parameters<typeof manage.setStatus>[1]);
+    await db.exec(`delete from shop_billing where branch_id = '${NANE}'; update branches set status = 'pending' where id = '${NANE}'`);
+    expect(of(await prepared(), NANE)).toBeUndefined();
+    await status("active");
+    expect((await plan(NANE)).freeUntil).toBe("2027-03-22");
+    expect(await short(NANE)).toEqual(["reservations 2026-12-22 1200", "start 2026-12-22 1700"]);
+    await status("suspended");
+    expect(await short(NANE)).toEqual(["reservations 2026-12-22–2027-01-01 1200", "start 2026-12-22–2027-01-01 1700"]);
+    await expect(bill.savePlan(admin(), { branch: NANE, pack: "all", extras: [] })).rejects.toEqual(refused("sub.suspended"));
+    await status("active");
+    expect(await short(NANE)).toEqual(["reservations 2026-12-22 1200", "start 2026-12-22 1700"]);
+    expect((await plan(NANE)).freeUntil).toBe("2027-03-22");
+  });
+  test("new prices are for new subscriptions, and a used service stays in its package", async () => {
+    const list = (inside: string[], price = "79") => form.priceList.parse({ ids: "start,sales,all", free_months: "0", inside, "start-name": "Start", "start-name_en": "", "start-price": "17", "sales-name": "Prodaja", "sales-name_en": "Sales", "sales-price": price, "all-name": "Sve", "all-name_en": "", "all-price": "99", ...Object.fromEntries(PAID_SERVICES.map((s) => [`svc-${s}`, "10"])) });
+    const sales = ["languages", "orders", "tables", "reservations"].map((s) => `sales:${s}`);
+    await expect(bill.savePriceList(admin(), list(sales.slice(0, 1)))).rejects.toEqual(refused("plans.inUse"));
+    expect((await bill.readBilling(admin(), ROMA)).prices.packages[1].price).toBe(5900);
+    await bill.savePriceList(admin(), list(sales));
+    expect([monthly((await plan(ROMA)).lines), (await bill.readBilling(admin(), ROMA)).prices.packages[1].price, (await applicationChoices()).from, (await applicationChoices()).months]).toEqual([5900, 7900, 1700, 0]);
+  });
+});
+
+describe("what is paid works, and what is off does not", () => {
+  const has = async (who: string, name: string, shop = ROMA) => (await as(who, "select private.has_function($1, $2) as ok", [shop, name])).rows[0].ok;
+  test("the daily offer and languages for guests", async () => {
+    await db.exec(`update branches set languages = '{de}' where id in ('${ROMA}', '${PANONIKA}'); update dishes set weekdays = '{0,1,2,3,4,5,6}', category_id = null, old_price = null where id = '00000000-0000-4000-8000-000000003001'`);
+    const daily = async () => (await as("visitor", "select id from dishes where branch_id = $1 and weekdays is not null", [ROMA])).rows.length;
+    expect(await daily()).toBeGreaterThan(0);
+    expect([(await getPublicShop("pizzeria-roma"))!.languages, await has("visitor", "daily"), await has("visitor", "languages", PANONIKA)]).toEqual([["de"], true, false]);
+    for (const name of ["daily", "languages", "cash"] as const) await bill.switchFunction(admin(), { branch: ROMA, name, on: false });
+    expect([(await getPublicShop("pizzeria-roma"))!.languages, await has("visitor", "daily"), await has("roma.vlasnik", "cash")]).toEqual([[], false, false]);
+    expect(await daily()).toBe(0);
+    const [frame] = await shopFrames(owner(), [{ id: ROMA, slug: "pizzeria-roma", name: "Roma", status: "active", services: ["menu", "pickup"], role: "owner" }]);
+    expect([frame.daily, frame.languages, frame.cash]).toEqual([false, false, false]);
+    await expect(switchLanguage(owner(), { branch: ROMA, lang: "tr", on: true })).rejects.toEqual(refused("mod.needPaid"));
+    await expect(bill.switchFunction(owner(), { branch: ROMA, name: "daily", on: true })).rejects.toBeInstanceOf(NotAllowed);
+    await expect(bill.switchFunction(admin(), { branch: PANONIKA, name: "languages", on: true })).rejects.toEqual(refused("mod.needPaid"));
+    // The owner can ask for what is paid but off.
+    await bill.askPlan(owner(), { branch: ROMA, kind: "function", ref: "languages" });
+    await bill.answerPlan(admin(), { branch: ROMA, id: (await bill.readBilling(admin(), ROMA)).waiting[0].id, yes: true });
+    expect(await has("visitor", "languages")).toBe(true);
+  });
+  test("a subscription that is over does not work any more", async () => {
+    await db.exec(`update subscription_lines set to_day = '2026-10-02' where branch_id = '${ROMA}'`);
+    expect([await has("visitor", "daily"), await has("visitor", "cash")]).toEqual([false, true]);
+  });
+});
+
+describe("who may see and change what", () => {
+  test("a visitor sees only packages and the number of free months", async () => {
+    expect((await as("visitor", "select id from packages")).rows).toHaveLength(3);
+    expect((await as("visitor", "select free_months from billing_settings")).rows).toHaveLength(1);
+    for (const query of ["select account from billing_settings", ...["service_prices", "subscription_lines", "shop_billing", "plan_requests", "invoices"].map((t) => `select * from ${t}`)]) await expect(as("visitor", query)).rejects.toThrow(/permission denied/);
+  });
+  test("only the owner of the shop reads its subscription, and the staff nothing about money", async () => {
+    await prepared();
+    await inv.sendInvoices(admin(), { month: NOV });
+    for (const table of ["subscription_lines", "shop_billing", "invoices"]) {
+      const seen = async (who: string) => new Set((await as(who, `select branch_id from ${table}`)).rows.map((r) => r.branch_id));
+      expect(await seen("roma.vlasnik")).toEqual(new Set([ROMA, PANONIKA])); // both shops belong to one business
+      expect((await seen("sonihan.vlasnik")).has(ROMA)).toBe(false);
+      for (const who of ["roma.menadzer", "roma.konobar", "roma.kuhinja"]) expect(await seen(who)).toEqual(new Set());
+      expect((await seen("klopa.admin")).size).toBeGreaterThan(2);
+    }
+  });
+  test("only Admin changes it", async () => {
+    await prepared();
+    for (const who of ["roma.vlasnik", "roma.konobar", "panonika.tablet"]) {
+      for (const change of ["packages set price = 1", "service_prices set price = 1", "billing_settings set free_months = 9", "subscription_lines set price = 1", "shop_billing set free_until = '2030-01-01'", "invoices set lines = '[]'"]) expect((await as(who, `update ${change}`)).changed).toBe(0);
+      await expect(as(who, "insert into subscription_lines (branch_id, service, price, from_day) values ($1, 'languages', 0, '2026-12-01')", [ROMA])).rejects.toThrow(/row-level security/);
+      await expect(as(who, "insert into invoices (branch_id, month, lines) values ($1, '2026-12', '[]')", [ROMA])).rejects.toThrow(/row-level security/);
+      expect((await as(who, "delete from subscription_lines")).changed).toBe(0);
+    }
+    for (const work of [bill.savePlan(owner(), { branch: ROMA, pack: "all", extras: [] }), bill.saveFree(owner(), { branch: ROMA, free: "2030-01-01" }), inv.prepareInvoices(owner(), { month: NOV }), bill.switchVat(owner(), { on: true })]) await expect(work).rejects.toBeInstanceOf(NotAllowed);
+  });
+  test("only the owner asks, only for the own shop, and cannot approve it", async () => {
+    const ASK = "insert into plan_requests (branch_id, kind, ref, user_id) values ($1, 'package', 'all', $2)";
+    expect((await as("roma.vlasnik", ASK, [ROMA, owner()])).changed).toBe(1);
+    for (const [who, shop, user] of [["roma.vlasnik", HAN, "roma.vlasnik"], ["roma.vlasnik", ROMA, "klopa.admin"], ["roma.menadzer", ROMA, "roma.menadzer"], ["klopa.admin", ROMA, "klopa.admin"]]) await expect(as(who, ASK, [shop, me[user]])).rejects.toThrow(/row-level security/);
+    await expect(as("roma.vlasnik", "insert into plan_requests (branch_id, kind, ref, user_id, status) values ($1, 'package', 'all', $2, 'approved')", [ROMA, owner()])).rejects.toThrow(/permission denied/);
+    await bill.askPlan(owner(), { branch: ROMA, kind: "package", ref: "all" });
+    expect((await as("roma.vlasnik", "update plan_requests set status = 'approved', answered_at = now()")).changed).toBe(0);
+  });
+});

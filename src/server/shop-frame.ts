@@ -16,14 +16,14 @@ export async function shopFrames(me: string, shops: Listed[]) {
   if (!only.length) return [];
   const [ahead, orders, unread, extra, cash] = await Promise.all([
     bookingsAhead(me, only), newOrders(me), unreadNews(me, only),
-    asMember(me, async (db) => new Map((await db.selectFrom("branches as b").leftJoin("order_rules as r", "r.branch_id", "b.id").select(["b.id", "b.accepting", sql<string[] | null>`r.screens`.as("screens")]).where("b.id", "in", only).execute()).map((b) => [b.id, b]))),
+    asMember(me, async (db) => new Map((await db.selectFrom("branches as b").leftJoin("order_rules as r", "r.branch_id", "b.id").select(["b.id", "b.accepting", sql<string[] | null>`r.screens`.as("screens"), sql<boolean>`private.has_function(b.id, 'daily')`.as("daily"), sql<boolean>`private.has_function(b.id, 'languages')`.as("languages"), sql<boolean>`private.has_function(b.id, 'cash')`.as("cash_on")]).where("b.id", "in", only).execute()).map((b) => [b.id, b]))),
     asMember(me, async (db) => new Set((await db.selectFrom("orders").select("branch_id").distinct().where("channel", "<>", "tables").where("branch_id", "in", only).execute()).map((o) => o.branch_id))),
   ]);
   return Promise.all(shops.map(async ({ id, slug, name, status, services, role }) => {
     const mine = ahead.filter((b) => b.branch === id), open = orders.get(id), tables = services.includes("tables"), pickup = services.includes("pickup"), delivery = services.includes("delivery"), online = pickup || delivery, sells = tables || online, x = extra.get(id);
     return {
       id, slug, name, status, manages: canManage(role), link: await guestLink(slug), books: canHost(role) && (services.includes("reservations") || mine.length > 0), waiting: mine.filter((b) => b.waiting).length,
-      serves: canServe(role), orders: canServe(role) && (sells || Boolean(open)), sells: canServe(role) && sells, delivery: delivery && canManage(role), drives: role === "driver" && delivery, cash: canManage(role) && (online || cash.has(id)), tables: tables && canManage(role), newOrders: open?.waiting ?? 0, accepting: x?.accepting ?? true,
+      serves: canServe(role), orders: canServe(role) && (sells || Boolean(open)), sells: canServe(role) && sells, delivery: delivery && canManage(role), drives: role === "driver" && delivery, cash: canManage(role) && (online || cash.has(id)) && (x?.cash_on ?? true), daily: x?.daily ?? false, languages: canManage(role) && (x?.languages ?? false), owner: role === "owner", tables: tables && canManage(role), newOrders: open?.waiting ?? 0, accepting: x?.accepting ?? true,
       screens: SCREENS.filter((s): s is Screen => (x?.screens ?? []).includes(s) && (s === "driver" ? delivery && (canServe(role) || role === "driver") : canServe(role) && (s === "kitchen" ? sells : tables))), news: role === "driver" ? null : unread.get(id) ?? { n: 0, latest: 0 },
     };
   }));

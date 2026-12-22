@@ -1,0 +1,81 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { endOf, isPaid, totals, type BillLine, type InvoiceStatus, type Line, type PaidService, type Prices } from "@/core/billing";
+import { dayPlus } from "@/core/hours";
+import { formatMoney } from "@/core/menu";
+import { fill, plural, translator, type Lang } from "@/i18n/texts";
+import type { Company, Invoice } from "@/server/invoices";
+import { billedName, dateText, lineName, monthName } from "./billing-text";
+import { Icon } from "./Icon";
+import { Logo, Pill, type Tone } from "./kit";
+
+/* Bills and invoices, the same for the shop and for Admin. As in js/business/billing.js of the prototype. */
+
+const signed = (n: number) => (n < 0 ? `−${formatMoney(-n)}` : formatMoney(n));
+
+/** Lines of a bill with the total. `beside` puts a button at the end of a line. */
+export function BillRows({ lang, lines, rate, sum, beside }: { lang: Lang; lines: BillLine[]; rate: number; sum?: { net: number; vat: number; total: number }; beside?: (line: BillLine, n: number) => ReactNode }) {
+  const t = translator(lang), s = sum ?? totals(lines, rate), row = (name: string, value: number, look: string) => <div className={`bill-row ${look}`}><span>{name}</span><small /><b className="num">{signed(value)}</b></div>;
+  const about = (l: BillLine) => {
+    if (l.kind === "manual") return "";
+    const dates = l.days === l.of ? "" : `${dateText(l.from)} – ${dateText(l.until)}, ${fill(t("bill.days"), { a: l.days, b: l.of })}`;
+    const free = l.paid === l.days ? "" : l.paid ? fill(t("bill.partFree"), { n: plural(lang, l.days - l.paid, "days") }) : t("bill.free");
+    return [dates, free].filter(Boolean).join(". ");
+  };
+  return (
+    <div className="bill">
+      {lines.map((l, n) => (
+        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}</span><small className="num">{l.kind !== "manual" && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
+      ))}
+      {!lines.length && <p className="muted sm">{t("bill.empty")}</p>}
+      {rate > 0 && <>{row(t("bill.net"), s.net, "sub")}{row(fill(t("bill.vat"), { n: rate }), s.vat, "sub")}</>}
+      {row(t("inv.total"), s.total, "total")}
+    </div>
+  );
+}
+
+const TONE: Record<InvoiceStatus, Tone> = { draft: "", sent: "blue", overdue: "red", paid: "green" };
+export const InvoicePill = ({ lang, status }: { lang: Lang; status: InvoiceStatus }) => <Pill tone={TONE[status]}>{translator(lang)(`inv.status.${status}`)}</Pill>;
+
+/** The invoice as a document. The same is shown on the page and printed. */
+export function InvoiceDoc({ lang, invoice: i, beside }: { lang: Lang; invoice: Invoice; beside?: (line: BillLine, n: number) => ReactNode }) {
+  const t = translator(lang);
+  const party = (c: Company, title: string) => <div><small>{title}</small><strong>{c.name}</strong><span>{c.address}</span>{c.jib && <span>{t("crm.jib")}: {c.jib}</span>}{c.vat_no && <span>{t("crm.vatNo")}: {c.vat_no}</span>}{c.email && <span>{c.email}</span>}</div>;
+  return (
+    <article className="invoice">
+      <header><Logo /><div><h2>{t("inv.one")} {i.no || `(${t("inv.status.draft").toLowerCase()})`}</h2><p>{monthName(lang, i.month)}</p></div></header>
+      <div className="invoice-sides">
+        {party(i.seller, t("inv.from"))}{party(i.buyer, t("inv.to"))}
+        <div><small>{t("inv.dates")}</small>{i.sent ? <><span>{t("inv.date")}: {dateText(i.sent)}</span><span>{t("inv.due")}: <strong>{dateText(i.due!)}</strong></span></> : <span>{t("inv.noDate")}</span>}{i.paid && <span>{t("inv.paidOn")}: {dateText(i.paid)}</span>}</div>
+      </div>
+      <BillRows lang={lang} lines={i.lines} rate={i.sum.rate} sum={i.sum} beside={beside} />
+      <footer>
+        {i.seller.account && <p>{t("inv.account")}: <strong>{i.seller.account}</strong>{i.seller.bank && `, ${i.seller.bank}`}. {i.no && fill(t("inv.ref"), { n: i.no })}</p>}
+        {!i.sum.rate && <p>{t("inv.noVat")}</p>}<p>{t("inv.notFiscal")}</p>
+      </footer>
+    </article>
+  );
+}
+
+/** The invoices of one shop. */
+export function InvoiceTable({ lang, list, path }: { lang: Lang; list: Invoice[]; path: string }) {
+  const t = translator(lang);
+  if (!list.length) return <p className="muted sm">{t("inv.none")}</p>;
+  return (
+    <div className="table-wrap"><table>
+      <thead><tr><th>{t("inv.no")}</th><th>{t("inv.month")}</th><th>{t("inv.due")}</th><th className="right">{t("inv.total")}</th><th>{t("order.status")}</th><th /></tr></thead>
+      <tbody>{list.map((i) => <tr key={i.id}><td><strong>{i.no || "–"}</strong></td><td>{monthName(lang, i.month)}</td><td>{i.due ? dateText(i.due) : "–"}</td><td className="right num">{formatMoney(i.sum.total)}</td><td><InvoicePill lang={lang} status={i.shown} /></td><td className="right"><Link className="btn light small" href={`${path}/${i.id}`} aria-label={`${t("adm.open")}: ${i.no || monthName(lang, i.month)}`}>{t("adm.open")}</Link></td></tr>)}</tbody>
+    </table></div>
+  );
+}
+
+/** What the shop pays for now, with the days. */
+export function PlanLines({ lang, lines, prices, today }: { lang: Lang; lines: Line[]; prices: Prices; today: string }) {
+  const t = translator(lang), now = lines.filter((l) => isPaid(l, today));
+  if (!now.length) return <p className="muted sm">{t("sub.none")}</p>;
+  return now.map((l) => <div key={l.id} className="list-line"><span className="grow"><strong>{lineName(lang, l, prices)}</strong><br /><small>{l.to ? fill(t("sub.until"), { n: dateText(dayPlus(l.to, -1)) }) : fill(t("sub.since"), { n: dateText(l.from) })}</small></span>{l.to && <Pill tone="amber">{t("sub.ends")}</Pill>}<b className="num">{formatMoney(l.price)}/{t("inv.perMonth")}</b></div>);
+}
+
+/** The last day of a service that ends, as text. Empty when it goes on. */
+export const lastDay = (lines: Line[], prices: Prices, service: PaidService, today: string) => { const end = endOf(lines, prices, service, today); return end ? dateText(dayPlus(end, -1)) : ""; };
+export const Tick = ({ children }: { children: ReactNode }) => <li><Icon name="check" />{children}</li>;

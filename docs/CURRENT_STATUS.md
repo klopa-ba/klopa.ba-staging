@@ -2,7 +2,7 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 21 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders) and 5 (pickup) are built. The owners have not tried phases 3, 4 and 5 yet.
+**Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. We have not heard yet how the owners found phases 3 to 7.
 
 ## In short
 
@@ -30,8 +30,8 @@ Every push to `main` runs the checks on GitHub, applies new migrations and publi
 Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md). What was finished in each update is in [CHANGELOG.md](CHANGELOG.md).
 
 - **Guests:** home page with search, types, food, towns and filters. Filters and sorting by delivery price, time and distance. Shop page with delivery zones, menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. With a profile (email and code, or Google when it is switched on): order for delivery or pickup now or at a chosen time, saved addresses on a street map, follow and cancel the order, order again, favourites, notifications, profile. Pages in Bosnian and English, menus also in German and Turkish.
-- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications. Pickup: on the same board with a filter, money received, did not come, corrections, completion by time, and the cash page with closing the day. Delivery: zones and prices on a map, address and route on the board, driver screen, failed delivery, delivery by phone.
-- **Admin:** overview, notifications, all accounts with new passwords and more Admins, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
+- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications. Pickup: on the same board with a filter, money received, did not come, corrections, completion by time, and the cash page with closing the day. Delivery: zones and prices on a map, address and route on the board, driver screen, failed delivery, delivery by phone. The owner also has "Plan and invoices": what the shop pays, requests to Klopa, and invoices to print.
+- **Admin:** overview, notifications, all accounts with new passwords and more Admins, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress. Billing: price list, subscription and agreed prices of each shop, free months, functions on or off, invoices of each month with drafts, sending, payment, printing and a file for Excel, VAT and the details of Klopa.
 
 Delivery works as soon as the shop has the service **and** has published at least one zone under "Zone dostave". Distance and driving time are estimates from a straight line, not from real roads.
 
@@ -43,6 +43,10 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 | What | Why it matters | When |
 |---|---|---|
+| **Invoices are only a test and no email is sent** | "Send" gives the number, freezes the invoice and shows it in the shop's portal. An accountant has to say what a real invoice needs here, such as the fiscal rules, VAT and numbering | Before the first real invoice |
+| Payments are marked by hand | Klopa does not see its bank account | If there are many shops |
+| Loyalty, codes, reviews and reports are already in the package "Sve" | They are not built. The pages say "Uskoro", and nobody can buy them alone. Do not sell this package before phase 8 | Phase 8: take each one out of `COMING` in `src/core/billing.ts` |
+| Openings of a menu are not counted | "What the shop used" shows only orders, tables, reservations and languages | With the reports, phase 8 |
 | Functions of phase 2 marked "partly" | Each needs something of a later phase, such as ratings, codes or the PIN. The note in [PROGRESS.md](PROGRESS.md) says what | With that phase |
 | "Translate automatically" only knows a list of about 180 names | Other names and all descriptions are written by hand. A translation service costs money and needs a key | If shops ask for it |
 | Not tested on a real phone, and no QR card printed on paper | Only a browser in phone size was used | Before showing it to a shop |
@@ -67,7 +71,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 ## Next steps
 
 1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
-2. **Phase 7, Klopa billing.** Packages, free months and invoices.
+2. **Phase 8, growth.** Loyalty, codes, reviews, messages, marketing and reports, one at a time.
 3. Later: worker PINs (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
 
 ## How to work
@@ -85,6 +89,11 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 ## Traps
 
+- What a shop pays is counted only in `src/core/billing.ts`, for the pages and for the server. A subscription line is never overwritten with a new package: it gets an end and a new line begins. `to_day` is the first day that is **not** paid.
+- Everything that changes a subscription goes through `lockPlan` in `src/server/billing.ts`, and everything with invoices through `lock` in `src/server/invoices.ts`. So no number is used twice.
+- A sent invoice is protected by a trigger in PostgreSQL. To correct one, make a line with a minus on the next draft.
+- `private.has_function(shop, 'daily' | 'languages' | 'cash')` decides whether a function works. Policies use it, so a guest does not get the daily offer when it is off.
+- The services of a shop and its price change together, in `publishServices`. A package that lacks a service in use is refused.
 - Everything that takes or moves a table goes through `oneAtATime` in `src/server/bookings.ts`. Without it two guests can win. `tests/two-guests.test.ts` checks this on GitHub with a real PostgreSQL. At home it is skipped.
 - Everything that adds or changes an order goes through `oneOrderAtATime` in `src/server/orders.ts`, and first calls `closeByTime`. No program runs in the background: what the clock should close is closed before every reading.
 - Customers have no rights in the database. `src/server/customer.ts`, `customer-orders.ts` and `customer-news.ts` work for them, and every query must filter by the id of the signed-in customer.

@@ -37,6 +37,21 @@ export interface AuditLog {
   branch_id: string | null;
 }
 
+export interface BillingSettings {
+  id: Generated<boolean>;
+  name: Generated<string>;
+  address: Generated<string>;
+  jib: Generated<string>;
+  vat_no: Generated<string>;
+  account: Generated<string>;
+  bank: Generated<string>;
+  email: Generated<string>;
+  due_days: Generated<number>;
+  vat_on: Generated<boolean>;
+  vat_rate: Generated<number>;
+  free_months: Generated<number>;
+}
+
 export interface BookingBlocks {
   id: Generated<string>;
   branch_id: string;
@@ -298,6 +313,27 @@ export interface FoodTypes {
   position: Generated<number>;
 }
 
+export interface Invoices {
+  id: Generated<string>;
+  branch_id: string;
+  month: string;
+  status: Generated<string>;
+  lines: unknown;
+  year: number | null;
+  number: number | null;
+  sent_at: Timestamp | null;
+  sent_on: string | null;
+  due_on: string | null;
+  paid_on: string | null;
+  vat_rate: number | null;
+  net: number | null;
+  vat: number | null;
+  total: number | null;
+  seller: unknown | null;
+  buyer: unknown | null;
+  created_at: GeneratedTimestamp;
+}
+
 export interface Memberships {
   id: Generated<string>;
   user_id: string;
@@ -445,6 +481,15 @@ export interface Orders {
   failed: Generated<string>;
 }
 
+export interface Packages {
+  id: string;
+  name_bs: string;
+  name_en: Generated<string>;
+  price: number;
+  services: string[];
+  position: number;
+}
+
 export interface PhoneBlocks {
   id: Generated<string>;
   branch_id: string | null;
@@ -463,6 +508,17 @@ export interface Photos {
   small: Uint8Array;
   large: Uint8Array;
   created_at: GeneratedTimestamp;
+}
+
+export interface PlanRequests {
+  id: Generated<string>;
+  branch_id: string;
+  kind: string;
+  ref: string;
+  user_id: string;
+  at: GeneratedTimestamp;
+  status: Generated<string>;
+  answered_at: Timestamp | null;
 }
 
 export interface PlatformAdmins {
@@ -495,12 +551,18 @@ export interface ServiceHistory {
   listed: boolean;
 }
 
+export interface ServicePrices {
+  service: string;
+  price: number;
+}
+
 export interface ServiceRequests {
   branch_id: string;
   services: string[];
   listed: boolean;
   user_id: string;
   at: GeneratedTimestamp;
+  package: string | null;
 }
 
 export interface Sessions {
@@ -512,6 +574,12 @@ export interface Sessions {
   user_agent: string | null;
   created_at: GeneratedTimestamp;
   updated_at: GeneratedTimestamp;
+}
+
+export interface ShopBilling {
+  branch_id: string;
+  free_until: string | null;
+  functions_off: Generated<string[]>;
 }
 
 export interface ShopCrm {
@@ -560,6 +628,18 @@ export interface ShopTables {
   removed: Generated<boolean>;
 }
 
+export interface SubscriptionLines {
+  id: Generated<string>;
+  branch_id: string;
+  package: string | null;
+  service: string | null;
+  price: number;
+  from_day: string;
+  to_day: string | null;
+  stopped: Generated<boolean>;
+  created_at: GeneratedTimestamp;
+}
+
 export interface TwoFactors {
   id: string;
   user_id: string;
@@ -597,6 +677,7 @@ export interface Database {
   admin_seen: AdminSeen;
   applications: Applications;
   audit_log: AuditLog;
+  billing_settings: BillingSettings;
   booking_blocks: BookingBlocks;
   booking_rules: BookingRules;
   booking_tables: BookingTables;
@@ -622,6 +703,7 @@ export interface Database {
   favourites: Favourites;
   floor_plans: FloorPlans;
   food_types: FoodTypes;
+  invoices: Invoices;
   memberships: Memberships;
   menu_categories: MenuCategories;
   menu_drafts: MenuDrafts;
@@ -632,18 +714,23 @@ export interface Database {
   order_log: OrderLog;
   order_rules: OrderRules;
   orders: Orders;
+  packages: Packages;
   phone_blocks: PhoneBlocks;
   photos: Photos;
+  plan_requests: PlanRequests;
   platform_admins: PlatformAdmins;
   platform_settings: PlatformSettings;
   rate_limits: RateLimits;
   service_history: ServiceHistory;
+  service_prices: ServicePrices;
   service_requests: ServiceRequests;
   sessions: Sessions;
+  shop_billing: ShopBilling;
   shop_crm: ShopCrm;
   shop_notes: ShopNotes;
   shop_seen: ShopSeen;
   shop_tables: ShopTables;
+  subscription_lines: SubscriptionLines;
   two_factors: TwoFactors;
   users: Users;
   verifications: Verifications;

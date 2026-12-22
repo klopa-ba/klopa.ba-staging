@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import type { Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import Home from "@/app/[lang]/business/(inside)/shop/[slug]/page";
+import Billing from "@/app/[lang]/business/(inside)/shop/[slug]/billing/page";
+import Invoice from "@/app/[lang]/business/(inside)/shop/[slug]/billing/[id]/page";
 import Cash from "@/app/[lang]/business/(inside)/shop/[slug]/cash/page";
 import Daily from "@/app/[lang]/business/(inside)/shop/[slug]/daily/page";
 import Delivery from "@/app/[lang]/business/(inside)/shop/[slug]/delivery/page";
@@ -21,11 +23,13 @@ import Waiter from "@/app/[lang]/business/(inside)/shop/[slug]/waiter/page";
 
 export const instant = false; // private page: read fresh for each person
 
-const PAGES = { "": Home, cash: Cash, daily: Daily, delivery: Delivery, driver: Driver, history: History, kitchen: Kitchen, languages: Languages, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, reservations: Reservations, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
+const PAGES = { "": Home, billing: Billing, cash: Cash, daily: Daily, delivery: Delivery, driver: Driver, history: History, kitchen: Kitchen, languages: Languages, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, reservations: Reservations, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
 
 export default async function AsShopPage({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string; page?: string[] }>; searchParams: Promise<Record<string, string | string[]>> }) {
   await requireAdmin();
   const name = (await params).page?.join("/") ?? "";
+  const [first, id, more] = (await params).page ?? [];
+  if (first === "billing" && id && !more) return <Invoice params={params.then((p) => ({ ...p, id }))} as />;
   if (!Object.hasOwn(PAGES, name)) notFound();
   const Page = PAGES[name as keyof typeof PAGES];
   return <Page params={params} searchParams={searchParams} as />;

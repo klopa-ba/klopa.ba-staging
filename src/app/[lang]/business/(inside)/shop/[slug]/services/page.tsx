@@ -2,6 +2,7 @@ import { readServices } from "@/server/admin-shops";
 import { takesOrders } from "@/core/find";
 import { SCREENS } from "@/core/orders";
 import { screensAction } from "@/server/actions";
+import { readOffer } from "@/server/billing";
 import { guestLink } from "@/server/manage-shops";
 import { getOrderRules } from "@/server/orders";
 import { openShop, type ShopProps } from "@/server/shop-page";
@@ -16,14 +17,14 @@ export const instant = false; // private page: read fresh for each person
 
 /** What the shop uses, the request for something else, and its link and QR code for guests. */
 export default async function ServicesPage(props: ShopProps) {
-  const { me, lang, t, shop, manages } = await openShop(props), [now, link] = await Promise.all([readServices(me.id, shop.id), guestLink(shop.slug)]);
+  const { me, lang, t, shop, manages } = await openShop(props), [now, link, offer] = await Promise.all([readServices(me.id, shop.id), guestLink(shop.slug), readOffer(me.id, shop.id)]);
   const sells = manages && takesOrders(shop), rules = sells ? await getOrderRules(me.id, shop.id) : null;
   // Admin who looks as the shop sees the page without the form: a request has to come from the shop.
   return (
     <>
       <WorkTitle title={t("services.title")} sub={t("services.text")}>{shop.status === "active" && <a className="btn light" href={link} target="_blank" rel="noopener">{t("services.open")}</a>}</WorkTitle>
       <div className="grid-2">
-        <div className="stack">{manages && !props.as && <ServiceSetup lang={lang} branch={shop.id} now={now} />}<ServicesNowPanel lang={lang} now={now} />
+        <div className="stack">{manages && !props.as && <ServiceSetup lang={lang} branch={shop.id} now={now} offer={offer} />}<ServicesNowPanel lang={lang} now={now} />
           {rules && (
             <section className="panel stack">
               <div><h2>{t("screen.title")}</h2><p className="sm muted">{t("screen.sub")}</p></div>

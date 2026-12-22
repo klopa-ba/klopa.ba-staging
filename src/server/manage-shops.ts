@@ -9,6 +9,7 @@ import { slugFor } from "@/core/menu";
 import type { closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import { asMember, asSystem } from "@/db";
 import { insertUser, NotAllowed, Refused, writeLog } from "./accounts";
+import { firstPlan, planForStatus, readBillingSettings, readPrices } from "./billing";
 import { logForShop } from "./menu";
 
 /** Colours of the logo and the cover of a new shop, as in the prototype. */
@@ -92,6 +93,7 @@ export const newShopChoices = (me: string) =>
   asMember(me, async (db) => ({
     cities: await db.selectFrom("cities").select(["id", "name"]).where("active", "=", true).orderBy("position").execute(),
     types: await db.selectFrom("business_types").select(["id", "name_bs", "name_en"]).where("active", "=", true).orderBy("position").execute(),
+    packages: (await readPrices(db)).packages, months: (await readBillingSettings(db)).free_months,
     businesses: await db.selectFrom("businesses").select(["id", "name"]).orderBy("name").execute(),
   }));
 
@@ -120,6 +122,7 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
     }).execute();
     await tx.insertInto("branch_types").values(s.types.map((type_id) => ({ branch_id: id, type_id }))).execute();
     await tx.insertInto("branch_services").values(s.services.map((service) => ({ branch_id: id, service }))).execute();
+    await firstPlan(tx, id, s.services, s.services.every((x) => x === "reservations") ? "" : s.package, !approve_new);
     if (s.application) {
       const done = await tx.updateTable("applications").set({ status: "accepted", decided_at: new Date(), branch_id: id })
         .where("id", "=", s.application).where("status", "=", "new").executeTakeFirst();
@@ -132,6 +135,7 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
 
 export const setStatus = (me: string, s: z.output<typeof shopStatus>) =>
   asMember(me, async (tx) => {
+    await planForStatus(tx, s.branch, s.status);
     const { rows } = await sql<{ ok: boolean }>`select private.set_shop_status(${s.branch}, ${s.status}, ${s.listed}) as ok`.execute(tx);
     if (!rows[0]?.ok) throw new NotAllowed();
     await logForShop(tx, me, s.branch, `shop_${s.status}`, "");

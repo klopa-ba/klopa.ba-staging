@@ -4,6 +4,23 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Paketi, besplatni mjeseci i računi Klope", "Packages, free months and invoices of Klopa"],
+    items: [
+      { area: "business", bs: "Nova stranica „Paket i računi” za vlasnika: šta objekat plaća, račun za ovaj mjesec, svi paketi i cijene, i računi koji se mogu štampati.", en: "New page “Plan and invoices” for the owner: what the shop pays, the bill for this month, all plans and prices, and invoices that can be printed." },
+      { area: "business", bs: "Vlasnik može zatražiti drugi paket ili uslugu. Ništa se ne mijenja dok Klopa ne odobri, a odgovor i novi račun stižu u „Obavještenja”.", en: "The owner can request another plan or a service. Nothing changes until Klopa approves, and the answer and new invoices arrive under “Notifications”." },
+      { area: "business", bs: "Kad vlasnik traži druge usluge, odmah vidi sadašnju i novu mjesečnu cijenu. Menadžer i osoblje ne vide cijene.", en: "When the owner asks for other services, the current and the new monthly price are shown. Managers and staff do not see prices." },
+      { area: "business", bs: "Dnevna ponuda, jezici menija i kasa rade samo ako su u pretplati i uključeni. Inače stranica objašnjava zašto, a vlasnik ih može zatražiti.", en: "The daily offer, menu languages and the cash page work only when they are in the subscription and switched on. Otherwise the page says why, and the owner can request them." },
+      { area: "admin", bs: "Nova stranica „Računi”: na kraju mjeseca pripremite račune svih objekata, dodate stavku ili popust, pošaljete ih i označite plaćene. Lista se može preuzeti za Excel.", en: "New page “Invoices”: at the end of the month prepare the invoices of all shops, add a line or a discount, send them and mark the paid ones. The list can be downloaded for Excel." },
+      { area: "admin", bs: "Poslan račun se više ne može promijeniti ni obrisati. E-mail se još ne šalje: objekat vidi račun u svom portalu.", en: "A sent invoice can no longer be changed or deleted. No email is sent yet: the shop sees the invoice in its portal." },
+      { area: "admin", bs: "Nova stranica „Paketi i cijene”: nazivi, cijene i usluge tri paketa, cijena svake usluge i broj besplatnih mjeseci.", en: "New page “Plans and prices”: names, prices and services of the three plans, the price of each service and the number of free months." },
+      { area: "admin", bs: "Svaki objekat ima karticu „Paket i računi” s dogovorenim cijenama i besplatnim periodom, i karticu „Funkcije” s prekidačima.", en: "Every shop has a tab “Plan and invoices” with agreed prices and the free period, and a tab “Functions” with switches." },
+      { area: "admin", bs: "Lista objekata pokazuje paket, račun za ovaj mjesec i dug, a može se tražiti ko kasni i kome ističe besplatni period. Početna stranica pokazuje promet i prihod.", en: "The list of shops shows the plan, the bill of this month and the debt, and can show who is late and whose free period ends. The first page shows turnover and income." },
+      { area: "admin", bs: "U postavkama su podaci Klope za račune, rok plaćanja i PDV od 17 %, koji je na početku isključen.", en: "The settings have Klopa's details for invoices, the days to pay and 17% VAT, which is off at the start." },
+      { area: "web", bs: "Iznad obrasca za registraciju piše koliko mjeseci je besplatno i od koje cijene počinju paketi.", en: "Above the registration form it says how many months are free and where the prices start." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Dostava: zone, adrese i vozač", "Delivery: zones, addresses and the driver"],
     items: [
       { area: "web", bs: "Kupac sačuva adresu i označi je na pravoj karti grada. Može imati više adresa, a poslije je samo izabere.", en: "Customers save an address and mark it on a real street map. They can have several, and later just choose one." },

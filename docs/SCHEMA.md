@@ -47,6 +47,25 @@ Who may do what: admin decides on applications (UPDATE, app_member); admin delet
 
 Who may do what: owner and admin read the log (SELECT, app_member); write only in own name (INSERT, app_member).
 
+## billing_settings
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | boolean | no | PRIMARY KEY (id); CHECK (id) |  |
+| `name` | text | no | CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 80))) |  |
+| `address` | text | no | CHECK ((length(address) <= 100)) |  |
+| `jib` | text | no | CHECK ((jib ~ '^([0-9]{13})?$'::text)) |  |
+| `vat_no` | text | no | CHECK ((vat_no ~ '^([0-9]{12})?$'::text)) |  |
+| `account` | text | no | CHECK ((length(account) <= 40)) |  |
+| `bank` | text | no | CHECK ((length(bank) <= 60)) |  |
+| `email` | text | no | CHECK ((length(email) <= 120)) |  |
+| `due_days` | integer | no | CHECK (((due_days >= 1) AND (due_days <= 90))) |  |
+| `vat_on` | boolean | no |  |  |
+| `vat_rate` | integer | no | CHECK (((vat_rate >= 0) AND (vat_rate <= 100))) |  |
+| `free_months` | integer | no | CHECK (((free_months >= 0) AND (free_months <= 24))) |  |
+
+Who may do what: admin changes Klopa's company (UPDATE, app_member); everybody reads the free months (SELECT, anon, authenticated); owners and admin read Klopa's company (SELECT, app_member).
+
 ## booking_blocks
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -370,7 +389,7 @@ Who may do what: staff read prices (SELECT, app_member).
 | `groups` | uuid[] | no | CHECK ((cardinality(groups) <= 20)) | Option groups of this dish, in this order. A group that does not exist any more is ignored. |
 | `parts` | jsonb | no | CHECK (((jsonb_typeof(parts) = 'array'::text) AND (jsonb_array_length(parts) <= 30))) | Ingredients that a guest can leave out: list of {id, name_bs, name_en}. |
 
-Who may do what: everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
+Who may do what: daily offer only when it is on (SELECT, anon, authenticated); everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
 
 ## favourites
 
@@ -407,6 +426,83 @@ Who may do what: manager adds the plan (INSERT, app_member); manager changes the
 | `position` | integer | no |  |  |
 
 Who may do what: admin adds food types (INSERT, app_member); admin changes food types (UPDATE, app_member); admin deletes food types (DELETE, app_member); everybody reads active food types (SELECT, anon, authenticated); members read food types (SELECT, app_member).
+
+## invoices
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (branch_id, month); FOREIGN KEY (branch_id) REFERENCES branches(id) |  |
+| `month` | text | no | UNIQUE (branch_id, month); CHECK ((month ~ '^20[0-9]{2}-(0[1-9]\|1[0-2])$'::text)) |  |
+| `status` | text | no | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END); CHECK (((status = 'paid'::text) = (paid_on IS NOT NULL))); CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text, 'paid'::text]))) |  |
+| `lines` | jsonb | no | CHECK ((jsonb_typeof(lines) = 'array'::text)) |  |
+| `year` | integer | yes | UNIQUE (year, number); CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `number` | integer | yes | UNIQUE (year, number); CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END); CHECK ((number > 0)) | Counts from 1 in every year, without gaps. Shown as 001/2026. |
+| `sent_at` | timestamp with time zone | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `sent_on` | date | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `due_on` | date | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `paid_on` | date | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END); CHECK (((status = 'paid'::text) = (paid_on IS NOT NULL))) |  |
+| `vat_rate` | integer | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END); CHECK (((vat_rate >= 0) AND (vat_rate <= 100))) |  |
+| `net` | integer | yes | CHECK ((total = (net + vat))); CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END); CHECK ((net >= 0)) |  |
+| `vat` | integer | yes | CHECK ((total = (net + vat))); CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END); CHECK ((vat >= 0)) |  |
+| `total` | integer | yes | CHECK ((total = (net + vat))); CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `seller` | jsonb | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `buyer` | jsonb | yes | CHECK (
+CASE
+    WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
+    ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
+END) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin changes invoices (UPDATE, app_member); admin deletes drafts (DELETE, app_member); admin prepares invoices (INSERT, app_member); owner reads invoices that were sent, admin all (SELECT, app_member).
 
 ## memberships
 
@@ -631,6 +727,19 @@ END); CHECK ((length(failed) <= 200)) | Why the delivery did not succeed. Empty 
 
 Who may do what: drivers move their deliveries (UPDATE, app_member); drivers read their deliveries (SELECT, app_member); staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
 
+## packages
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | text | no | PRIMARY KEY (id); CHECK ((id ~ '^[a-z]{2,20}$'::text)) |  |
+| `name_bs` | text | no | CHECK (((length(TRIM(BOTH FROM name_bs)) >= 2) AND (length(TRIM(BOTH FROM name_bs)) <= 40))) |  |
+| `name_en` | text | no | CHECK ((length(name_en) <= 40)) |  |
+| `price` | integer | no | CHECK (((price >= 0) AND (price <= 999999))) | For new subscriptions. A shop that already pays keeps the price in its own line. |
+| `services` | text[] | no | CHECK ((('menu'::text = ANY (services)) AND (services <@ ARRAY['menu'::text, 'languages'::text, 'orders'::text, 'tables'::text, 'reservations'::text, 'loyalty'::text, 'campaigns'::text, 'reviews'::text, 'reports'::text]))) | A change counts at once for every shop with this package. |
+| `position` | integer | no |  |  |
+
+Who may do what: admin changes packages (UPDATE, app_member); everybody reads packages (SELECT, anon, app_member, authenticated).
+
 ## phone_blocks
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -658,6 +767,21 @@ Who may do what: manager blocks a number (INSERT, app_member); manager reads blo
 | `created_at` | timestamp with time zone | no |  |  |
 
 Who may do what: everybody reads photos of active shops (SELECT, anon, authenticated); manager adds photos (INSERT, app_member); manager deletes photos (DELETE, app_member); staff read photos (SELECT, app_member).
+
+## plan_requests
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['package'::text, 'on'::text, 'off'::text, 'function'::text]))) |  |
+| `ref` | text | no | CHECK ((length(ref) <= 20)) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `status` | text | no | CHECK (((status = 'pending'::text) = (answered_at IS NULL))); CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))) |  |
+| `answered_at` | timestamp with time zone | yes | CHECK (((status = 'pending'::text) = (answered_at IS NULL))) |  |
+
+Who may do what: admin answers (UPDATE, app_member); owner and admin read requests (SELECT, app_member); owner asks (INSERT, app_member).
 
 ## platform_admins
 
@@ -705,6 +829,15 @@ Who may do what: closed for everybody except the server.
 
 Who may do what: admin writes the history (INSERT, app_member); staff see the history (SELECT, app_member).
 
+## service_prices
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `service` | text | no | PRIMARY KEY (service); CHECK ((service = ANY (ARRAY['menu'::text, 'languages'::text, 'orders'::text, 'tables'::text, 'reservations'::text, 'loyalty'::text, 'campaigns'::text, 'reviews'::text, 'reports'::text]))) |  |
+| `price` | integer | no | CHECK (((price >= 0) AND (price <= 999999))) |  |
+
+Who may do what: admin changes prices of services (UPDATE, app_member); staff read prices of services (SELECT, app_member).
+
 ## service_requests
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -714,6 +847,7 @@ Who may do what: admin writes the history (INSERT, app_member); staff see the hi
 | `listed` | boolean | no |  |  |
 | `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
 | `at` | timestamp with time zone | no |  |  |
+| `package` | text | yes | CHECK (((package = ''::text) OR (package ~ '^[a-z]{2,20}$'::text))) |  |
 
 Who may do what: admin closes the request (DELETE, app_member); manager asks for services (INSERT, app_member); manager changes the request (UPDATE, app_member); staff see the request (SELECT, app_member).
 
@@ -731,6 +865,16 @@ Who may do what: admin closes the request (DELETE, app_member); manager asks for
 | `updated_at` | timestamp with time zone | no |  |  |
 
 Who may do what: closed for everybody except the server.
+
+## shop_billing
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text])) | Functions that Admin switched off although they are paid. |
+
+Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
 
 ## shop_crm
 
@@ -793,6 +937,22 @@ Who may do what: own first visit (INSERT, app_member); own last visit (SELECT, a
 | `removed` | boolean | no |  | Taken from the plan. The row stays, because old reservations point to it. |
 
 Who may do what: manager adds tables (INSERT, app_member); manager changes tables (UPDATE, app_member); staff read tables (SELECT, app_member).
+
+## subscription_lines
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `package` | text | yes | FOREIGN KEY (package) REFERENCES packages(id); CHECK ((num_nonnulls(package, service) = 1)) |  |
+| `service` | text | yes | FOREIGN KEY (service) REFERENCES service_prices(service); CHECK ((num_nonnulls(package, service) = 1)) |  |
+| `price` | integer | no | CHECK (((price >= 0) AND (price <= 999999))) |  |
+| `from_day` | date | no | CHECK ((to_day > from_day)) |  |
+| `to_day` | date | yes | CHECK ((to_day > from_day)) | The first day that is not paid any more. Empty: it goes on. |
+| `stopped` | boolean | no |  | It ended because Klopa suspended the shop. It goes on when the shop is active again. |
+| `created_at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin adds to the subscription (INSERT, app_member); admin changes the subscription (UPDATE, app_member); admin takes from the subscription (DELETE, app_member); owner and admin read the subscription (SELECT, app_member).
 
 ## two_factors
 

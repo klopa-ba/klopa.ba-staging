@@ -17,5 +17,7 @@ export async function openShop({ params, as }: ShopProps, onlyManagers = false) 
   if (!shop) notFound();
   const role: Role | undefined = member ? roleIn(member.roles, shop) : "owner", manages = canManage(role);
   if (onlyManagers && !manages) redirect(base);
-  return { me, lang, t: translator(lang), shop, role, manages, base };
+  /** Klopa itself, on its own pages about the shop. It may prepare a function that is still off. */
+  const klopa = !member && !as;
+  return { me, lang, t: translator(lang), shop, role, manages, base, klopa };
 }

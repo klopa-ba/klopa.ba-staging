@@ -23,7 +23,7 @@ type Props = { lang: Lang; person: string; role: string; english: boolean; child
 /** The frame of Business and Admin: menu on the left, a drawer on phones, and the head with the shop and the account. */
 export function Workspace(props: Props) {
   const { lang, person, role, children } = props, t = translator(lang), router = useRouter(), [open, setOpen] = useState(false);
-  const slug = useParams<{ slug?: string }>().slug, segments = useSelectedLayoutSegments();
+  const slug = useParams<{ slug?: string }>().slug, segments = useSelectedLayoutSegments().flatMap((s) => s.split("/"));
   // On a page without a shop, such as "Accounts", the menu still belongs to the shop that was open before.
   const [last, setLast] = useState(slug);
   if (slug && slug !== last) setLast(slug);
@@ -49,16 +49,17 @@ export function Workspace(props: Props) {
       shop?.orders && { href: `${base}/history`, icon: "history", text: "hist.title" },
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },
     ] },
-    { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.manages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
+    { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop?.daily && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.languages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
     { title: "nav.firmGroup", items: [
       shop?.cash && { href: `${base}/cash`, icon: "cash", text: "nav.cash" },
+      shop?.owner && { href: `${base}/billing`, icon: "receipt", text: "biz.billing" },
       shop?.manages && { href: `${base}/settings`, icon: "gear", text: "shop.settings" },
       props.isOwner && { href: "/accounts", icon: "users", text: "accounts.title" },
       props.isOwner && { href: "/activity", icon: "history", text: "log.title" },
     ] },
   ] : [
     { items: [{ href: "/", icon: "grid", text: "adm.overview" }] },
-    { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }] },
+    { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }, { href: "/invoices", icon: "receipt", text: "adm.invoices" }, { href: "/plans", icon: "percent", text: "adm.plans" }] },
     { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }] },
     { title: "nav.systemGroup", items: [{ href: "/accounts", icon: "users", text: "accounts.title" }, { href: "/catalog", icon: "tags", text: "cat.title" }, { href: "/settings", icon: "gear", text: "plat.title" }, { href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "flag", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
   ];

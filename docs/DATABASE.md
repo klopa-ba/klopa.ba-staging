@@ -139,6 +139,23 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 
 **The total** of an order contains the fee. The minimum and the free delivery count only the food.
 
+## Klopa billing
+
+| Table | What | Who sees it |
+|---|---|---|
+| `packages`, `service_prices` | The price list. Prices without VAT | Packages: everybody. Prices of single services: staff. Admin changes |
+| `billing_settings` | Klopa's company, days to pay, VAT, free months. One row | Owners and Admin. Visitors only the number of free months |
+| `subscription_lines` | What a shop pays: a package or one service, its own price, from which day and to which day | Owner and Admin. Only Admin changes |
+| `shop_billing` | The last free day, and the functions that Admin switched off | As above |
+| `plan_requests` | The owner asks for a package, a service or a function | The owner adds, Admin answers |
+| `invoices` | One for each shop and month, with a copy of all names, prices and both companies | Admin. The owner sees it after it is sent |
+
+**One month.** Each line costs price × paid days / days of the month, rounded to whole feninga. Days in the free period cost nothing. VAT is counted from the total.
+
+**Changing.** A new package begins today, the old one works and is charged until the end of the month. When Admin publishes other services, the old line ends today instead. A new price list never changes a line that already exists.
+
+**Invoices.** A draft has no number. Sending gives the next number of the year and freezes the invoice. After that only "paid" can change.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.

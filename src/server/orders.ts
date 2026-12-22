@@ -118,7 +118,7 @@ export type Ready = { line: Line; dish: Named & { id: string; allergens: string[
 export async function priceAll(tx: Tx, branch: string, lines: Line[]): Promise<(Ready | null)[]> {
   const { weekday } = localTime(new Date()), groups = await readGroups(tx, branch);
   const dishes = await tx.selectFrom("dishes").select(["id", "name_bs", "name_en", "price", "available", "groups", "parts", "allergens", "weekdays"]).where("branch_id", "=", branch).where("draft", "=", false)
-    .where((e) => e.or([e("weekdays", "is", null), sql<boolean>`${weekday}::integer = any (weekdays)`])).where("id", "in", lines.map((l) => l.dish)).execute();
+    .where((e) => e.or([e("weekdays", "is", null), sql<boolean>`(${weekday}::integer = any (weekdays) and private.has_function(${branch}, 'daily'))`])).where("id", "in", lines.map((l) => l.dish)).execute();
   return lines.map((line) => {
     const dish = dishes.find((d) => d.id === line.dish), priced = priceLine(line, dish && { ...dish, parts: dish.parts as Part[] }, groups);
     return dish && priced ? { line, dish, priced } : null;

@@ -5,7 +5,7 @@ import { isDone, isMenuLang, suggestion, withWords, wordsOf, type languageOnly, 
 import { plain } from "@/core/menu";
 import type { Part } from "@/core/orders";
 import { asMember } from "@/db";
-import { NotAllowed } from "./accounts";
+import { NotAllowed, Refused } from "./accounts";
 import { hasDraft, logForShop, readGroups, type Tx } from "./menu";
 
 /* Translations belong to the menu that the owner or manager changes now: the draft while there is one. The daily offer never has a draft. */
@@ -51,6 +51,7 @@ export type LanguagesPage = Awaited<ReturnType<typeof readLanguages>>;
 export const switchLanguage = (me: string, s: z.output<typeof languageSwitch>) =>
   asMember(me, async (tx) => {
     const shop = await tx.selectFrom("branches").select("languages").where("id", "=", s.branch).forUpdate().executeTakeFirst();
+    if (s.on && !(await sql<{ ok: boolean }>`select private.has_function(${s.branch}, 'languages') or private.is_admin() as ok`.execute(tx)).rows[0].ok) throw new Refused("mod.needPaid");
     const done = await tx.updateTable("branches").set({ languages: [...(shop?.languages ?? []).filter((l) => l !== s.lang), ...(s.on ? [s.lang] : [])] }).where("id", "=", s.branch).executeTakeFirst();
     if (!done.numUpdatedRows) throw new NotAllowed();
     await logForShop(tx, me, s.branch, s.on ? "language_added" : "language_removed", "");

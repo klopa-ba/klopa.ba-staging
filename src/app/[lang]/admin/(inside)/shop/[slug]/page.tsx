@@ -1,12 +1,18 @@
 import Link from "next/link";
+import { billLines, INVOICE_MONTHS, monthly, monthPlus, paidServices, totals } from "@/core/billing";
 import { localTime } from "@/core/hours";
+import { formatMoney } from "@/core/menu";
 import { fill, TEXTS, type TextKey } from "@/i18n/texts";
 import { readCompany, readServices, shopHistory } from "@/server/admin-shops";
+import { rateOf, readBilling, readUse } from "@/server/billing";
+import { shopInvoices } from "@/server/invoices";
 import { guestLink, shopForAdmin } from "@/server/manage-shops";
 import { getCover, getMenu } from "@/server/menu";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { Icon } from "@/ui/Icon";
 import { Pill } from "@/ui/kit";
+import { planText } from "@/ui/billing-text";
+import { MonthPick } from "@/ui/PlanForms";
 import { QrCard } from "@/ui/QrCard";
 
 export const instant = false; // private page: read fresh for each person
@@ -14,8 +20,10 @@ export const instant = false; // private page: read fresh for each person
 /** Overview of one shop: what is missing, who to call and what happened lately. */
 export default async function AdminShopPage(props: ShopProps) {
   const { me, lang, t, shop } = await openShop(props), base = `/shop/${shop.slug}`;
-  const [{ owners, hasHours }, menu, cover, company, services, history, link] = await Promise.all([shopForAdmin(me.id, shop.id), getMenu(me.id, shop.id), getCover(me.id, shop.id), readCompany(me.id, shop.id), readServices(me.id, shop.id), shopHistory(me.id, shop.id), guestLink(shop.slug)]);
+  const [{ owners, hasHours }, menu, cover, company, services, history, link, billing, invoices] = await Promise.all([shopForAdmin(me.id, shop.id), getMenu(me.id, shop.id), getCover(me.id, shop.id), readCompany(me.id, shop.id), readServices(me.id, shop.id), shopHistory(me.id, shop.id), guestLink(shop.slug), readBilling(me.id, shop.id), shopInvoices(me.id, shop.id)]);
   const day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { dateStyle: "medium", timeZone: "Europe/Sarajevo" }), month = localTime(new Date()).day.slice(0, 7);
+  const { plan, prices, today, settings } = billing, months = Array.from({ length: INVOICE_MONTHS }, (_, i) => monthPlus(month, -i)), query = (await props.searchParams)?.month, seen = months.find((m) => m === query) ?? month, use = await readUse(me.id, shop.id, seen), paid = paidServices(plan.lines, prices, today);
+  const owed = invoices.filter((i) => i.status === "sent"), late = owed.some((i) => i.shown === "overdue");
   const dishes = menu.flatMap((c) => c.dishes), lines = history.flatMap((h) => (h.what === "services" || (h.what === "log" && h.action !== "opened_as_shop") ? [h] : [])), now = lines.filter((h) => localTime(h.at).day.startsWith(month)).length;
   const steps: [TextKey, boolean, string][] = [
     ["ready.email", Boolean(company.email), "data"], ["ready.company", Boolean(company.company && company.jib), "data"], ["shop.menu", dishes.length > 0, "menu"], ["hours.title", hasHours, "settings"],
@@ -25,6 +33,11 @@ export default async function AdminShopPage(props: ShopProps) {
   const kpi = (label: string, value: string | number, note: string) => <div className="kpi"><span>{label}</span><b className="num">{value}</b><small>{note}</small></div>;
   return (
     <>
+      <div className="kpis">
+        {kpi(t("crm.bill"), formatMoney(totals(billLines(plan, plan.lines, prices, month), rateOf(settings)).total), t("crm.billNow"))}
+        {kpi(t("sub.monthly"), formatMoney(monthly(plan.lines)), planText(lang, plan.lines, prices))}
+        {kpi(t("crm.owed"), formatMoney(owed.reduce((n, i) => n + i.sum.total, 0)), late ? t("inv.status.overdue") : t("crm.owedNote"))}
+      </div>
       <div className="kpis">
         {kpi(t("dash.dishes"), dishes.length, fill(t("menu.offN"), { n: dishes.filter((d) => !d.available).length }))}
         {kpi(t("adm.updates"), now, t("adm.updatesText"))}
@@ -37,6 +50,14 @@ export default async function AdminShopPage(props: ShopProps) {
             <div className="panel-head"><h2>{t("tab.latest")}</h2><Link className="link" href={`${base}/crm`}>{t("tab.allHistory")}</Link></div>
             {lines.slice(0, 8).map((h) => <div key={h.id} className="list-line"><span className="grow"><strong>{h.what === "services" ? t("log.shop_services") : `log.${h.action}` in TEXTS ? t(`log.${h.action}` as TextKey) : h.action}</strong>{h.what === "log" && <><br /><small>{h.who}</small></>}</span><small className="num">{day.format(h.at)}</small></div>)}
             {!lines.length && <p className="muted sm">{t("adm.noChanges")}</p>}
+          </section>
+          <section className="panel">
+            <div className="panel-head"><div><h2>{t("use.title")}</h2><p>{t("use.sub")}</p></div></div>
+            <MonthPick lang={lang} months={months} chosen={seen} path={base} />
+            <div className="table-wrap"><table>
+              <thead><tr><th>{t("use.service")}</th><th>{t("use.paid")}</th><th className="right">{t("use.count")}</th><th>{t("use.last")}</th></tr></thead>
+              <tbody>{use.map((u) => <tr key={u.service}><td><strong>{t(`svc.${u.service}`)}</strong><small>{t(`use.unit.${u.service}` as TextKey)}</small></td><td>{paid.has(u.service) ? <Pill tone="green">{t("use.yes")}</Pill> : <Pill>{t("use.no")}</Pill>}</td><td className="right num">{u.n}</td><td>{u.last ? day.format(u.last) : "–"}</td></tr>)}</tbody>
+            </table></div>
           </section>
           <section className="panel">
             <div className="panel-head"><h2>{t("setup.title")}</h2><Link className="link" href={`${base}/services`}>{t("dash.do")}</Link></div>

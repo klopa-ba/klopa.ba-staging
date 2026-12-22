@@ -14,7 +14,8 @@ export const companyData = shopDetails.extend({
 });
 
 const services = z.array(z.enum(SERVICES)).min(1);
-export const servicesRequest = z.object({ branch, services, listed: onOff });
+/** `package` is empty for single services. It is missing when somebody asks who does not see prices. */
+export const servicesRequest = z.object({ branch, services, listed: onOff, package: z.string().regex(/^[a-z]{0,20}$/).optional() });
 /** `state` is what Admin saw. It must still be the same when the services are published. */
 export const servicesPublished = servicesRequest.extend({ agreed: z.literal("on"), state: z.string().max(200) });
 export const servicesState = (services: readonly string[], listed: boolean, asked: Date | null | undefined) => `${SERVICES.filter((s) => services.includes(s)).join("+")}|${listed}|${asked ? asked.getTime() : ""}`;

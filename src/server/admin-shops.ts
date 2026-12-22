@@ -2,9 +2,11 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import { servicesState, type companyData, type note, type reminder, type servicesPublished, type servicesRequest } from "@/core/admin-input";
+import { monthly, openLines, packageOf, publishPlan } from "@/core/billing";
 import { SERVICES } from "@/core/shop";
 import { asMember } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
+import { logPlan, readPlans, readPrices, saveLines, todayHere } from "./billing";
 import { logForShop, type Tx } from "./menu";
 
 /* What Admin knows about a shop and changes for it, and the services that a shop asks for. PostgreSQL checks every step. */
@@ -95,10 +97,10 @@ async function servicesNow(tx: Tx, branch: string) {
   const shop = await tx.selectFrom("branches").select("listed").where("id", "=", branch).executeTakeFirst();
   if (!shop) throw new NotAllowed();
   const own = await tx.selectFrom("branch_services").select("service").where("branch_id", "=", branch).execute();
-  const request = await tx.selectFrom("service_requests").select(["services", "listed", "at"]).where("branch_id", "=", branch).executeTakeFirst();
+  const request = await tx.selectFrom("service_requests").select(["services", "listed", "at", "package"]).where("branch_id", "=", branch).executeTakeFirst();
   const dish = await tx.selectFrom("dishes").select("id").where("branch_id", "=", branch).where("draft", "=", false).where("available", "=", true).limit(1).executeTakeFirst();
-  const services = SERVICES.filter((k) => own.some((x) => x.service === k));
-  return { services, listed: shop.listed, request: request ?? null, hasMenu: Boolean(dish), state: servicesState(services, shop.listed, request?.at) };
+  const services = SERVICES.filter((k) => own.some((x) => x.service === k)), lines = (await readPlans(tx, branch))[0]?.lines ?? [];
+  return { services, listed: shop.listed, request: request ?? null, hasMenu: Boolean(dish), /** Also what the shop pays, for those who may see it. */ state: `${servicesState(services, shop.listed, request?.at)}|${packageOf(lines)}|${monthly(lines)}` };
 }
 
 export const readServices = (me: string, branch: string) =>
@@ -113,8 +115,10 @@ const inOrder = (list: readonly string[]): string[] => SERVICES.filter((s) => li
 /** The shop asks. A second request replaces the first one. */
 export const askServices = (me: string, r: z.output<typeof servicesRequest>) =>
   asMember(me, async (tx) => {
-    const now = await servicesNow(tx, r.branch), values = { services: inOrder(r.services), listed: r.listed, user_id: me, at: new Date() };
-    if (servicesState(values.services, r.listed, null) === servicesState(now.services, now.listed, null)) throw new Refused("setup.same");
+    const now = await servicesNow(tx, r.branch), lines = (await readPlans(tx, r.branch))[0]?.lines ?? [];
+    // Only the owner sees packages, so only the owner can ask for one.
+    const pack = lines.length && r.package !== undefined ? r.package : null, values = { services: inOrder(r.services), listed: r.listed, package: pack, user_id: me, at: new Date() };
+    if (servicesState(values.services, r.listed, null) === servicesState(now.services, now.listed, null) && (pack === null || pack === packageOf(lines))) throw new Refused("setup.same");
     await tx.insertInto("service_requests").values({ branch_id: r.branch, ...values }).onConflict((c) => c.column("branch_id").doUpdateSet(values)).execute();
     await logForShop(tx, me, r.branch, "services_asked", "");
   });
@@ -128,6 +132,12 @@ export const publishServices = (me: string, p: z.output<typeof servicesPublished
     if (!now.hasMenu && services.some((s) => s !== "reservations")) throw new Refused("setup.menuFirst");
     const { rows } = await sql<{ ok: boolean }>`select private.set_shop_status(id, status, ${p.listed}) as ok from branches where id = ${p.branch}`.execute(tx);
     if (!rows[0]?.ok) throw new NotAllowed();
+    const [plan] = await readPlans(tx, p.branch), prices = await readPrices(tx), pack = services.every((s) => s === "reservations") ? "" : p.package ?? packageOf(plan.lines);
+    if (plan.status === "suspended") throw new Refused("sub.suspended"); // it would begin to pay again
+    if (pack && !prices.packages.some((x) => x.id === pack)) throw new NotAllowed();
+    const next = publishPlan(plan.lines, prices, todayHere(), services, pack);
+    await saveLines(tx, p.branch, plan.lines, next);
+    if (monthly(next) !== monthly(plan.lines) || openLines(next).length !== openLines(plan.lines).length) await logPlan(tx, me, p.branch, plan.lines, next);
     // Kept services stay as they are, because they may be paused.
     await tx.deleteFrom("branch_services").where("branch_id", "=", p.branch).where("service", "not in", services).execute();
     await tx.insertInto("branch_services").values(services.map((service) => ({ branch_id: p.branch, service }))).onConflict((c) => c.doNothing()).execute();

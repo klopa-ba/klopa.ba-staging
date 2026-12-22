@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { formatMoney } from "@/core/menu";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
+import { income, readAllPlans } from "@/server/billing";
+import { readOpen } from "@/server/invoices";
 import { readOverview } from "@/server/overview";
+import { askText, monthName } from "@/ui/billing-text";
 import { Bars, Hbars } from "@/ui/charts";
 import { Count, Empty, say, WorkTitle } from "@/ui/kit";
 import { Segment } from "@/ui/Segment";
@@ -11,23 +15,32 @@ export const instant = false; // private page: read fresh for each person
 type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<{ days?: string }> };
 const TODO = 9;
 
-/** The first page of Admin. It counts only what exists: orders, income and customers follow with their phases. */
+/** The first page of Admin: money, shops, what waits and what changed. */
 export default async function OverviewPage({ params, searchParams }: Props) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), days = (await searchParams).days === "7" ? 7 : 30, o = await readOverview(me.id, days);
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), days = (await searchParams).days === "7" ? 7 : 30, [o, { plans, prices, today, waiting }, bills] = await Promise.all([readOverview(me.id, days), readAllPlans(me.id), readOpen(me.id)]);
   const active = o.shops.filter((s) => s.status === "active"), pending = o.shops.filter((s) => s.status === "pending"), updates = o.perDay.reduce((n, d) => n + d.n, 0);
   const todo = [
     ...o.open.map((a) => ({ id: a.id, text: `${t("feed.application")}: ${a.name}`, href: "/applications" })),
     ...pending.map((s) => ({ id: s.id, text: `${t("adm.pendingShop")}: ${s.name}`, href: `/shop/${s.slug}` })),
     ...o.asked.map((s) => ({ id: `${s.id}r`, text: `${t("feed.request")}: ${s.name}`, href: `/shop/${s.slug}/services` })),
+    ...waiting.map((r) => ({ id: r.id, text: `${r.name}: ${askText(lang, r, prices)}`, href: `/shop/${r.slug}/package` })),
+    ...(bills.waiting ? [{ id: "wait", text: `${fill(t("inv.prepare"), { n: bills.waiting })}: ${monthName(lang, bills.month)}`, href: "/invoices" }] : []),
+    ...(bills.drafts ? [{ id: "drafts", text: fill(t("inv.draftsHome"), { n: bills.drafts }), href: "/invoices" }] : []),
+    ...bills.open.filter((i) => i.shown === "overdue").map((i) => ({ id: i.id, text: `${t("inv.status.overdue")}: ${i.no}, ${i.shop}`, href: `/invoices/${i.id}` })),
     ...o.reminders.map((s) => ({ id: `${s.id}m`, text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
   ];
   const group = (labels: string[]) => [...new Set(labels)].map((label) => ({ label, value: labels.filter((x) => x === label).length })).sort((a, b) => b.value - a.value);
-  const kpi = (label: string, value: number, note: string) => <div className="kpi"><span>{label}</span><b className="num">{value}</b><small>{note}</small></div>;
+  const kpi = (label: string, value: number | string, note: string) => <div className="kpi"><span>{label}</span><b className="num">{value}</b><small>{note}</small></div>;
   const when = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { dateStyle: "medium", timeZone: "Europe/Sarajevo" });
   return (
     <>
       {!me.protected && <p className="notice red" style={{ marginBottom: 16 }}>{t("protect.title")}: <Link href="/protect" className="link">{t("protect.start")}</Link></p>}
       <WorkTitle title={t("adm.overview")} sub={t("adm.overviewText")}><Segment label={t("adm.period")} chosen={String(days)} options={[{ id: "7", text: t("adm.days7"), href: "/?days=7" }, { id: "30", text: t("adm.days30"), href: "/" }]} /></WorkTitle>
+      <div className="kpis">
+        {kpi(t("adm.gmv"), formatMoney(o.sold.total), t("adm.gmvNote"))}
+        {kpi(t("adm.income"), formatMoney(income(plans, today, days)), t("adm.incomeNote"))}
+        {kpi(t("adm.completed"), o.sold.n, fill(t("adm.customersOf"), { n: o.customers }))}
+      </div>
       <div className="kpis">
         {kpi(t("adm.active"), active.length, fill(t("adm.waitingN"), { n: pending.length }))}
         {kpi(t("adm.applied"), o.applied, fill(t("adm.openN"), { n: o.open.length }))}
@@ -62,7 +75,6 @@ export default async function OverviewPage({ params, searchParams }: Props) {
           </table></div>
         )}
       </section>
-      <p className="notice" style={{ marginTop: 24 }}>{t("adm.later")}</p>
     </>
   );
 }

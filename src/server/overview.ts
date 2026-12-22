@@ -17,6 +17,7 @@ export const readNews = (me: string) =>
     const applied = await db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").select(["a.id", "a.created_at", "a.name", "c.name as city"]).where("a.created_at", ">", since).execute();
     const shops = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").select(["b.id", "b.slug", "b.created_at", "b.name", "c.name as city"]).where("b.created_at", ">", since).execute();
     const asked = await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).execute();
+    const plans = await db.selectFrom("plan_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).execute();
     const reminders = await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text", morning.as("at")])
       .where(morning, ">", since).where(morning, "<=", sql<Date>`now()`).execute();
     const customers = await db.selectFrom("customers as c").innerJoin("users as u", "u.id", "c.user_id").select(["u.id", "u.name", "c.phone", "c.created_at"]).where("c.created_at", ">", since).execute();
@@ -25,6 +26,7 @@ export const readNews = (me: string) =>
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
       ...shops.map((s): News => ({ id: s.id, at: s.created_at, icon: "store", tone: "green", title: "feed.shop", text: `${s.name}, ${s.city}`, href: `/shop/${s.slug}` })),
       ...asked.map((s): News => ({ id: `${s.id}r`, at: s.at, icon: "tags", tone: "amber", title: "feed.request", text: s.name, href: `/shop/${s.slug}/services` })),
+      ...plans.map((s): News => ({ id: s.id, at: s.at, icon: "tags", tone: "amber", title: "feed.planAsk", text: s.name, href: `/shop/${s.slug}/package` })),
       ...customers.map((c): News => ({ id: c.id, at: c.created_at, icon: "user", tone: "green", title: "feed.newCustomer", text: `${c.name}, ${c.phone}`, href: `/customers?q=${encodeURIComponent(c.phone)}` })),
       ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
     ];
@@ -36,7 +38,7 @@ export const markSeen = (me: string) =>
 
 export const listTowns = (me: string) => asMember(me, (db) => db.selectFrom("cities").select(["id", "name"]).orderBy("position").execute());
 
-/** The first page of Admin. Orders, income and customers join when they exist. */
+/** The first page of Admin. The income is in src/server/billing.ts. */
 export const readOverview = (me: string, days: number) =>
   asMember(me, async (db) => {
     const start = sql`(${TODAY} - ${days - 1}::integer)`, from = sql`(${start}::timestamp at time zone 'Europe/Sarajevo')`;
@@ -48,6 +50,8 @@ export const readOverview = (me: string, days: number) =>
     const busy = await sql<{ id: string; n: string; last: Date }>`select branch_id as id, count(*) as n, max(at) as last from audit_log where branch_id is not null and action <> 'opened_as_shop' and at >= ${from} group by branch_id order by count(*) desc, max(at) desc limit 8`.execute(db);
     return {
       shops, types, perDay: perDay.rows.map((r) => ({ day: r.day, n: Number(r.n) })), busy: busy.rows.map((x) => ({ n: Number(x.n), last: x.last, shop: shops.find((s) => s.id === x.id)! })),
+      sold: (await sql<{ n: string; total: string }>`select count(*) as n, coalesce(sum(total), 0) as total from orders where kind = 'order' and status = 'completed' and (issue = '' or paid_at is not null) and created_at >= ${from}`.execute(db)).rows.map((r) => ({ n: Number(r.n), total: Number(r.total) }))[0],
+      customers: await one(sql`select count(*) as n from customers`),
       applied: await one(sql`select count(*) as n from applications where created_at >= ${from}`),
       dishes: await one(sql`select count(*) as n from dishes where not draft`),
       photos: await one(sql`select count(*) as n from photos`),

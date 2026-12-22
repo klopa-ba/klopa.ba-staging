@@ -764,6 +764,8 @@ CASE
     WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
     ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
 END); CHECK ((length(failed) <= 200)) | Why the delivery did not succeed. Empty again when they try once more. |
+| `code` | text | no | CHECK (((code <> ''::text) OR (code_cut = 0))) | The promo code as it was written then. The code itself may be deleted later. |
+| `code_cut` | integer | no | CHECK (((code <> ''::text) OR (code_cut = 0))); CHECK ((code_cut >= 0)) | The discount in feninga, already taken off "total". Zero for free delivery, where "fee" is zero. |
 
 Who may do what: drivers move their deliveries (UPDATE, app_member); drivers read their deliveries (SELECT, app_member); staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
 
@@ -844,6 +846,47 @@ Who may do what: own admin right (SELECT, app_member).
 | `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text, 'distance'::text, 'free'::text, 'delivery'::text, 'rating'::text])) | Filters of the home page that guests do not see. |
 
 Who may do what: admin changes the rules (UPDATE, app_member); everybody reads the public switches (SELECT, anon, authenticated); members read the rules (SELECT, app_member).
+
+## promo_codes
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | UNIQUE (branch_id, code); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `code` | text | no | UNIQUE (branch_id, code); CHECK ((code ~ '^[A-Z0-9ČĆŠŽĐ]{3,20}$'::text)) |  |
+| `kind` | text | no | CHECK (
+CASE kind
+    WHEN 'delivery'::text THEN ((value = 0) AND (place = 'online'::text))
+    WHEN 'percent'::text THEN ((value >= 1) AND (value <= 10000))
+    ELSE ((value > 0) AND (min_order >= value))
+END); CHECK (((most IS NULL) OR (kind = 'percent'::text))); CHECK ((kind = ANY (ARRAY['percent'::text, 'amount'::text, 'delivery'::text]))) |  |
+| `value` | integer | no | CHECK (
+CASE kind
+    WHEN 'delivery'::text THEN ((value = 0) AND (place = 'online'::text))
+    WHEN 'percent'::text THEN ((value >= 1) AND (value <= 10000))
+    ELSE ((value > 0) AND (min_order >= value))
+END) | For "amount" in feninga, for "percent" in hundredths of a percent (1000 is 10 %). |
+| `most` | integer | yes | CHECK (((most IS NULL) OR (kind = 'percent'::text))); CHECK ((most > 0)) | The greatest discount of a percentage, in feninga. |
+| `min_order` | integer | no | CHECK (
+CASE kind
+    WHEN 'delivery'::text THEN ((value = 0) AND (place = 'online'::text))
+    WHEN 'percent'::text THEN ((value >= 1) AND (value <= 10000))
+    ELSE ((value > 0) AND (min_order >= value))
+END); CHECK ((min_order >= 0)) |  |
+| `place` | text | no | CHECK (
+CASE kind
+    WHEN 'delivery'::text THEN ((value = 0) AND (place = 'online'::text))
+    WHEN 'percent'::text THEN ((value >= 1) AND (value <= 10000))
+    ELSE ((value > 0) AND (min_order >= value))
+END); CHECK ((place = ANY (ARRAY['online'::text, 'venue'::text, 'both'::text]))) | "online": delivery and pickup. "venue": orders from a table. |
+| `until` | date | yes |  | The last day on which it works. |
+| `uses_limit` | integer | yes | CHECK ((uses_limit > 0)) |  |
+| `once` | boolean | no |  |  |
+| `shown` | boolean | no |  | On the page of the shop. Otherwise only people who got it from the shop know it. |
+| `active` | boolean | no |  |  |
+| `created_at` | timestamp with time zone | no |  |  |
+
+Who may do what: everybody reads the codes that a shop shows (SELECT, anon, authenticated); manager adds codes (INSERT, app_member); manager changes codes (UPDATE, app_member); manager deletes codes (DELETE, app_member); staff read codes (SELECT, app_member).
 
 ## rate_limits
 
@@ -929,7 +972,7 @@ Who may do what: closed for everybody except the server.
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
-| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text])) | Functions that Admin switched off although they are paid. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text])) | Functions that Admin switched off although they are paid. |
 
 Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
 
@@ -972,6 +1015,17 @@ Who may do what: only admin adds contacts (INSERT, app_member); only admin chang
 | `at` | timestamp with time zone | no |  |  |
 
 Who may do what: only admin adds notes (INSERT, app_member); only admin deletes notes (DELETE, app_member); only admin reads notes (SELECT, app_member).
+
+## shop_notices
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `text_bs` | text | no | CHECK ((length(text_bs) <= 120)) |  |
+| `text_en` | text | no | CHECK ((length(text_en) <= 120)) |  |
+| `place` | text | no | CHECK ((place = ANY (ARRAY['online'::text, 'venue'::text, 'both'::text]))) |  |
+
+Who may do what: everybody reads the message of an active shop (SELECT, anon, authenticated); manager adds the message (INSERT, app_member); manager changes the message (UPDATE, app_member); manager reads the message (SELECT, app_member).
 
 ## shop_seen
 

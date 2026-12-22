@@ -1,7 +1,8 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { driveTo, feeOf, zoneAt, type Area, type Point } from "@/core/delivery";
+import { cutOf, dealProblem, feeWith, worksFor, type Deal } from "@/core/codes";
+import { driveTo, zoneAt, type Area, type Point } from "@/core/delivery";
 import { formatMoney, plain } from "@/core/menu";
 import { MOST, orderNo, priceLine, putLine, type Channel, type Group, type Line } from "@/core/orders";
 import { fill, translator, type Lang } from "@/i18n/texts";
@@ -13,27 +14,30 @@ import { Icon } from "./Icon";
 import { say, WorkTitle } from "./kit";
 import { Modal } from "./Modal";
 import { Changes } from "./OrderParts";
+import { dealText } from "./promo-text";
 import { Choice } from "./Segment";
 import { StreetMap } from "./StreetMap";
 import { toast } from "./toast";
 import { RideFacts, ZoneKey } from "./Zones";
 
-type Props = { lang: Lang; branch: string; menu: Menu; daily: Dish[]; groups: Group[]; tables: { id: string; name: string; area: string }[]; orders: string; services: Channel[]; area: Area; shop: { name: string; city: string }; prep: number };
+type Props = { lang: Lang; branch: string; menu: Menu; daily: Dish[]; groups: Group[]; tables: { id: string; name: string; area: string }[]; orders: string; services: Channel[]; codes: Deal[]; area: Area; shop: { name: string; city: string }; prep: number };
 const WAYS = { tables: ["entry.dinein", "table"], pickup: ["entry.pickup", "bag"], delivery: ["entry.delivery", "bike"] } as const;
 
 /** The staff enters the order of a guest without a phone. It goes straight to the kitchen. */
-export function Entry({ lang, branch, menu, daily, groups, tables, orders, services, area, shop, prep }: Props) {
+export function Entry({ lang, branch, menu, daily, groups, tables, orders, services, codes, area, shop, prep }: Props) {
   const t = translator(lang), router = useRouter(), [lines, setLines] = useState<Line[]>([]), [once, setOnce] = useState<string>(), [table, setTable] = useState(tables[0]?.id ?? ""), [type, setType] = useState(services[0]), [phone, setPhone] = useState(""), [name, setName] = useState(""), [note, setNote] = useState(""), [text, setText] = useState(""), [open, setOpen] = useState<{ dish: Dish; at?: number }>(), [wrong, setWrong] = useState(""), [busy, start] = useTransition();
-  const [drop, setDrop] = useState<{ street: string; note: string; pin: Point | null }>({ street: "", note: "", pin: null }), [map, setMap] = useState(false);
+  const [drop, setDrop] = useState<{ street: string; note: string; pin: Point | null }>({ street: "", note: "", pin: null }), [map, setMap] = useState(false), [chosen, setChosen] = useState("");
   const all = [...daily, ...menu.flatMap((c) => c.dishes)], find = plain(text.trim()), fits = (d: Dish) => d.available && (!find || plain(`${d.name_bs} ${d.name_en}`).includes(find));
   const shown = [...(daily.length ? [{ id: "daily", name_bs: t("daily.title"), name_en: t("daily.title"), dishes: daily }] : []), ...menu].map((c) => ({ ...c, dishes: c.dishes.filter(fits) })).filter((c) => c.dishes.length);
   const priced = lines.map((line) => { const dish = all.find((d) => d.id === line.dish); return { line, dish, price: priceLine(line, dish, groups) }; }), total = priced.reduce((n, l) => n + (l.price?.unit ?? 0) * l.line.qty, 0);
-  const ride = type === "delivery", zone = ride ? zoneAt(area, drop.pin) : null, fee = zone ? feeOf(zone, total) : 0;
+  const ride = type === "delivery", zone = ride ? zoneAt(area, drop.pin) : null, usable = codes.filter((c) => worksFor(c.place, type) && (c.kind !== "delivery" || ride)), picked = usable.find((c) => c.code === chosen), problem = picked ? dealProblem(picked, total, type) : null, deal = picked && !problem ? picked : null, cut = cutOf(deal, total), fee = zone ? feeWith(deal, zone, total) : 0;
+  const said = problem ? fill(t(problem), { n: formatMoney(picked!.min) }) : "";
   const put = (next: Line[]) => { setWrong(""); setLines(next); setOnce(newId()); };
   const step = (i: number, by: number) => put(lines.flatMap((l, n) => (n !== i ? l : l.qty + by < 1 ? [] : { ...l, qty: Math.min(MOST.staff, l.qty + by) })));
   const send = () => start(async () => {
+    if (said) { setWrong(said); return; }
     const data = new FormData();
-    for (const [key, value] of Object.entries({ branch, once: once!, type, table: type === "tables" ? table : "", phone: type === "tables" ? "" : phone, name, note, lines: JSON.stringify(lines), total: String(total), ...(ride ? { street: drop.street, addressNote: drop.note, pin: drop.pin ? JSON.stringify(drop.pin) : "", fee: String(fee) } : {}) })) data.set(key, value);
+    for (const [key, value] of Object.entries({ branch, once: once!, type, table: type === "tables" ? table : "", phone: type === "tables" ? "" : phone, name, note, lines: JSON.stringify(lines), total: String(total), code: deal?.code ?? "", cut: String(cut), ...(ride ? { street: drop.street, addressNote: drop.note, pin: drop.pin ? JSON.stringify(drop.pin) : "", fee: String(fee) } : {}) })) data.set(key, value);
     const { error, number } = await staffOrderAction({}, data);
     if (error) { setWrong(t(error)); router.refresh(); return; }
     toast(fill(t("entry.done"), { id: orderNo(number ?? null) }));
@@ -56,7 +60,7 @@ export function Entry({ lang, branch, menu, daily, groups, tables, orders, servi
                   <div className="field"><label htmlFor="entry-door">{t("checkout.addressNote")}</label><input id="entry-door" value={drop.note} onChange={(e) => setDrop({ ...drop, note: e.target.value })} maxLength={160} autoComplete="off" /></div>
                 </div>
                 <div><button type="button" className="btn light" onClick={() => setMap(true)}><Icon name="pin" />{t("geo.pickPin")}</button></div>
-                {zone ? <RideFacts lang={lang} zone={zone} food={total} prep={prep} drive={driveTo(area.shop, drop.pin)} /> : drop.pin && <p className="notice red">{fill(t("map.outside"), { n: shop.name })}</p>}
+                {zone ? <RideFacts lang={lang} zone={zone} food={total} fee={fee} prep={prep} drive={driveTo(area.shop, drop.pin)} /> : drop.pin && <p className="notice red">{fill(t("map.outside"), { n: shop.name })}</p>}
               </>
             )}
           </section>
@@ -78,9 +82,11 @@ export function Entry({ lang, branch, menu, daily, groups, tables, orders, servi
             ))}
             {!lines.length && <p className="muted sm" style={{ marginTop: 8 }}>{t("entry.empty")}</p>}
             {ride && lines.length > 0 && <div className="entry-line"><span className="grow">{t("cart.delivery")} {zone && <ZoneKey n={zone.n} />}</span><span className="num">{!zone ? "–" : fee ? formatMoney(fee) : t("free.free")}</span></div>}
-            <div className="receipt-total"><span>{t("cart.total")}</span><span className="num">{formatMoney(total + fee)}</span></div>
+            {deal && <div className="entry-line"><span className="grow">{t("promo.one")} {deal.code}</span><span className="num">{cut ? `−${formatMoney(cut)}` : t("promo.freeRide")}</span></div>}
+            <div className="receipt-total"><span>{t("cart.total")}</span><span className="num">{formatMoney(total + fee - cut)}</span></div>
           </section>
           {zone && lines.length > 0 && total < zone.min && <p className="notice amber">{fill(t("entry.belowMin"), { n: formatMoney(zone.min) })}</p>}
+          {usable.length > 0 && <div className="field"><label htmlFor="entry-code">{t("promo.one")}</label><select id="entry-code" value={picked?.code ?? ""} onChange={(e) => { setChosen(e.target.value); setWrong(""); setOnce(newId()); }}><option value="">{t("promo.noCode")}</option>{usable.map((c) => <option key={c.code} value={c.code}>{c.code}: {dealText(lang, c)}</option>)}</select>{said && <small className="form-error">{said}</small>}</div>}
           <div className="field"><label htmlFor="entry-note">{t("entry.note")}</label><textarea id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} /></div>
           {wrong && <p className="form-error" role="alert">{wrong}</p>}
           <button type="submit" className="btn green block" disabled={busy || !lines.length}>{t("entry.send")}</button>

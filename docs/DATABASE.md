@@ -168,6 +168,19 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 
 Customers write reviews and complaints only through `src/server/reviews.ts`. No role in the database may add or delete them.
 
+## Promo codes
+
+| Table | What | Who sees it |
+|---|---|---|
+| `promo_codes` | Codes of a shop with their rules | Everybody reads those that a shop shows and that work today. Staff who take orders read all of their shop, owner and manager change |
+| `shop_notices` | One short message above the menu | Everybody reads it for active shops, owner and manager change |
+
+`orders.code` and `orders.code_cut` keep the code and the discount as they were. `total` is already lower. For free delivery `fee` is 0 and `code_cut` is 0.
+
+**A hidden code** never reaches a guest who did not type it. The server checks typed codes in `src/server/codes.ts`, with a limit of tries for each internet address. **The number of uses** is counted from the orders, under the lock `oneOrderAtATime`, so two guests cannot both take the last one.
+
+Everything works only while `private.has_function(shop, 'promotions')` is true: the service `campaigns` is paid and Admin did not switch it off.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.

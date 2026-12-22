@@ -38,10 +38,30 @@ export const useCart = () => useSyncExternalStore(listen, read, () => null);
 export const countOf = (cart: Cart | null) => cart?.lines.reduce((n, l) => n + l.qty, 0) ?? 0;
 /** Every change is a new order, so it also gets a new key. See orders.once in the database. */
 export const setLines = (slug: string, shop: string, lines: Line[]) => write({ slug, shop, lines, once: newId() });
-export const clearCart = () => write(null);
+export const clearCart = () => { store(CODE, null); write(null); };
 export function addToCart(slug: string, shop: string, line: Line) {
   const now = read();
   setLines(slug, shop, putLine(now?.slug === slug ? now.lines : [], line, MOST.guest));
+}
+
+// ---------- Promo code ----------
+/* Kept apart from the dishes, because a guest may take a code before the first dish. It counts only for its own shop. */
+const CODE = "klopa-code", kept = new Map<string, string | null>();
+const load = (key: string) => { try { return localStorage.getItem(key); } catch { return kept.get(key) ?? null; } };
+function store(key: string, value: string | null) {
+  kept.set(key, value);
+  try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* it then lives only on this page */ }
+}
+export function keepCode(slug: string, code: string) {
+  store(CODE, code ? `${slug} ${code}` : null);
+  const now = read();
+  if (now?.slug === slug) setLines(now.slug, now.shop, now.lines); // another price is another order
+  else for (const tell of listeners) tell();
+}
+/** The code that waits for an order in this shop, or nothing. */
+export function useKeptCode(slug: string | undefined): string {
+  const [shop, code] = (useSyncExternalStore(listen, () => load(CODE), () => null) ?? "").split(" ");
+  return shop && shop === slug ? code ?? "" : "";
 }
 
 // ---------- Delivery or pickup ----------

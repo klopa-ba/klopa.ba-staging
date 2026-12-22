@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { localTime } from "@/core/hours";
 import { translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
+import { readOffers } from "@/server/codes";
 import { orderingNow } from "@/server/customer-orders";
 import { tableState } from "@/server/guest-orders";
 import { getGuestShop } from "@/server/guest-shop";
@@ -25,7 +26,7 @@ async function Cart({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   const here: CartShop | null = shop ? {
     shop: { slug: shop.slug, name: shop.name, color: shop.cover_color, groups: shop.groups, how: state?.slug === shop.slug ? "tables" : "online" },
     dishes: [...shop.menu.flatMap((c) => c.dishes), ...shop.daily.filter((d) => d.weekdays!.includes(weekday))], place: `${shop.address}, ${shop.city}`,
-    table: state?.slug === shop.slug ? state : null, online: await orderingNow(shop, ready),
+    table: state?.slug === shop.slug ? state : null, online: await orderingNow(shop, ready), codes: (await readOffers(shop.id)).on,
   } : null;
   return <SiteFrame lang={lang} alone={shop ? !shop.listed : false} at="cart"><title>{translator(lang)("cart.title")}</title><CartView lang={lang} asked={slug ?? ""} here={here} me={ready && { name: ready.name, phone: ready.phone }} half={me?.half} /></SiteFrame>;
 }

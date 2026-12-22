@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseMoney } from "./menu";
 import { PHONE, phoneKey } from "./bookings";
+import { codeName } from "./codes";
 import { pin } from "./delivery-input";
 import { ISSUES, UNPAID_WHY } from "./pickup";
 import { CHANNELS, DAYS, MOST, REASONS, SCREENS, SOUND_NAMES, STATUS_IDS } from "./orders";
@@ -17,7 +18,9 @@ export const cart = (most: number) => z.string().max(100_000).transform((x, ctx)
 
 const number = (min: number, max: number) => z.string().regex(/^\d{1,4}$/).transform(Number).pipe(z.number().min(min).max(max));
 const yes = z.enum(["true", "false"]).transform((x) => x === "true"), money = z.string().regex(/^\d{1,8}$/).transform(Number), text = (max: number) => z.string().trim().max(max);
-export const guestOrder = z.object({ slug: z.string().max(60), once: z.uuid(), lines: cart(MOST.guest), note: text(300).default(""), total: money });
+/** A promo code and the discount that the page showed. Empty: none. */
+const promo = { code: z.string().max(40).default("").transform(codeName), cut: money.default(0) };
+export const guestOrder = z.object({ slug: z.string().max(60), once: z.uuid(), lines: cart(MOST.guest), note: text(300).default(""), total: money, ...promo });
 /** What a person types as an amount of cash, in feninga. */
 const typed = (digits: number) => z.string().trim().max(12).transform((x, ctx) => { const n = parseMoney(x, digits); if (n === null) { ctx.addIssue({ code: "custom", message: "money" }); return z.NEVER; } return n; });
 /** For pickup or delivery. `total` is the food and `fee` the delivery, as the page showed them. An empty `change`: no change is needed. */
@@ -25,7 +28,7 @@ export const onlineOrder = guestOrder.extend({ type: z.enum(["pickup", "delivery
   .refine((o) => o.type === "pickup" || o.address !== "", { path: ["pickAddress"] });
 export const myOrder = z.object({ id: z.uuid() });
 export const guestCall = z.object({ slug: z.string().max(60), kind: z.enum(["waiter", "bill"]) });
-export const staffOrder = z.object({ branch: z.uuid(), once: z.uuid(), lines: cart(MOST.staff), type: z.enum(CHANNELS).default("tables"), table: text(80).default(""), name: text(60).default(""), phone: text(20).default(""), note: text(200).default(""), total: money,
+export const staffOrder = z.object({ branch: z.uuid(), once: z.uuid(), lines: cart(MOST.staff), type: z.enum(CHANNELS).default("tables"), table: text(80).default(""), name: text(60).default(""), phone: text(20).default(""), note: text(200).default(""), total: money, ...promo,
   street: text(100).default(""), addressNote: text(160).default(""), fee: money.default(0), pin: z.union([z.literal("").transform(() => null), pin]).default(null) })
   .refine((o) => o.type !== "tables" || o.table !== "", { path: ["table"] }).refine((o) => o.type === "tables" || o.name.length >= 2, { path: ["name"] }).refine((o) => o.type === "tables" || (PHONE.test(o.phone) && phoneKey(o.phone).length >= 6), { path: ["phone"] })
   .refine((o) => o.type !== "delivery" || o.pin !== null, { path: ["pin"] }).refine((o) => o.type !== "delivery" || o.street.length >= 4, { path: ["address"] });

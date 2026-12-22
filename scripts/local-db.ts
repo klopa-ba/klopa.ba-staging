@@ -64,6 +64,11 @@ export const seedReviews = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from reviews)")).rows.length;
   if (missing) await run(db, "seed-reviews.sql");
 };
+/** Also for a database from part 1 of phase 8, which has no promo codes. The message stays when a shop deletes all its codes, so they do not come back. */
+export const seedCodes = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from promo_codes) and not exists (select 1 from shop_notices)")).rows.length;
+  if (missing) await run(db, "seed-codes.sql");
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
@@ -72,4 +77,5 @@ export async function seed(db: Db) {
   await seedDelivery(db);
   await seedBilling(db);
   await seedReviews(db);
+  await seedCodes(db);
 }

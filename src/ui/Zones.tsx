@@ -10,8 +10,8 @@ export const ZoneKey = ({ n }: { n: number }) => <i className="zone-key" style={
 export const driveText = (lang: Lang, d: Drive) => fill(translator(lang)("drive.about"), { n: d.minutes, km: kmText(d.km) });
 
 /** What a delivery to the chosen place means: zone, price, minimum and time. The staff also sees the drive. */
-export function RideFacts({ lang, zone, food, prep, drive }: { lang: Lang; zone: Zone; food: number; prep: number; drive?: ReturnType<typeof driveTo> }) {
-  const t = translator(lang), fee = feeOf(zone, food), fact = (name: string, value: React.ReactNode) => <div><dt>{name}</dt><dd className="num">{value}</dd></div>;
+export function RideFacts({ lang, zone, food, fee = feeOf(zone, food), prep, drive }: { lang: Lang; zone: Zone; food: number; /** Only when a code changes it. */ fee?: number; prep: number; drive?: ReturnType<typeof driveTo> }) {
+  const t = translator(lang), fact = (name: string, value: React.ReactNode) => <div><dt>{name}</dt><dd className="num">{value}</dd></div>;
   return <dl className={`ride-facts ${drive ? "five" : ""}`}>{fact(t("zone.one"), <ZoneKey n={zone.n} />)}{fact(t("zone.fee"), fee ? formatMoney(fee) : t("free.free"))}{fact(t("zone.min"), formatMoney(zone.min))}{fact(t("zone.time"), `~${prep + zone.minutes} min`)}{drive && fact(t("drive.one"), driveText(lang, drive))}</dl>;
 }
 

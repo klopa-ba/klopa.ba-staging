@@ -96,3 +96,8 @@ All from 21 December 2026.
 | Private messages of guests are read only by the owner, not by managers or Klopa | The page promises exactly this |
 | Every guest sees both the Google link and the private message | Google does not allow sending only happy guests to a review |
 | Reviews on Klopa are free for all shops, the Google page is the paid service "Google recenzije" | As in the prototype |
+| The shop pays for the discount of its codes, and one order takes one code | As in the prototype. Klopa owes nothing to the shop |
+| The minimum of a zone and free delivery look at the food before the discount | As in the prototype. A code never makes an order too small |
+| "Once per customer" looks at the account, the phone number and, at a table, the device | Guests at a table have no account. Somebody who clears the browser there can use a code again, which the waiter would see |
+| A refused or cancelled order gives the code back | The guest got nothing for it |
+| The name of a code cannot be changed, and orders keep a copy of it | Old orders must stay readable after a code is deleted |

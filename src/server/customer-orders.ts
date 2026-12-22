@@ -1,7 +1,8 @@
 import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
-import { feeOf, zoneAt, type Area } from "@/core/delivery";
+import { cutOf, feeWith } from "@/core/codes";
+import { zoneAt, type Area } from "@/core/delivery";
 import { localTime, openUntil } from "@/core/hours";
 import type { onlineOrder } from "@/core/order-input";
 import { CLOSED, type Channel, type Line, type Named, type Status } from "@/core/orders";
@@ -10,6 +11,7 @@ import type { ComplaintStatus, SUBJECTS } from "@/core/reviews";
 import { systemDb } from "@/db";
 import type { Me } from "./access";
 import { Refused } from "./accounts";
+import { takeCode } from "./codes";
 import { isBlocked } from "./customer";
 import { delivers, readAddresses, readArea } from "./delivery";
 import { allowed } from "./limits";
@@ -35,6 +37,7 @@ export async function orderOnline(me: Pick<Me, "id" | "name" | "phone" | "phoneK
     if (await isBlockedIn(tx, me.phoneKey, shop.id)) throw new Refused("checkout.blocked");
     const waiting = await tx.selectFrom("orders").select((e) => e.fn.countAll<string>().as("n")).where("customer_id", "=", me.id).where("branch_id", "=", shop.id).where("status", "=", "new").executeTakeFirstOrThrow();
     if (Number(waiting.n) >= MOST_WAITING) throw new Refused("checkout.waiting");
+    const deal = await takeCode(tx, shop.id, d, d.type, { customer: me.id, phoneKey: me.phoneKey });
     let drop: Drop | undefined;
     if (d.type === "delivery") {
       const area = await readArea(tx, shop.id), to = (await readAddresses(tx, me.id)).find((a) => a.id === d.address), { city_id } = await tx.selectFrom("branches").select("city_id").where("id", "=", shop.id).executeTakeFirstOrThrow();
@@ -43,7 +46,7 @@ export async function orderOnline(me: Pick<Me, "id" | "name" | "phone" | "phoneK
       const zone = zoneAt(area, to.at);
       if (!zone) throw new Refused("error.zone");
       if (d.total < zone.min) throw new Refused("error.minimum");
-      drop = { address: to.address, note: to.note, at: to.at, zone, fee: feeOf(zone, d.total) };
+      drop = { address: to.address, note: to.note, at: to.at, zone, fee: feeWith(deal, zone, d.total) };
       if (drop.fee !== d.fee) throw new Refused("cart.newTotal");
     }
     const { hours, closedDays } = await readHours(tx, shop.id), closed = closedDays.map((c) => c.day);
@@ -51,8 +54,8 @@ export async function orderOnline(me: Pick<Me, "id" | "name" | "phone" | "phoneK
     const list = await checkedLines(tx, shop.id, d.lines, d.total);
     // A dish of the daily offer only on its days.
     if (d.at !== null) { const { weekday } = localTime(new Date(d.at)); if (list.some((x) => x.dish.weekdays && !x.dish.weekdays.includes(weekday))) throw new Refused("error.slot"); }
-    if (d.change !== null && d.change < d.total + (drop?.fee ?? 0)) throw new Refused("error.change");
-    await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
+    if (d.change !== null && d.change < d.total + (drop?.fee ?? 0) - cutOf(deal, d.total)) throw new Refused("error.change");
+    await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, deal, name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
     return (await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirstOrThrow()).id;
   });
 }
@@ -67,7 +70,7 @@ async function closeMine(tx: Tx, me: string) {
 /** My orders as I may see them: without the notes, names and problems that the shop writes down. */
 async function mine(tx: Tx, me: string, id?: string) {
   let list = tx.selectFrom("orders as o").innerJoin("branches as b", "b.id", "o.branch_id").leftJoin("order_rules as r", "r.branch_id", "b.id").leftJoin("reviews as v", "v.order_id", "o.id").leftJoin("complaints as c", "c.order_id", "o.id")
-    .select(["o.id", "o.number", "o.channel", "o.status", "o.table_name", "o.reason", "o.reason_text", "o.missing", "o.total", "o.change_from", "o.note", "o.prep", "o.created_at", "o.due_at", "o.scheduled_at", "o.closed_at", "o.address as to", "o.address_note", "o.zone", "o.zone_minutes", "o.fee", "r.workflow",
+    .select(["o.id", "o.number", "o.channel", "o.status", "o.table_name", "o.reason", "o.reason_text", "o.missing", "o.total", "o.change_from", "o.note", "o.prep", "o.created_at", "o.due_at", "o.scheduled_at", "o.closed_at", "o.address as to", "o.address_note", "o.zone", "o.zone_minutes", "o.fee", "o.code", "o.code_cut", "r.workflow",
       "b.slug", "b.name as shop", "b.address", "b.phone", "b.logo_text", "b.color", "b.status as shop_status", "b.prep_minutes",
       "v.stars", "c.subject", "c.text as problem", "c.status as answer", "c.resolution",
       sql<boolean>`exists (select 1 from google_reviews g where g.branch_id = b.id and g.link <> '') and private.has_function(b.id, 'google')`.as("google")])
@@ -81,7 +84,7 @@ async function mine(tx: Tx, me: string, id?: string) {
     id: r.id, number: r.number, channel: r.channel as Channel, status: r.status as Status, table: r.table_name, reason: r.reason, reasonText: r.reason_text, missing: r.missing, total: r.total, changeFrom: r.change_from, note: r.note, prep: r.prep, usual: r.prep_minutes,
     // A shop may change its steps while an order is open, so an order that already has the longer steps keeps them.
     workflow: steps.some((s) => s.order_id === r.id && (s.status === "accepted" || s.status === "ready")) ? "full" : steps.some((s) => s.order_id === r.id && s.status === "preparing") ? "simple" : r.workflow ?? "simple",
-    createdAt: r.created_at.getTime(), dueAt: r.due_at?.getTime() ?? null, scheduledAt: r.scheduled_at?.getTime() ?? null, address: r.to, addressNote: r.address_note, zone: r.zone, zoneMinutes: r.zone_minutes, fee: r.fee, closedAt: r.closed_at?.getTime() ?? null,
+    createdAt: r.created_at.getTime(), dueAt: r.due_at?.getTime() ?? null, scheduledAt: r.scheduled_at?.getTime() ?? null, address: r.to, addressNote: r.address_note, zone: r.zone, zoneMinutes: r.zone_minutes, fee: r.fee, code: r.code, codeCut: r.code_cut, closedAt: r.closed_at?.getTime() ?? null,
     steps: Object.fromEntries(steps.filter((s) => s.order_id === r.id && s.status).map((s) => [s.status!, s.at.getTime()])) as Record<string, number>,
     items: items.filter((i) => i.order_id === r.id).map((i) => ({ dish: i.dish_id, name_bs: i.name_bs, name_en: i.name_en, qty: i.qty, unit: i.unit, options: i.options as Named[], without: i.without as Named[], note: i.note })),
     shop: { slug: r.slug, name: r.shop, address: r.address, phone: r.phone, logo_text: r.logo_text, color: r.color, active: r.shop_status === "active", google: r.google && r.shop_status === "active" },

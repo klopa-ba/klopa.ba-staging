@@ -9,6 +9,7 @@ import { CLOSED, isOpen, readVisit, TABLE_COOKIE, type Kind } from "@/core/order
 import type { TextKey } from "@/i18n/texts";
 import { systemDb } from "@/db";
 import { Refused } from "./accounts";
+import { takeCode, type Buyer } from "./codes";
 import { readHours, type Tx } from "./menu";
 import { checkedLines, closeByTime, insertOrder, oneOrderAtATime, readOrderRules } from "./orders";
 
@@ -31,6 +32,11 @@ export async function startVisit(code: string): Promise<string | null> {
   const jar = await cookies(), old = readVisit(jar.get(TABLE_COOKIE)?.value), secret = old?.code === code ? old.secret : randomBytes(24).toString("base64url");
   jar.set(TABLE_COOKIE, `${code}.${Date.now()}.${secret}`, { path: "/", maxAge: 60 * 60 * 12, sameSite: "lax", httpOnly: true, secure: Boolean(process.env.VERCEL) });
   return found.slug;
+}
+/** This device at a table, to see whether it used a code before. */
+export async function tableDevice(): Promise<Buyer> {
+  const v = readVisit((await cookies()).get(TABLE_COOKIE)?.value);
+  return v ? { guestHash: hash(v.secret) } : {};
 }
 export const endVisit = async () => { (await cookies()).delete(TABLE_COOKIE); };
 
@@ -94,10 +100,11 @@ const ask = (slug: string, kind: Kind, run: (tx: Tx, v: Visit) => Promise<void>,
   });
 
 /** `customer`: a guest who is signed in also finds this order later under "My orders". */
-export const orderFromTable = (d: z.output<typeof guestOrder>, customer?: { id: string; name: string }) =>
+export const orderFromTable = (d: z.output<typeof guestOrder>, customer?: { id: string; name: string; phoneKey: string }) =>
   ask(d.slug, "order", async (tx, v) => {
     const list = await checkedLines(tx, v.branch, d.lines, d.total);
-    await insertOrder(tx, v.branch, { kind: "order", source: "guest", table: v, note: d.note, status: "new", guest_hash: v.hash, once: d.once, customer: customer?.id, name: customer?.name }, list);
+    const deal = await takeCode(tx, v.branch, d, "tables", { customer: customer?.id, phoneKey: customer?.phoneKey, guestHash: v.hash });
+    await insertOrder(tx, v.branch, { kind: "order", source: "guest", table: v, deal, note: d.note, status: "new", guest_hash: v.hash, once: d.once, customer: customer?.id, name: customer?.name }, list);
   }, async (tx) => Boolean(await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirst())); // sent already, only the answer got lost
 
 /** Calls a waiter or asks for the bill. While the same call is still open, it is not sent twice. */

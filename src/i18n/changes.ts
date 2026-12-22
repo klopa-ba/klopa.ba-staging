@@ -4,6 +4,21 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Promo kodovi i poruka objekta", "Promo codes and the message of a shop"],
+    items: [
+      { area: "web", bs: "U korpi se može upisati promo kod. Popust se odmah vidi na računu, a ako kod ne vrijedi, piše zašto.", en: "A promo code can be typed in the cart. The discount is shown on the receipt at once, and when a code does not work, the page says why." },
+      { area: "web", bs: "Stranica objekta pokazuje poruku objekta i njegove kodove. Jedan dodir stavlja kod u korpu, i prije prvog jela.", en: "The page of a shop shows its message and its codes. One tap puts a code in the cart, even before the first dish." },
+      { area: "web", bs: "Kodovi koji vrijede samo za stolom vide se i online, s pozivom da gost dođe.", en: "Codes that work only at the table are also shown online, with an invitation to come in." },
+      { area: "web", bs: "Filter za akcije na početnoj stranici nalazi i objekte s kodom za online narudžbe.", en: "The filter for offers on the home page also finds shops with a code for online orders." },
+      { area: "business", bs: "Nova stranica „Akcije i kodovi” za vlasnika i menadžera: postotak, iznos ili besplatna dostava, s najmanjom narudžbom, rokom, brojem korištenja i „jednom po kupcu”. Mora biti u pretplati.", en: "New page “Offers and codes” for the owner and manager: percent, amount or free delivery, with a smallest order, an end date, a number of uses and “once per customer”. It must be in the subscription." },
+      { area: "business", bs: "Za svaki kod se bira gdje vrijedi: online, u objektu ili oboje. Vidi se koliko je puta korišten i koliko je popusta dato.", en: "For each code you choose where it works: online, in the venue or both. You see how often it was used and how much discount was given." },
+      { area: "business", bs: "Kod može biti skriven: ne vidi se na stranici, nego ga objekat sam šalje gostima.", en: "A code can be hidden: it is not on the page, the shop sends it to guests itself." },
+      { area: "business", bs: "Osoblje može dodati kod u „Nova narudžba”. „Sve narudžbe” se mogu pretražiti po kodu.", en: "Staff can add a code in “New order”. “All orders” can be searched by code." },
+      { area: "admin", bs: "„Akcije i kodovi” se sada mogu dodati u pretplatu objekta i isključiti na kartici „Funkcije”. Pregled objekta pokazuje broj narudžbi s kodom.", en: "“Offers and codes” can now be added to the subscription of a shop and switched off on the tab “Functions”. The overview of a shop shows the number of orders with a code." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Recenzije i prijave problema", "Reviews and complaints"],
     items: [
       { area: "web", bs: "Kupac može ocijeniti završenu narudžbu s 1 do 5 zvjezdica i komentarom, jednom po narudžbi.", en: "Customers can rate a completed order with 1 to 5 stars and a comment, once for each order." },

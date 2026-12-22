@@ -9,6 +9,8 @@ import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, passwo
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { agreedPrices, freePeriod, functionSwitch, invoiceLine, invoiceLineOff, invoiceMonth, invoicePaid, invoiceRef, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
+import { codeCheck, codePlace, codeRef, promoCode, shopNotice } from "@/core/code-input";
+import type { Deal } from "@/core/codes";
 import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers, myPhoto } from "@/core/customer";
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, onlineOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import { address, addressRef, driverName, failedDelivery, zoneMap, zonePrices } from "@/core/delivery-input";
@@ -29,10 +31,11 @@ import { startGoogle } from "./google";
 import { cancelMyOrder, orderOnline, sameAgain } from "./customer-orders";
 import { deleteEntry, moveEntry, saveEntry, switchEntry } from "./catalog";
 import { addClosedDay, createShop, removeClosedDay, saveDetails, saveHours, saveKinds, setStatus } from "./manage-shops";
+import { checkCode as checkPromo, deleteCode, saveCode, saveCodePlace, saveNotice } from "./codes";
 import { decideCustomer } from "./customers";
 import { chooseAddress, deleteAddress, publishMap, saveAddress, saveZonePrices } from "./delivery";
 import { cancelMine, reserve } from "./guest-bookings";
-import { callFromTable, endVisit, orderFromTable } from "./guest-orders";
+import { callFromTable, endVisit, orderFromTable, tableDevice } from "./guest-orders";
 import { addInvoiceLine, deleteInvoice, prepareInvoices, removeInvoiceLine, sendInvoice, sendInvoices, setInvoicePaid } from "./invoices";
 import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, deleteGroup, moveCategory, saveCategory, saveDaily, saveDish, saveGroup, setAvailable, setRecommended } from "./menu";
@@ -108,6 +111,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   session_minutes: "error.numbers", call_pause: "error.numbers", order_pause: "error.numbers", remind_minutes: "error.numbers", escalate_minutes: "error.numbers", close_minutes: "error.limits",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
   prices: "error.price", free: "error.day", amount: "error.price", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
+  promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
   stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", resolution: "error.resolution",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
@@ -336,6 +340,25 @@ export const newCodeAction = async (_: ActionResult, data: FormData) => run(awai
 export async function markShopSeenAction(branch: unknown): Promise<void> {
   const me = await worker(), id = z.uuid().safeParse(branch);
   if (me && id.success) await markShopSeen(me.id, id.data);
+}
+
+// Promo codes and the message of a shop
+export const promoCodeAction = async (_: ActionResult, data: FormData) => run(await worker(), promoCode, data, saveCode);
+export const codePlaceAction = async (_: ActionResult, data: FormData) => run(await worker(), codePlace, data, saveCodePlace);
+export const deleteCodeAction = async (_: ActionResult, data: FormData) => run(await worker(), codeRef, data, deleteCode);
+export const noticeAction = async (_: ActionResult, data: FormData) => run(await worker(), shopNotice, data, saveNotice);
+/** What a typed code gives. Limited, so nobody can try out codes that a shop sends only to some guests. Many guests share the internet address of a shop. */
+export async function checkPromoAction(slug: string, code: string): Promise<{ deal?: Deal; error?: TextKey }> {
+  const input = codeCheck.safeParse({ slug, code });
+  if (!input.success) return { error: "promo.bad" };
+  if (!(await allowed(`promo:${await visitorAddress()}`, 100)) || !(await allowed("promo", 2000))) return { error: "error.tooMany" };
+  const me = await customer();
+  try {
+    return { deal: await checkPromo(input.data, { ...(me ? { customer: me.id, phoneKey: me.phoneKey } : {}), ...(await tableDevice()) }) };
+  } catch (error) {
+    if (error instanceof Refused) return { error: error.text };
+    throw error;
+  }
 }
 
 // Reviews, complaints and private messages

@@ -63,10 +63,10 @@ export function Receipt({ lang, order: o, shop }: { lang: Lang; order: OrderView
   );
 }
 
-/** The price of the food and the delivery, before the total. */
-export function FeeLines({ lang, order: o }: { lang: Lang; order: { channel: string; zone: number | null; fee: number; total: number } }) {
-  const t = translator(lang);
-  return o.channel === "delivery" && <><div className="receipt-line"><span>{t("cart.subtotal")}</span><span className="num">{formatMoney(o.total - o.fee)}</span></div><div className="receipt-line"><span>{t("cart.delivery")}{o.zone && ` (${fill(t("zone.n"), { n: o.zone })})`}</span><span className="num">{o.fee ? formatMoney(o.fee) : t("free.free")}</span></div></>;
+/** The price of the food, the delivery and the discount of a code, before the total. */
+export function FeeLines({ lang, order: o }: { lang: Lang; order: { channel: string; zone: number | null; fee: number; code: string; codeCut: number; total: number } }) {
+  const t = translator(lang), ride = o.channel === "delivery", row = (name: ReactNode, value: string) => <div className="receipt-line"><span>{name}</span><span className="num">{value}</span></div>;
+  return (ride || o.code !== "") && <>{row(t("cart.subtotal"), formatMoney(o.total - o.fee + o.codeCut))}{ride && row(<>{t("cart.delivery")}{o.zone && ` (${fill(t("zone.n"), { n: o.zone })})`}</>, o.fee ? formatMoney(o.fee) : t("free.free"))}{o.code && row(`${t("promo.one")} ${o.code}`, o.codeCut ? `−${formatMoney(o.codeCut)}` : t("promo.freeRide"))}</>;
 }
 const wayOf = (lang: Lang, o: OrderView) => (o.channel === "tables" ? fill(translator(lang)("table.n"), { n: o.table }) : translator(lang)(`type.${o.channel}`));
 const dropOf = (o: OrderView) => o.channel === "delivery" && <><br />{o.address}{o.addressNote && `, ${o.addressNote}`}</>;

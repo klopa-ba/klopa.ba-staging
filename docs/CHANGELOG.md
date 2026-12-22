@@ -2,6 +2,18 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 18. Promo codes and the message of a shop (2026-12-22)
+
+- **Guests:** A promo code can be typed in the cart. The discount is shown on the receipt at once, and when a code does not work, the page says why.
+- **Guests:** The page of a shop shows its message and its codes. One tap puts a code in the cart, even before the first dish.
+- **Guests:** Codes that work only at the table are also shown online, with an invitation to come in.
+- **Guests:** The filter for offers on the home page also finds shops with a code for online orders.
+- **Business:** New page “Offers and codes” for the owner and manager: percent, amount or free delivery, with a smallest order, an end date, a number of uses and “once per customer”. It must be in the subscription.
+- **Business:** For each code you choose where it works: online, in the venue or both. You see how often it was used and how much discount was given.
+- **Business:** A code can be hidden: it is not on the page, the shop sends it to guests itself.
+- **Business:** Staff can add a code in “New order”. “All orders” can be searched by code.
+- **Admin:** “Offers and codes” can now be added to the subscription of a shop and switched off on the tab “Functions”. The overview of a shop shows the number of orders with a code.
+
 ## 17. Reviews and complaints (2026-12-22)
 
 - **Guests:** Customers can rate a completed order with 1 to 5 stars and a comment, once for each order.

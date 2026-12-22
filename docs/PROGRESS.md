@@ -7,14 +7,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | Phase | Done | Partly | Not started | All |
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
-| 2 | 46 | 12 | 0 | 58 |
+| 2 | 47 | 11 | 0 | 58 |
 | 3 | 25 | 3 | 0 | 28 |
-| 4 | 46 | 3 | 0 | 49 |
-| 5 | 18 | 5 | 0 | 23 |
+| 4 | 47 | 2 | 0 | 49 |
+| 5 | 19 | 4 | 0 | 23 |
 | 6 | 8 | 0 | 0 | 8 |
 | 7 | 16 | 1 | 0 | 17 |
-| 8 | 7 | 1 | 31 | 39 |
-| **All** | 171 | 26 | 31 | 228 |
+| 8 | 10 | 4 | 25 | 39 |
+| **All** | 177 | 26 | 25 | 228 |
 
 10 functions are not needed in staging and are not counted. Their note says why.
 
@@ -33,7 +33,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-HOME-9 | Banners | 8 | – | – |  |
 | C-HOME-10 | Favourite shop | 5 | Done | Done |  |
 | C-HOME-11 | Shop outside the marketplace | 2 | Done | Done |  |
-| C-SHOP-1 | Shop page | 2 | Partly | Partly | The notice of the shop is missing. |
+| C-SHOP-1 | Shop page | 2 | Done | Done |  |
 | C-SHOP-2 | Service links | 2 | Done | Done |  |
 | C-SHOP-3 | Menu only | 2 | Done | Done |  |
 | C-SHOP-4 | Search the menu | 2 | Done | Done |  |
@@ -45,23 +45,23 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-SHOP-10 | Closed or paused | 2 | Done | Done |  |
 | C-SHOP-11 | Delivery zones | 6 | Done | Done |  |
 | C-SHOP-12 | Reviews | 8 | Done | Done |  |
-| C-SHOP-13 | Public promo codes | 8 | – | – |  |
+| C-SHOP-13 | Public promo codes | 8 | Done | Done |  |
 | C-DISH-1 | Dish window | 2 | Done | Done |  |
 | C-DISH-2 | Sizes and extras | 4 | Done | Done |  |
 | C-DISH-3 | Remove ingredients | 4 | Done | Done |  |
 | C-DISH-4 | Note for a dish | 4 | Done | Done |  |
 | C-DISH-5 | Quantity | 4 | Done | Done |  |
 | C-DISH-6 | Add to cart | 4 | Done | Done |  |
-| C-CART-1 | Cart | 4 | Partly | Done | Discounts and codes come with phase 8. |
+| C-CART-1 | Cart | 4 | Done | Done |  |
 | C-CART-2 | Change quantity, empty the cart | 4 | Done | Done |  |
 | C-CART-3 | Delivery or pickup | 5 | Done | Done |  |
-| C-CART-4 | Promo code | 8 | – | – |  |
+| C-CART-4 | Promo code | 8 | Partly | Done | A code only for loyal guests comes with the loyalty cards (phase 8, part 3). |
 | C-CART-5 | Use a loyalty reward | 8 | – | – |  |
 | C-CHECKOUT-1 | One-page order | 5 | Done | Done |  |
 | C-CHECKOUT-2 | As soon as possible or later | 5 | Done | Done |  |
 | C-CHECKOUT-3 | Change needed | 5 | Done | Done |  |
 | C-CHECKOUT-4 | Price check before sending | 4 | Done | Done |  |
-| C-CHECKOUT-5 | Refusals | 5 | Partly | Done | Codes come with phase 8. |
+| C-CHECKOUT-5 | Refusals | 5 | Done | Done |  |
 | C-ORDER-1 | Follow an order | 5 | Done | Done |  |
 | C-ORDER-2 | Cancel an order | 5 | Done | Done |  |
 | C-ORDER-3 | Declined order | 5 | Done | Done |  |
@@ -149,7 +149,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-CASH-4 | Close the day | 5 | Done | Done |  |
 | B-ENTRY-1 | New order by staff | 4 | Done | Done |  |
 | B-ENTRY-2 | Address on the map | 6 | Done | Done |  |
-| B-ENTRY-3 | Promo code | 8 | – | – |  |
+| B-ENTRY-3 | Promo code | 8 | Done | Done |  |
 | B-STAFF-1 | Waiter | 4 | Done | Done |  |
 | B-STAFF-2 | Kitchen | 4 | Done | Done |  |
 | B-STAFF-3 | Driver | 6 | Done | Done |  |
@@ -187,9 +187,9 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-TABLES-9 | Live tables or setup | 4 | Not needed | Not needed | Decision of the owners: Klopa only sends the order, and guests pay at the cash register of the shop. |
 | B-DELIVERY-1 | Draw zones | 6 | Done | Done |  |
 | B-DELIVERY-2 | Price of a zone | 6 | Done | Done |  |
-| B-PROMO-1 | Offers page | 8 | – | – |  |
-| B-PROMO-2 | Promo code | 8 | – | – |  |
-| B-PROMO-3 | Message on the shop page | 8 | – | – |  |
+| B-PROMO-1 | Offers page | 8 | Partly | Done | Dishes on sale count everywhere: only online or only in the venue cannot be chosen yet. The part about loyalty comes with the loyalty cards. |
+| B-PROMO-2 | Promo code | 8 | Partly | Done | A code only for loyal guests comes with the loyalty cards (phase 8, part 3). |
+| B-PROMO-3 | Message on the shop page | 8 | Done | Done |  |
 | B-LOYALTY-1 | Rules | 8 | – | – |  |
 | B-LOYALTY-2 | Cards | 8 | – | – |  |
 | B-LOYALTY-3 | Stamp by hand | 8 | – | – |  |
@@ -235,7 +235,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-PACKAGE-2 | Free until a date | 7 | Done | Done |  |
 | A-PACKAGE-3 | Agreed prices | 7 | Done | Done |  |
 | A-PACKAGE-4 | Answer a request | 7 | Done | Done |  |
-| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash and Google reviews. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
+| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash, Google reviews and promo codes. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
 | A-CRM-1 | Notes | 2 | Done | Done |  |
 | A-CRM-2 | Reminder | 2 | Done | Done |  |
 | A-INVOICES-1 | Invoices of a month | 7 | Done | Done |  |

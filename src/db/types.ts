@@ -507,6 +507,8 @@ export interface Orders {
   fee: Generated<number>;
   driver: Generated<string>;
   failed: Generated<string>;
+  code: Generated<string>;
+  code_cut: Generated<number>;
 }
 
 export interface Packages {
@@ -561,6 +563,23 @@ export interface PlatformSettings {
   approve_new: Generated<boolean>;
   english: Generated<boolean>;
   filters_off: Generated<string[]>;
+}
+
+export interface PromoCodes {
+  id: Generated<string>;
+  branch_id: string;
+  code: string;
+  kind: string;
+  value: Generated<number>;
+  most: number | null;
+  min_order: Generated<number>;
+  place: Generated<string>;
+  until: string | null;
+  uses_limit: number | null;
+  once: Generated<boolean>;
+  shown: Generated<boolean>;
+  active: Generated<boolean>;
+  created_at: GeneratedTimestamp;
 }
 
 export interface RateLimits {
@@ -649,6 +668,13 @@ export interface ShopNotes {
   text: string;
   user_id: string;
   at: GeneratedTimestamp;
+}
+
+export interface ShopNotices {
+  branch_id: string;
+  text_bs: Generated<string>;
+  text_en: Generated<string>;
+  place: Generated<string>;
 }
 
 export interface ShopSeen {
@@ -771,6 +797,7 @@ export interface Database {
   plan_requests: PlanRequests;
   platform_admins: PlatformAdmins;
   platform_settings: PlatformSettings;
+  promo_codes: PromoCodes;
   rate_limits: RateLimits;
   reviews: Reviews;
   service_history: ServiceHistory;
@@ -781,6 +808,7 @@ export interface Database {
   shop_counts: ShopCounts;
   shop_crm: ShopCrm;
   shop_notes: ShopNotes;
+  shop_notices: ShopNotices;
   shop_seen: ShopSeen;
   shop_tables: ShopTables;
   subscription_lines: SubscriptionLines;

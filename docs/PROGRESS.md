@@ -13,8 +13,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | 5 | 19 | 4 | 0 | 23 |
 | 6 | 8 | 0 | 0 | 8 |
 | 7 | 16 | 1 | 0 | 17 |
-| 8 | 20 | 2 | 17 | 39 |
-| **All** | 187 | 24 | 17 | 228 |
+| 8 | 21 | 3 | 15 | 39 |
+| **All** | 188 | 25 | 15 | 228 |
 
 10 functions are not needed in staging and are not counted. Their note says why.
 
@@ -202,8 +202,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-GROW-3 | Buy messages | 8 | – | – |  |
 | B-GROW-4 | Send a message | 8 | – | – |  |
 | B-GROW-5 | Ask for a paid place | 8 | – | – |  |
-| B-REPORTS-1 | Reports | 8 | – | – |  |
-| B-REPORTS-2 | Export | 8 | – | – |  |
+| B-REPORTS-1 | Reports | 8 | Partly | Done | Works when the service “Reports” is in the subscription. The time guests stay at a table is not shown, because Klopa does not keep the table bill. Paid places and messages join the promotion table once they are built. |
+| B-REPORTS-2 | Export | 8 | Done | Done |  |
 | B-BILLING-1 | Package and price | 7 | Done | Done |  |
 | B-BILLING-2 | Ask for a change | 7 | Done | Done |  |
 | B-BILLING-3 | Invoices | 7 | Done | Done |  |
@@ -235,7 +235,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-PACKAGE-2 | Free until a date | 7 | Done | Done |  |
 | A-PACKAGE-3 | Agreed prices | 7 | Done | Done |  |
 | A-PACKAGE-4 | Answer a request | 7 | Done | Done |  |
-| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash, Google reviews, promo codes and loyalty. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
+| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash, Google reviews, promo codes, loyalty and reports. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
 | A-CRM-1 | Notes | 2 | Done | Done |  |
 | A-CRM-2 | Reminder | 2 | Done | Done |  |
 | A-INVOICES-1 | Invoices of a month | 7 | Done | Done |  |

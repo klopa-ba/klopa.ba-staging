@@ -2,7 +2,7 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Of phase 8 three parts are built: reviews and complaints, promo codes, and loyalty. We have not heard yet how the owners found phases 3 to 7.
+**Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Of phase 8 four parts are built: reviews and complaints, promo codes, loyalty, and reports. We have not heard yet how the owners found phases 3 to 7.
 
 ## In short
 
@@ -45,11 +45,10 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 |---|---|---|
 | **Invoices are only a test and no email is sent** | "Send" gives the number, freezes the invoice and shows it in the shop's portal. An accountant has to say what a real invoice needs here, such as the fiscal rules, VAT and numbering | Before the first real invoice |
 | Payments are marked by hand | Klopa does not see its bank account | If there are many shops |
-| Reports are already in the package "Sve" | They are not built. The page says "Uskoro", and nobody can buy them alone. Do not sell this package before that part of phase 8 | Phase 8: take it out of `COMING` in `src/core/billing.ts` |
-| No test shop has "Akcije i kodovi" or "Vjernost" in its subscription | The invented codes and loyalty cards appear only after Admin adds the service, or approves the request of the owner | Owners, when they try it |
+| No test shop has "Akcije i kodovi", "Vjernost" or "Izvještaji" in its subscription | The invented codes and loyalty cards and the reports appear only after Admin adds the service, or approves the request of the owner | Owners, when they try it |
 | A dish on sale counts online and at the table | The prototype lets the shop choose one of them for each dish (B-PROMO-1) | If shops ask for it |
 | A loyalty card on paper goes to whoever opens a profile with that phone number | We cannot check numbers without SMS. The owner sees every change in the log and can block a card | With SMS, or if it becomes a problem |
-| Openings of a menu are not counted | "What the shop used" shows only orders, tables, reservations, languages, Google and codes | With the reports, phase 8 |
+| Reports read all orders of two periods each time | Fast enough for a few thousand orders. A big shop would need daily sums | When a report opens slowly |
 | Functions of phase 2 marked "partly" | Each needs something of a later phase, such as ratings, codes or the PIN. The note in [PROGRESS.md](PROGRESS.md) says what | With that phase |
 | "Translate automatically" only knows a list of about 180 names | Other names and all descriptions are written by hand. A translation service costs money and needs a key | If shops ask for it |
 | Not tested on a real phone, and no QR card printed on paper | Only a browser in phone size was used | Before showing it to a shop |
@@ -74,7 +73,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 ## Next steps
 
 1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
-2. **Phase 8, growth.** Reviews, complaints, promo codes and loyalty are done. Next, one at a time: reports, messages, marketing.
+2. **Phase 8, growth.** Reviews, complaints, promo codes, loyalty and reports are done. Next, one at a time: messages, marketing.
 3. Later: worker PINs (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
 
 ## How to work

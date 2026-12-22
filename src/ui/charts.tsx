@@ -18,11 +18,11 @@ export function Bars({ label, list }: { label: string; list: Bar[] }) {
   );
 }
 
-export function Hbars({ label, list }: { label: string; list: { value: number; label: string }[] }) {
+export function Hbars({ label, list }: { label: string; list: { value: number; label: string; /** Instead of the number, for example an amount. */ show?: string; tip?: string }[] }) {
   const max = Math.max(1, ...list.map((x) => x.value));
   return (
     <div className="hbars" role="group" aria-label={label}>
-      {list.map((x) => <div key={x.label} className="hbar"><span>{x.label}</span><span className="track"><i style={{ width: `${(x.value / max) * 100}%` }} /></span><b className="num">{x.value}</b></div>)}
+      {list.map((x) => <div key={x.label} className="hbar" {...(x.tip ? { "data-tip": x.tip, tabIndex: 0 } : {})}><span>{x.label}</span><span className="track"><i style={{ width: `${(x.value / max) * 100}%` }} /></span><b className="num">{x.show ?? x.value}</b></div>)}
     </div>
   );
 }

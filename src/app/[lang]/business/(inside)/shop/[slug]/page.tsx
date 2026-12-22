@@ -9,11 +9,13 @@ import { isOpen } from "@/core/orders";
 import { avgText } from "@/core/reviews";
 import { fill, plural, type TextKey } from "@/i18n/texts";
 import { pauseServiceAction } from "@/server/actions";
+import { readFunctions } from "@/server/billing";
 import { bookingsAhead } from "@/server/bookings";
 import { getArea } from "@/server/delivery";
 import { guestLink } from "@/server/manage-shops";
 import { getCover, getDaily, getHours, getMenu } from "@/server/menu";
 import { readToday } from "@/server/orders";
+import { readOpens } from "@/server/reports";
 import { readRating } from "@/server/reviews";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionButton } from "@/ui/ActionButton";
@@ -30,7 +32,7 @@ export default async function ShopPage(props: ShopProps) {
   const { me, lang, t, shop, role, manages, base } = await openShop(props);
   // A driver works on one screen only.
   if (role === "driver" && shop.services.includes("delivery")) redirect(`${base}/driver`);
-  const [menu, daily, { hours, closedDays }, cover, area, link, ahead, sold, rating] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), manages && shop.services.includes("delivery") ? getArea(me.id, shop.id) : null, guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && takesOrders(shop) ? readToday(me.id, shop.id) : null, manages && takesOrders(shop) ? readRating(me.id, shop.id) : null]);
+  const [menu, daily, { hours, closedDays }, cover, area, link, ahead, sold, rating, opens, functions] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), manages && shop.services.includes("delivery") ? getArea(me.id, shop.id) : null, guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && takesOrders(shop) ? readToday(me.id, shop.id) : null, manages && takesOrders(shop) ? readRating(me.id, shop.id) : null, manages && shop.services.includes("menu") ? readOpens(me.id, shop.id) : null, manages ? readFunctions(me.id, shop.id) : null]);
   const now = localTime(new Date()), dishes = menu.flatMap((c) => c.dishes), today = daily.filter((d) => d.weekdays!.includes(now.weekday)), off = [...dishes, ...today].filter((d) => !d.available);
   const h = closedDays.some((c) => c.day === now.day) ? undefined : hours.find((x) => x.weekday === now.weekday);
   const steps: [TextKey, boolean, string][] = [["shop.menu", dishes.length > 0, "menu"], ["hours.title", hours.length > 0, "settings"], ["dash.description", Boolean(shop.description_bs), "settings"], ["photo.cover", Boolean(cover), "settings"], ...(area ? [["setup.zones", openZones(area).length > 0, "delivery"] as [TextKey, boolean, string]] : [])];
@@ -44,7 +46,7 @@ export default async function ShopPage(props: ShopProps) {
         <div>
           <h2>{shop.name}</h2>
           <div className="row wrap">{shop.services.map((s) => <Pill key={s} tone="green">{t(`service.${s}`)}</Pill>)}</div>
-          <p className="sm muted">{t(shop.listed ? "services.market" : "shops.link")} · {shop.address}, {shop.city}</p>
+          <p className="sm muted">{t(shop.listed ? "services.market" : "shops.link")} · {shop.address}, {shop.city}{opens !== null && ` · ${t("mix.opens")}: ${opens}`}</p>
         </div>
         <div className="row wrap">
           {manages && <Link className="btn light small" href={`${base}/settings`}>{t("shop.settings")}</Link>}
@@ -52,7 +54,7 @@ export default async function ShopPage(props: ShopProps) {
           <Link className="btn small" href={`${base}/services`}>{t("services.title")}</Link>
         </div>
       </section>
-      <WorkTitle title={t("nav.overview")}><Link className={`btn ${sold ? "light" : ""}`} href={`${base}/menu`}><Icon name="menu" />{t("shop.menu")}</Link>{sold && <Link className="btn" href={`${base}/orders`}><Icon name="board" />{t("board.title")}</Link>}</WorkTitle>
+      <WorkTitle title={t("nav.overview")}>{functions?.reports && <Link className="btn light" href={`${base}/reports`}><Icon name="chart" />{t("biz.reports")}</Link>}<Link className={`btn ${sold ? "light" : ""}`} href={`${base}/menu`}><Icon name="menu" />{t("shop.menu")}</Link>{sold && <Link className="btn" href={`${base}/orders`}><Icon name="board" />{t("board.title")}</Link>}</WorkTitle>
       <div className="kpis">
         {sold && number("biz.today", sold.orders, fill(t("biz.liveNow"), { n: open.length - calls }))}
         {sold && number("biz.value", formatMoney(sold.value), t("biz.valueNote"))}

@@ -25,6 +25,7 @@ import { BookBox } from "@/ui/GuestBookings";
 import { Heart } from "@/ui/Heart";
 import { Icon } from "@/ui/Icon";
 import { Cover, Pill, StarRow, Stars, VenueLogo } from "@/ui/kit";
+import { MenuSeen } from "@/ui/MenuSeen";
 import { MenuView } from "@/ui/MenuView";
 import { dateText } from "@/ui/order-text";
 import { OfferStrip } from "@/ui/Promos";
@@ -57,6 +58,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
   return (
     <SiteFrame lang={lang} alone={!shop.listed} at="home">
       <title>{shop.name}</title>
+      {shop.menu.length + shop.daily.length > 0 && <MenuSeen slug={shop.slug} table={Boolean(table)} />}
       <div className="page">
         {shop.listed && <Link className="back" href="/"><Icon name="back" />{t("venue.all")}</Link>}
         <div className="venue-hero"><Cover shop={shop} size="large" /></div>

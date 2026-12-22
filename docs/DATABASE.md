@@ -164,7 +164,7 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 | `complaints` | What a customer reported about an order, the status and the answer of Klopa | Admin. Owners and managers of the shop, except the kind `outside` |
 | `google_reviews` | The Google link of a shop, and whether guests get a reminder | Owners, managers, Admin. Visitors while the function is on |
 | `feedback` | Private messages of guests | Only the owner of the shop |
-| `shop_counts` | How often the page "How was it?" was opened and how many went on to Google, for each day | Owners, managers, Admin |
+| `shop_counts` | How often the menu was opened (and how often from the QR code of a table), how often the page "How was it?" was opened and how many went on to Google, for each day | Owners, managers, Admin |
 
 Customers write reviews and complaints only through `src/server/reviews.ts`. No role in the database may add or delete them.
 
@@ -194,6 +194,10 @@ Everything works only while `private.has_function(shop, 'promotions')` is true: 
 `orders.reward_card`, `reward_stamps` and `reward_cut` keep the reward of an order, `reward_back` says that the stamps were returned, and `stamped` that the order gave a stamp.
 
 Cards change only through `src/server/loyalty.ts`, which writes the log in the same step. Everything works only while `private.has_function(shop, 'loyalty')` is true.
+
+## Reports
+
+Reports have no tables. `src/server/reports.ts` reads the orders, dishes and times, and `src/core/reports.ts` calculates. The page works while `private.has_function(shop, 'reports')` is true. The invented orders of the test shops have numbers up to 1000 and come from `supabase/seed-reports.sql`. Real orders begin with 1001.
 
 ## Rules for everything we add
 

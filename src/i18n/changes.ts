@@ -4,6 +4,19 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Izvještaji", "Reports"],
+    items: [
+      { area: "business", bs: "Nova stranica „Izvještaji” za vlasnika i menadžera: promet, broj narudžbi, prosjek i izgubljene narudžbe za jučer, 7, 14 ili 30 dana, s poređenjem s periodom prije. Mora biti u pretplati.", en: "New page “Reports” for the owner and manager: sales, number of orders, average and lost orders for yesterday, 7, 14 or 30 days, compared with the period before. It must be in the subscription." },
+      { area: "business", bs: "Vidi se odakle dolazi promet, u koje sate i dane stižu narudžbe, šta se najbolje i najslabije prodaje, i koliko se gosti s profilom vraćaju.", en: "You see where sales come from, on which hours and days orders arrive, what sells best and worst, and how often guests with a profile return." },
+      { area: "business", bs: "Izvještaj mjeri i brzinu kuhinje, dostavu na vrijeme po zonama, promet po stolovima, šta su donijeli promo kodovi i zašto su narudžbe izgubljene.", en: "The report also measures the speed of the kitchen, deliveries on time for each zone, sales for each table, what promo codes brought and why orders were lost." },
+      { area: "business", bs: "Tabela po danima se može preuzeti za Excel. Samo vlasnik vidi koliko u tom periodu košta Klopa.", en: "The table by day can be downloaded for Excel. Only the owner sees what Klopa costs in that period." },
+      { area: "business", bs: "Broje se otvaranja menija, i posebno ona s QR koda na stolu. Današnji broj je na stranici „Pregled”.", en: "Openings of the menu are counted, and separately those from the QR code on a table. Today's number is on the page “Overview”." },
+      { area: "business", bs: "Tri probna objekta su dobila izmišljene narudžbe za zadnja dva mjeseca, da izvještaji imaju šta pokazati.", en: "Three test shops got invented orders of the last two months, so the reports have something to show." },
+      { area: "admin", bs: "„Izvještaji” se sada mogu dodati u pretplatu objekta i isključiti na kartici „Funkcije”. U korištenju usluga se vide i otvaranja menija.", en: "“Reports” can now be added to the subscription of a shop and switched off on the tab “Functions”. The use of services also shows openings of the menu." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Vjernost gostiju: pečati i nagrade", "Loyalty: stamps and rewards"],
     items: [
       { area: "web", bs: "Gost s profilom skuplja pečate. Kartica s brojem pečata je na stranici objekta i u profilu.", en: "A guest with a profile collects stamps. The card with the number of stamps is on the page of the shop and in the profile." },

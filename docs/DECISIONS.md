@@ -107,3 +107,8 @@ All from 21 December 2026.
 | A line of the log is never changed or deleted. Undo writes a new line | The owner must be able to trust it |
 | A printed card moves to the profile with the same phone number | As in the prototype. The guest keeps the stamps. The number is not checked, because there is no SMS |
 | Workers in the loyalty page are the real accounts, without a PIN | PINs wait, as the owners decided |
+| Reports are calculated from the orders each time, and nothing is stored twice | The numbers always agree with the orders and the cash page |
+| A report ends yesterday, and yesterday is compared with the same weekday a week earlier | As in the prototype. Half a day would look like a bad day |
+| Reports measure speed only where it is fair | Orders for a chosen time, orders the staff typed in and orders closed by the timer would make the average wrong |
+| Managers see the reports, but not what Klopa costs | Only the owner sees prices of Klopa |
+| A menu opening counts once until the guest closes the tab, without saving who it was | Enough to see interest, and nothing personal is kept |

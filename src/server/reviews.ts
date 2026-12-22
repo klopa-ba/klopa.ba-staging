@@ -47,11 +47,14 @@ export const sendFeedback = (d: z.output<typeof newFeedback>) =>
     await tx.insertInto("feedback").values({ branch_id: shop.id, text: d.message, name: d.sender, phone: d.phone, at: new Date() }).execute();
   });
 
-/** One more visit of the page "How was it?", or one more guest who went on to Google. Nothing about the person. */
+/** An active shop with a menu. */
+const menuShop = (tx: Tx, slug: string) => tx.selectFrom("branches").select("id").where("slug", "=", slug).where("status", "=", "active").where((e) => e.exists(e.selectFrom("branch_services as s").select("s.service").whereRef("s.branch_id", "=", "branches.id").where("s.service", "=", "menu"))).executeTakeFirst();
+
+/** One more visit of the menu or of the page "How was it?", or one more guest who went on to Google. "qr" is a visit of the menu with the code of a table. Nothing about the person. */
 export const countVisit = (d: z.output<typeof shopVisit>) =>
   systemDb().transaction().execute(async (tx) => {
-    const shop = await googleShop(tx, d.slug);
-    if (shop) await tx.insertInto("shop_counts").values({ branch_id: shop.id, day: today(), what: d.what, n: 1 }).onConflict((c) => c.columns(["branch_id", "day", "what"]).doUpdateSet({ n: sql`shop_counts.n + 1` })).execute();
+    const menu = d.what === "menu" || d.what === "qr", shop = await (menu ? menuShop : googleShop)(tx, d.slug);
+    if (shop) for (const what of d.what === "qr" ? ["menu", "qr"] : [d.what]) await tx.insertInto("shop_counts").values({ branch_id: shop.id, day: today(), what, n: 1 }).onConflict((c) => c.columns(["branch_id", "day", "what"]).doUpdateSet({ n: sql`shop_counts.n + 1` })).execute();
   });
 
 /** The rating of each shop. Shops without reviews are missing. The caller decides with whose rights. */

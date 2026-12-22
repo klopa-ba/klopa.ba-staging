@@ -52,6 +52,7 @@ export function Workspace(props: Props) {
     { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop?.daily && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.languages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
     { title: "nav.growGroup", items: [shop?.promotions && { href: `${base}/promotions`, icon: "percent", text: "biz.promotions" }, shop?.loyalty && { href: `${base}/loyalty`, icon: "gift", text: "biz.loyalty" }, shop?.google && { href: `${base}/google`, icon: "star", text: "biz.google" }, shop?.reviews && { href: `${base}/reviews`, icon: "heart", text: "biz.reviews", n: shop.unanswered }] },
     { title: "nav.firmGroup", items: [
+      shop?.reports && { href: `${base}/reports`, icon: "chart", text: "biz.reports" },
       shop?.cash && { href: `${base}/cash`, icon: "cash", text: "nav.cash" },
       shop?.owner && { href: `${base}/billing`, icon: "receipt", text: "biz.billing" },
       shop?.manages && { href: `${base}/settings`, icon: "gear", text: "shop.settings" },

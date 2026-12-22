@@ -9,7 +9,7 @@ import { Icon } from "@/ui/Icon";
 
 export const instant = false; // private page: read fresh for each person
 
-const ICON = { daily: "clock", languages: "globe", google: "star", promotions: "percent", loyalty: "gift", cash: "cash" } as const;
+const ICON = { daily: "clock", languages: "globe", google: "star", promotions: "percent", loyalty: "gift", reports: "chart", cash: "cash" } as const;
 
 /** Switches for what is paid but should not work in this shop. The services themselves are on the page "Services". */
 export default async function FunctionsPage(props: ShopProps) {

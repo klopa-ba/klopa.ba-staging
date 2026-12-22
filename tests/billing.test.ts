@@ -155,7 +155,6 @@ describe("the subscription", () => {
   });
   test("a service that guests use cannot be taken away", async () => {
     await expect(bill.savePlan(admin(), { branch: ROMA, pack: "start", extras: [] })).rejects.toEqual(refused("sub.inUse"));
-    await expect(bill.savePlan(admin(), { branch: NANE, pack: "start", extras: ["reports"] })).rejects.toBeInstanceOf(NotAllowed); // not built yet
   });
   test("an agreed price counts from this month", async () => {
     const line = (await plan(ROMA)).lines[0].id;
@@ -167,7 +166,7 @@ describe("the subscription", () => {
   test("the owner asks, Admin approves or declines", async () => {
     const ask = (kind: string, ref: string) => bill.askPlan(owner(), form.planAsk.parse({ branch: ROMA, kind, ref }));
     await ask("package", "all"); await ask("package", "all");
-    for (const [kind, ref] of [["package", "sales"], ["package", "none"], ["on", "languages"], ["on", "reports"], ["on", "orders"], ["off", "languages"], ["function", "daily"]]) await expect(ask(kind, ref)).rejects.toBeInstanceOf(NotAllowed);
+    for (const [kind, ref] of [["package", "sales"], ["package", "none"], ["on", "languages"], ["on", "orders"], ["off", "languages"], ["function", "daily"]]) await expect(ask(kind, ref)).rejects.toBeInstanceOf(NotAllowed);
     const { waiting } = await bill.readBilling(admin(), ROMA);
     expect(waiting).toHaveLength(1);
     expect((await readNews(admin())).filter((n) => n.title === "feed.planAsk")).toHaveLength(1);

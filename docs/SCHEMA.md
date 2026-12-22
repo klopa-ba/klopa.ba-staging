@@ -1084,7 +1084,7 @@ Who may do what: closed for everybody except the server.
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
-| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text])) | Functions that Admin switched off although they are paid. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text, 'reports'::text])) | Functions that Admin switched off although they are paid. |
 
 Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
 
@@ -1094,7 +1094,7 @@ Who may do what: admin changes the free period (UPDATE, app_member); admin sets 
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id, day, what); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `day` | date | no | PRIMARY KEY (branch_id, day, what) |  |
-| `what` | text | no | PRIMARY KEY (branch_id, day, what); CHECK ((what = ANY (ARRAY['rate'::text, 'google'::text]))) |  |
+| `what` | text | no | PRIMARY KEY (branch_id, day, what); CHECK ((what = ANY (ARRAY['rate'::text, 'google'::text, 'menu'::text, 'qr'::text]))) |  |
 | `n` | integer | no | CHECK ((n >= 0)) |  |
 
 Who may do what: manager reads the numbers (SELECT, app_member).

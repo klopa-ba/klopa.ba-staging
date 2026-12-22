@@ -64,7 +64,7 @@ export type Offer = Awaited<ReturnType<typeof readOffer>>;
 
 /** Which functions work in this shop. Everybody in the shop may ask, because it says nothing about money. */
 export const readFunctions = (me: string, branch: string) =>
-  asMember(me, async (tx) => (await sql<Record<FunctionName, boolean>>`select ${sql.join(FUNCTION_NAMES.map((n) => sql`private.has_function(b.id, ${n}) as ${sql.ref(n)}`))} from branches b where b.id = ${branch}`.execute(tx)).rows[0] ?? { daily: false, languages: false, google: false, promotions: false, loyalty: false, cash: false });
+  asMember(me, async (tx) => (await sql<Record<FunctionName, boolean>>`select ${sql.join(FUNCTION_NAMES.map((n) => sql`private.has_function(b.id, ${n}) as ${sql.ref(n)}`))} from branches b where b.id = ${branch}`.execute(tx)).rows[0] ?? { daily: false, languages: false, google: false, promotions: false, loyalty: false, reports: false, cash: false });
 
 /** Subscriptions of all shops, all requests that wait and the price list. For the lists of Admin. */
 export const readAllPlans = (me: string) =>
@@ -221,12 +221,13 @@ export const ENDING_DAYS = 14;
 /** The income of these days, as if every shop paid the same all the time. */
 export const income = (plans: Plan[], today: string, days: number) => Math.round((plans.filter((p) => p.status === "active" && !isFree(p, today)).reduce((n, p) => n + p.lines.filter((l) => isPaid(l, today)).reduce((m, l) => m + l.price, 0), 0) * days) / 30);
 
-/** How often one shop used its services in a month. Openings of the menu are not counted yet. */
+/** How often one shop used its services in a month. */
 export const readUse = (me: string, branch: string, month: string) =>
   asMember(me, async (tx) => {
     const from = sql`(${firstDay(month)}::timestamp at time zone 'Europe/Sarajevo')`, to = sql`(${firstDay(monthPlus(month, 1))}::timestamp at time zone 'Europe/Sarajevo')`;
     const { rows } = await sql<{ service: PaidService; n: string; last: Date | null }>`
-      select 'languages' as service, cardinality(languages) as n, null::timestamptz as last from branches where id = ${branch}
+      select 'menu' as service, coalesce(sum(n), 0) as n, max(day)::timestamptz as last from shop_counts where branch_id = ${branch} and what = 'menu' and to_char(day, 'YYYY-MM') = ${month}
+      union all select 'languages', cardinality(languages), null from branches where id = ${branch}
       union all select 'orders', count(*), max(created_at) from orders where branch_id = ${branch} and kind = 'order' and channel <> 'tables' and created_at >= ${from} and created_at < ${to}
       union all select 'tables', count(*), max(created_at) from orders where branch_id = ${branch} and kind = 'order' and channel = 'tables' and created_at >= ${from} and created_at < ${to}
       union all select 'reservations', count(*), max(created_at) from bookings where branch_id = ${branch} and created_at >= ${from} and created_at < ${to}

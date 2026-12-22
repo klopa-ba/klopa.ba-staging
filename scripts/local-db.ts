@@ -74,6 +74,12 @@ export const seedLoyalty = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from loyalty_rules) and not exists (select 1 from loyalty_cards)")).rows.length;
   if (missing) await run(db, "seed-loyalty.sql");
 };
+/** Also for a database from part 3 of phase 8, which has no older orders. Orders are never deleted, so they do not come twice. Not part of `seed`, because most tests count orders. */
+export const seedReports = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from orders where number <= 1000)")).rows.length;
+  if (missing) await run(db, "seed-reports.sql");
+  return missing > 0;
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);

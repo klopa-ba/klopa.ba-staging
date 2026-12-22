@@ -3,7 +3,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { hosts } from "../src/config/portals";
 import { isOpenToAll } from "../src/core/test-access";
 import { password, username } from "../src/core/accounts";
-import { applyMigrations, seed, seedBilling, seedCodes, seedDelivery, seedLoyalty, seedOrders, seedReviews, seedTables, together, type Db } from "./local-db";
+import { applyMigrations, seed, seedBilling, seedCodes, seedDelivery, seedLoyalty, seedOrders, seedReports, seedReviews, seedTables, together, type Db } from "./local-db";
 import { addAdmin, LOCAL_PASSWORD, seedStaff } from "./seed-accounts";
 
 type Settings = Record<string, string | undefined>;
@@ -122,6 +122,7 @@ export const prepareOnline = (db: Db, env: Settings) =>
       await seedStaff(db, randomBytes(32).toString("hex")); // nobody knows it
       lines.push("Added the staff of the test shops. Admin sets a new password for the owners, and the owners for their staff.");
     }
+    if (await seedReports(db)) lines.push("Added invented orders of the last two months for the reports.");
     if (await isEmpty("platform_admins")) {
       const wrong = wrongFirstAdmin(env);
       if (wrong) throw new Error(`There is no Admin yet. ${wrong}`);

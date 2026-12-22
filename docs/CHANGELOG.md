@@ -2,6 +2,16 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 20. Reports (2026-12-22)
+
+- **Business:** New page “Reports” for the owner and manager: sales, number of orders, average and lost orders for yesterday, 7, 14 or 30 days, compared with the period before. It must be in the subscription.
+- **Business:** You see where sales come from, on which hours and days orders arrive, what sells best and worst, and how often guests with a profile return.
+- **Business:** The report also measures the speed of the kitchen, deliveries on time for each zone, sales for each table, what promo codes brought and why orders were lost.
+- **Business:** The table by day can be downloaded for Excel. Only the owner sees what Klopa costs in that period.
+- **Business:** Openings of the menu are counted, and separately those from the QR code on a table. Today's number is on the page “Overview”.
+- **Business:** Three test shops got invented orders of the last two months, so the reports have something to show.
+- **Admin:** “Reports” can now be added to the subscription of a shop and switched off on the tab “Functions”. The use of services also shows openings of the menu.
+
 ## 19. Loyalty: stamps and rewards (2026-12-22)
 
 - **Guests:** A guest with a profile collects stamps. The card with the number of stamps is on the page of the shop and in the profile.

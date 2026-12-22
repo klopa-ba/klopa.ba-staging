@@ -40,9 +40,9 @@ export default async function CashPage(props: ShopProps) {
         <div className="stack">
           <div className="receipt-shadow printable"><div className="receipt">
             <div className="receipt-head"><strong>{shop.name}</strong><small>{t("cash.report")}, {date(chosen.day)}</small></div>
-            <div className="receipt-line"><span>{t("type.pickup")} ({chosen.n})</span><span className="num">{formatMoney(chosen.total)}</span></div>
+            {chosen.rides > 0 && <div className="receipt-line"><span>{t("type.delivery")}</span><span className="num">{chosen.rides}</span></div>}<div className="receipt-line"><span>{t("type.pickup")}</span><span className="num">{chosen.n - chosen.rides}</span></div>
             <div className="receipt-sep" />
-            <div className="receipt-line"><span>{t("cash.food")}</span><span className="num">{formatMoney(chosen.total)}</span></div>
+            <div className="receipt-line"><span>{t("cash.food")}</span><span className="num">{formatMoney(chosen.total - chosen.fees)}</span></div>{chosen.rides > 0 && <div className="receipt-line"><span>{t("cash.fees")}</span><span className="num">{formatMoney(chosen.fees)}</span></div>}
             <div className="receipt-line"><span>{t("cash.lost")}</span><span className="num">{c.lost}</span></div>
             <div className="receipt-total"><span>{t("cash.expected")}</span><span className="num">{formatMoney(chosen.total)}</span></div>
             {closed && <><div className="receipt-line"><span>{t("cash.counted")}</span><span className="num">{formatMoney(closed.counted)}</span></div><div className="receipt-line"><strong>{t("cash.diff")}</strong><strong className="num">{signed(closed.counted - chosen.total)}</strong></div>{closed.note && <div className="receipt-line"><span>{closed.note}</span></div>}</>}

@@ -1,18 +1,20 @@
 import "server-only";
 import { sql } from "kysely";
+import { currentIn, driveTo, rideFrom, type Address } from "@/core/delivery";
 import { findShops, foodsOf, priceRange, suits, withoutOff, type Find } from "@/core/find";
 import { localTime } from "@/core/hours";
 import { SERVICES } from "@/core/shop";
 import { asVisitor } from "@/db";
+import { delivers, readAreas } from "./delivery";
 
 /** The same as `plain` in src/core/menu.ts, but inside PostgreSQL. */
 const plainSql = (column: string) => sql`translate(lower(${sql.ref(column)}), 'čćšžđáàâäéèêëíìîïóòôöúùûü', 'ccszdaaaaeeeeiiiioooouuuu')`;
 
-/** Shops on the marketplace that fit the search, and the choices that lead to a shop. Shops that open only by their link are left out. */
-export const searchShops = (wanted: Find) =>
+/** Shops on the marketplace that fit the search, and the choices that lead to a shop. Shops that open only by their link are left out. With the addresses of a customer the delivery is the one to their door. */
+export const searchShops = (wanted: Find, addresses: Pick<Address, "city" | "at">[] = []) =>
   asVisitor(async (db) => {
     const { filters_off: off } = await db.selectFrom("platform_settings").select("filters_off").executeTakeFirstOrThrow();
-    const f = withoutOff(wanted, off);
+    const f = withoutOff(wanted, off, addresses.length > 0);
     const list = await db
       .selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").leftJoin("photos as p", (j) => j.onRef("p.branch_id", "=", "b.id").on("p.dish_id", "is", null))
       .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.halal", "b.prep_minutes", "b.city_id", "c.name as city", "p.id as cover"])
@@ -31,6 +33,7 @@ export const searchShops = (wanted: Find) =>
     const closed = await db.selectFrom("closed_days").select(["branch_id", sql<string>`day::text`.as("day")])
       .where("branch_id", "in", ids).where("day", ">=", sql<string>`current_date - 1`).execute();
 
+    const areas = await readAreas(db, ids);
     const text = sql<boolean>`${f.q !== ""} and strpos(${plainSql("name_bs")} || ' ' || ${plainSql("name_en")} || ' ' || ${plainSql("description_bs")} || ' ' || ${plainSql("description_en")}, ${f.q}) > 0`;
     const menu = (await db.selectFrom("dishes").select(["id", "branch_id", "name_bs", "name_en", "price", "old_price", "labels", "art", "food_id", "food_auto", "available", "weekdays", text.as("hit")])
       .where("branch_id", "in", ids)
@@ -40,12 +43,15 @@ export const searchShops = (wanted: Find) =>
     const dishes = menu.filter((d) => d.available);
 
     const of = <T extends { branch_id: string }>(rows: T[], id: string) => rows.filter((x) => x.branch_id === id);
-    const all = list.map((s) => ({
-      ...s, cuisines: of(cuisines, s.id), promo: of(dishes, s.id).some((d) => d.old_price),
+    const all = list.map((s) => {
+     const offers = of(services, s.id).map((x) => x.service), area = areas.get(s.id)!, rides = delivers(offers, area), at = currentIn(addresses, s.city_id)?.at;
+     return {
+      ...s, ride: rides ? rideFrom(area, s.prep_minutes, at) : null, km: driveTo(area.shop, at ?? null)?.km ?? null, cuisines: of(cuisines, s.id), promo: of(dishes, s.id).some((d) => d.old_price),
       foods: foods.filter((f) => of(ticked, s.id).some((x) => x.food_id === f.id) || of(dishes, s.id).some((d) => d.foods.includes(f.id))),
       price: priceRange(of(menu, s.id).filter((d) => !d.weekdays).map((d) => ({ price: d.price, main: (d.food_auto || d.food_id !== null) && !d.foods.includes("coffee_drinks") }))),
-      types: of(types, s.id), services: of(services, s.id).map((x) => x.service), hours: of(hours, s.id), closedDays: of(closed, s.id).map((x) => x.day),
-    }));
+      types: of(types, s.id), services: rides ? offers : offers.filter((x) => x !== "delivery"), hours: of(hours, s.id), closedDays: of(closed, s.id).map((x) => x.day),
+     };
+    });
     // Diet and food have to fit the same dish: "vegan" and "pizza" mean a vegan pizza.
     const now = new Date();
     const search = (g: Find) => findShops(all, dishes.filter((d) => (g.q || g.diets.length || g.foods.length) && g.diets.every((x) => suits(d.labels, x)) && (!g.foods.length || d.foods.some((x) => g.foods.includes(x)))), g, now);

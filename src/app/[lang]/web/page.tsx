@@ -3,10 +3,14 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
 import { countFilters, readFind, sortShops } from "@/core/find";
+import { isOpen } from "@/core/orders";
+import { trackKey } from "@/core/pickup";
 import { openUntil } from "@/core/hours";
-import { fill, plural, translator, type Lang } from "@/i18n/texts";
+import { fill, plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
 import { myFavourites } from "@/server/customer";
+import { myOrders } from "@/server/customer-orders";
+import { myAddresses } from "@/server/delivery";
 import { searchShops } from "@/server/shops";
 import { SiteFrame } from "@/ui/frames";
 import { HomeSearch } from "@/ui/HomeSearch";
@@ -25,21 +29,26 @@ const MAX = 6; // shops of one town, before a town is chosen
 async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["searchParams"] }) {
   await connection(); // "open now" needs the time of this visit
   const params = await searchParams, saved = (await cookies()).get("klopa_town")?.value, t = translator(lang), now = new Date();
-  let find = readFind(params, saved), result = await searchShops(find);
+  const me = await getCustomer(), my = me?.ready ? me.id : undefined, addresses = await myAddresses(my), home = addresses[0];
+  // The address in use decides the town. Without one the visitor chooses a town, or sees them all.
+  let find = home ? { ...readFind(params, saved), town: home.city } : readFind(params, saved), result = await searchShops(find, addresses);
   // The remembered town may not exist any more.
-  if (find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
+  if (!home && find.town && !result.towns.some((x) => x.id === find.town)) result = await searchShops((find = { ...find, town: "" }));
 
-  const me = await getCustomer(), viewer = { hearts: await myFavourites(me?.ready ? me.id : undefined), guest: !me?.ready, half: me?.half };
+  const viewer = { hearts: await myFavourites(my), guest: !me?.ready, half: me?.half };
   find = result.find; // without the filters that Admin switched off
-  const filtered = Boolean(find.q || find.types.length || find.foods.length || countFilters(find)), town = result.towns.find((x) => x.id === find.town);
+  const filtered = Boolean(find.q || find.types.length || find.foods.length || countFilters(find)), town = home ? { id: home.city, name: home.town } : result.towns.find((x) => x.id === find.town);
   // Open shops first, then the order that the guest chose.
   const shops = sortShops(result.shops.map((s) => ({ ...s, until: openUntil(s.hours, s.closedDays, now) })), find.sort);
   const chosen = [...result.foods.filter((x) => x.on).map((x) => say(lang, x)), ...result.types.filter((x) => x.on).map((x) => (lang === "en" ? x.many_en : x.many_bs) || say(lang, x))].join(", ");
   // A full load, so that the text field is empty too.
   const clear = <a href={`/?town=${find.town || "all"}`} className="link">{t("home.clear")}</a>;
-  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <VenueCard key={s.id} lang={lang} shop={s} viewer={viewer} />)}</div>;
+  const grid = (list: typeof shops) => <div className="venue-grid">{list.map((s) => <VenueCard key={s.id} lang={lang} shop={s} viewer={viewer} far={Boolean(find.dist) || find.sort === "near"} free={find.free} />)}</div>;
+  const live = my ? (await myOrders(my)).find((o) => isOpen(o.status)) : undefined;
   return (
-    <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} towns={result.towns} services={result.services} off={result.off} cuisines={result.cuisines.map((x) => ({ id: x.id, text: say(lang, x) }))}
+   <>
+    {live && <Link className="notice green row between" style={{ marginBottom: 16 }} href={`/order/${live.id}`}><span><strong>{fill(t("home.live"), { n: live.shop.name })}</strong> {t(`track.now.${trackKey(live)}` as TextKey)}</span><span className="link">{t("home.track")}</span></Link>}
+    <HomeSearch lang={lang} find={find} text={typeof params.q === "string" ? params.q : ""} count={shops.length} addresses={addresses} signedIn={Boolean(my)} towns={result.towns} services={result.services} off={result.off} cuisines={result.cuisines.map((x) => ({ id: x.id, text: say(lang, x) }))}
       types={result.types.map((x) => ({ id: x.id, art: x.art, text: (lang === "en" ? x.many_en : x.many_bs) || say(lang, x) }))}
       foods={result.foods.map((x) => ({ id: x.id, art: x.art, text: say(lang, x), hint: lang === "en" ? x.hint_en : x.hint_bs }))}>
       {!filtered && !town ? result.towns.map((x) => ({ ...x, shops: shops.filter((s) => s.city_id === x.id) })).filter((x) => x.shops.length).map((x) => (
@@ -50,9 +59,10 @@ async function Home({ lang, searchParams }: { lang: Lang; searchParams: Props["s
       )) : (
         <section className="section">
           <div className="section-head"><h2>{filtered ? `${chosen || t("home.results")} · ${plural(lang, shops.length, "shops")}` : fill(t("home.townShops"), { n: town!.name })}</h2>{filtered && clear}</div>
-          {shops.length ? grid(shops) : filtered ? <Empty title={t("home.nothing")} text={t("home.nothingText")}>{clear}</Empty> : <Empty title={fill(t("home.townSoon"), { n: town!.name })} text={t("home.townSoonText")}><Link className="btn light" href="/?town=all">{t("home.allTowns")}</Link></Empty>}
+          {shops.length ? grid(shops) : filtered ? <Empty title={t("home.nothing")} text={t(home ? "town.none" : "home.nothingText")}>{clear}</Empty> : <Empty title={fill(t("home.townSoon"), { n: town!.name })} text={t("home.townSoonText")}>{!home && <Link className="btn light" href="/?town=all">{t("home.allTowns")}</Link>}</Empty>}
         </section>
       )}
     </HomeSearch>
+   </>
   );
 }

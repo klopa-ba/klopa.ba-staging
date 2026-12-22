@@ -4,7 +4,7 @@
    npm run db:generate  writes src/db/types.ts and docs/SCHEMA.md from the migrations */
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { migrate, seed, seedMenus, seedOrders, seedTables } from "./local-db";
+import { migrate, seed, seedDelivery, seedMenus, seedOrders, seedTables } from "./local-db";
 import { seedAccounts } from "./seed-accounts";
 
 const FOLDER = ".local-db";
@@ -26,6 +26,7 @@ else {
   else if (!(await db.query("select 1 from menu_categories limit 1")).rows.length) await seedMenus(db); // a database from phase 1
   await seedTables(db);
   await seedOrders(db);
+  await seedDelivery(db);
   if (!(await db.query("select 1 from users limit 1")).rows.length) await seedAccounts(db);
   await db.close();
   console.log(added.length ? `Database ready. New migrations: ${added.join(", ")}` : "Database ready.");

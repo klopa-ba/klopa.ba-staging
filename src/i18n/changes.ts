@@ -3,6 +3,22 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
+    date: "2026-12-22",
+    title: ["Dostava: zone, adrese i vozač", "Delivery: zones, addresses and the driver"],
+    items: [
+      { area: "web", bs: "Kupac sačuva adresu i označi je na pravoj karti grada. Može imati više adresa, a poslije je samo izabere.", en: "Customers save an address and mark it on a real street map. They can have several, and later just choose one." },
+      { area: "web", bs: "Hrana se može naručiti na adresu. Korpa pokazuje zonu, cijenu dostave, minimum, vrijeme i koliko još treba do besplatne dostave. Van zona se ne može naručiti.", en: "Food can be ordered to an address. The cart shows the zone, the delivery price, the minimum, the time and how much is left until free delivery. Outside the zones nobody can order." },
+      { area: "web", bs: "Stranica objekta ima zone na karti i tabelu cijena. Kupac vidi koja je zona njegova.", en: "The page of a shop has the zones on a map and a table of prices. Customers see which zone is theirs." },
+      { area: "web", bs: "Početna stranica ima nove filtere: besplatna dostava, udaljenost i vrijeme dostave. Može se poredati po najjeftinijoj dostavi i najbližem objektu.", en: "The home page has new filters: free delivery, distance and delivery time. Shops can be sorted by cheapest delivery and by nearest." },
+      { area: "web", bs: "Ko ima sačuvanu adresu, vidi samo objekte iz tog grada. Izbor grada se tada više ne prikazuje.", en: "People with a saved address see only shops of that town. The choice of towns is then no longer shown." },
+      { area: "business", bs: "Nova stranica „Zone dostave”: vlasnik ili menadžer na karti nacrta do tri zone i za svaku upiše cijenu, minimum, vrijeme vožnje i besplatnu dostavu.", en: "New page “Delivery zones”: the owner or manager draws up to three zones on the map and enters a price, minimum, driving time and free delivery for each." },
+      { area: "business", bs: "Dostave stižu na „Narudžbe uživo” s adresom, zonom i linkom za Google Maps. Nova kolona „Na putu” pokazuje šta je vozač preuzeo.", en: "Deliveries arrive under “Live orders” with the address, the zone and a link to Google Maps. The new column “On the way” shows what the driver has taken." },
+      { area: "business", bs: "Novi ekran „Vozač”: adresa, telefon, ruta, dostavljeno, neuspjela dostava i naplata. Nalog vozača vidi samo dostave. Ekran se uključuje na stranici „Usluge”.", en: "New screen “Driver”: address, phone, route, delivered, failed delivery and payment. The account of a driver sees only deliveries. The screen is switched on under “Services”." },
+      { area: "business", bs: "„Nova narudžba” prima i dostavu preko telefona. Kasa posebno pokazuje naplaćenu dostavu.", en: "“New order” also takes a delivery by phone. The cash page shows the delivery fees separately." },
+      { area: "admin", bs: "Admin otvara zone i ekran vozača kao objekat, vidi grad kupca i može isključiti nove filtere. Ulicu kupca Admin ne vidi na listi kupaca.", en: "Admin opens the zones and the driver screen as the shop, sees the town of a customer and can switch the new filters off. The list of customers does not show the street." },
+    ],
+  },
+  {
     date: "2026-12-21",
     title: ["Prijava preko Googlea", "Sign-in with Google"],
     items: [

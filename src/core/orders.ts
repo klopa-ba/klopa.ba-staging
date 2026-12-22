@@ -46,7 +46,7 @@ export function putLine(lines: Line[], l: Line, most: number, at?: number): Line
 export const isAllergy = (...texts: string[]) => texts.some((x) => /alerg|allerg/i.test(x));
 
 // ---------- Rules of a shop ----------
-export const SCREENS = ["waiter", "kitchen"] as const;
+export const SCREENS = ["waiter", "kitchen", "driver"] as const;
 export type Screen = (typeof SCREENS)[number];
 export const SOUND_NAMES = ["chime", "bell", "knock", "marimba", "horn"] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
@@ -57,36 +57,36 @@ export const DEFAULT_ORDER_RULES = {
 export type OrderRules = typeof DEFAULT_ORDER_RULES;
 
 // ---------- Steps ----------
-export type Status = "new" | "accepted" | "preparing" | "ready" | "completed" | "rejected" | "cancelled" | "noshow";
+export type Status = "new" | "accepted" | "preparing" | "ready" | "delivering" | "completed" | "rejected" | "cancelled" | "noshow";
 export type Kind = "order" | "waiter" | "bill";
-export const STATUS_IDS = ["new", "accepted", "preparing", "ready", "completed", "rejected", "cancelled", "noshow"] as const;
+export const STATUS_IDS = ["new", "accepted", "preparing", "ready", "delivering", "completed", "rejected", "cancelled", "noshow"] as const;
 /** Nothing happens with these any more. The index "orders_open" in the database knows the same list. */
 export const CLOSED: Status[] = ["completed", "rejected", "cancelled", "noshow"];
 export const isOpen = (s: string) => !(CLOSED as string[]).includes(s);
-/** How an order reaches the guest. Delivery comes in phase 6. */
-export const CHANNELS = ["tables", "pickup"] as const;
+/** How an order reaches the guest. */
+export const CHANNELS = ["tables", "pickup", "delivery"] as const;
 export type Channel = (typeof CHANNELS)[number];
 export const canReject = (o: { kind: string; status: string }) => (o.kind === "order" ? ["new", "accepted", "preparing"].includes(o.status) : o.status === "new");
 /** The step after this one. A new order needs a time first, so it is accepted in its own way. */
-export function nextStep(o: { kind: string; status: string }, workflow: string): Status | null {
+export function nextStep(o: { kind: string; status: string; channel?: string }, workflow: string): Status | null {
   if (!isOpen(o.status) || o.status === "new") return null;
   if (o.kind !== "order" || workflow === "simple") return "completed";
-  return ({ accepted: "preparing", preparing: "ready", ready: "completed" } as Record<string, Status>)[o.status];
+  return ({ accepted: "preparing", preparing: "ready", ready: o.channel === "delivery" ? "delivering" : "completed", delivering: "completed" } as Record<string, Status>)[o.status];
 }
 export const PREP_TIMES = [5, 10, 15, 20, 30, 45, 60, 90];
 /** '' = fine, 'warn' = soon too late, 'late' = too late. */
 export type Wait = "" | "warn" | "late";
-type Waiting = { status: string; createdAt: number; channel?: string; scheduledAt?: number | null };
+type Waiting = { status: string; createdAt: number; channel?: string; scheduledAt?: number | null; prep?: number | null; zoneMinutes?: number };
 /** Nobody answered yet: first a reminder, then the stronger alert. */
 export function unanswered(o: Waiting, rules: Pick<OrderRules, "remind_minutes" | "escalate_minutes">, now: number): Wait {
   if (o.status !== "new") return "";
   const waited = (now - o.createdAt) / MIN;
   return waited >= rules.escalate_minutes ? "late" : waited >= rules.remind_minutes ? "warn" : "";
 }
-/** An accepted order that takes longer than the shop allows. An order for a chosen time is not waiting. */
+/** An accepted order that takes longer than the shop allows. For a delivery that is the preparation and the drive. An order for a chosen time is not waiting. */
 export function waiting(o: Waiting, rules: Pick<OrderRules, "late_minutes" | "pickup_minutes">, now: number): Wait {
   if (!isOpen(o.status) || o.scheduledAt) return "";
-  const left = (o.channel === "pickup" ? rules.pickup_minutes : rules.late_minutes) - Math.floor((now - o.createdAt) / MIN);
+  const left = (o.channel === "delivery" ? (o.prep ?? rules.pickup_minutes) + (o.zoneMinutes ?? 0) : o.channel === "pickup" ? rules.pickup_minutes : rules.late_minutes) - Math.floor((now - o.createdAt) / MIN);
   return left <= 0 ? "late" : left <= 5 ? "warn" : "";
 }
 
@@ -100,7 +100,9 @@ export function readVisit(cookie: string | undefined) {
   return isTableCode(code) && /^\d{13}$/.test(at ?? "") && /^[A-Za-z0-9_-]{32}$/.test(secret ?? "") ? { code, at: Number(at), secret } : null;
 }
 
-export const REASONS = ["missing", "busy", "closing", "other"] as const;
+export const REASONS = ["missing", "zone", "busy", "closing", "other"] as const;
+/** "Outside our zone" makes sense only for a delivery. */
+export const reasonsFor = (channel: string) => REASONS.filter((r) => r !== "zone" || channel === "delivery");
 export const DAYS = [1, 7, 30, 0] as const;
 /** Orders on one page of the history. */
 export const PAGE = 25;

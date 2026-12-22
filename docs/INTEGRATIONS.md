@@ -10,7 +10,16 @@ Connected: GitHub, Supabase and Vercel. The others wait for their phase.
 | Email (Resend) | The sign-in code of customers, and messages. Needs our own domain | Before real customers | Now the code is shown on the screen, and the status is visible in the app |
 | Push notifications | New order on a locked screen | 4 | Sound while the page is open |
 | Google sign-in | Customers. Free. Needs the key from [GOING-ONLINE.md](GOING-ONLINE.md) | Built, waits for the key | New customers use the email code. Those who used Google wait |
-| Maps | Zones and addresses | 6 | No new addresses |
+| **OpenStreetMap** | Pictures of the street map, for zones and addresses. Free, without a key | Works | The map stays grey. Orders to saved addresses still work |
+| Google Maps | Only a link that opens the route for the driver | Works | The driver calls the customer |
+
+## The map
+
+`src/ui/LeafletMap.tsx` draws the map with Leaflet, which is part of our app. The pictures come from the servers of OpenStreetMap: the address is in one place, `TILES`. The browser of the visitor asks for them directly, so OpenStreetMap sees its IP address and the part of the map, but never a name or an order. The map loads only when somebody opens it.
+
+Their free servers are meant for light use and give no guarantee. Before real shops, choose a provider with an agreement (several have a free start) and change `TILES`. "© OpenStreetMap" must stay visible.
+
+We do not search for an address by its text. The customer taps the place on the map, and only that point decides the zone.
 
 ## Going online
 

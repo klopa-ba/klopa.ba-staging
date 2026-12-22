@@ -194,6 +194,20 @@ export interface CuisineTypes {
   active: Generated<boolean>;
 }
 
+export interface CustomerAddresses {
+  id: Generated<string>;
+  user_id: string;
+  kind: string;
+  label: Generated<string>;
+  city_id: string;
+  address: string;
+  note: Generated<string>;
+  lat: number;
+  lng: number;
+  created_at: GeneratedTimestamp;
+  chosen_at: GeneratedTimestamp;
+}
+
 export interface Customers {
   user_id: string;
   phone: string;
@@ -202,6 +216,24 @@ export interface Customers {
   photo: string | null;
   seen_at: GeneratedTimestamp;
   created_at: GeneratedTimestamp;
+}
+
+export interface DeliveryMaps {
+  branch_id: string;
+  lat: number;
+  lng: number;
+  rings: Generated<unknown>;
+  version: Generated<number>;
+  published_at: GeneratedTimestamp;
+}
+
+export interface DeliveryZones {
+  branch_id: string;
+  number: number;
+  fee: number;
+  min_order: number;
+  minutes: number;
+  free_from: number | null;
 }
 
 export interface DishPrices {
@@ -402,6 +434,15 @@ export interface Orders {
   issue_type: string | null;
   paid_at: Timestamp | null;
   paid_by: string | null;
+  address: Generated<string>;
+  address_note: Generated<string>;
+  lat: number | null;
+  lng: number | null;
+  zone: number | null;
+  zone_minutes: Generated<number>;
+  fee: Generated<number>;
+  driver: Generated<string>;
+  failed: Generated<string>;
 }
 
 export interface PhoneBlocks {
@@ -572,7 +613,10 @@ export interface Database {
   closed_days: ClosedDays;
   credentials: Credentials;
   cuisine_types: CuisineTypes;
+  customer_addresses: CustomerAddresses;
   customers: Customers;
+  delivery_maps: DeliveryMaps;
+  delivery_zones: DeliveryZones;
   dish_prices: DishPrices;
   dishes: Dishes;
   favourites: Favourites;

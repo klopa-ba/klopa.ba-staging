@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { driveTo, feeOf, zoneAt, type Area, type Point } from "@/core/delivery";
 import { formatMoney, plain } from "@/core/menu";
 import { MOST, orderNo, priceLine, putLine, type Channel, type Group, type Line } from "@/core/orders";
 import { fill, translator, type Lang } from "@/i18n/texts";
@@ -8,24 +9,31 @@ import { staffOrderAction } from "@/server/actions";
 import type { Dish, Menu } from "@/server/menu";
 import { newId } from "./cart";
 import { DishWindow } from "./DishWindow";
+import { Icon } from "./Icon";
 import { say, WorkTitle } from "./kit";
+import { Modal } from "./Modal";
 import { Changes } from "./OrderParts";
 import { Choice } from "./Segment";
+import { StreetMap } from "./StreetMap";
 import { toast } from "./toast";
+import { RideFacts, ZoneKey } from "./Zones";
 
-type Props = { lang: Lang; branch: string; menu: Menu; daily: Dish[]; groups: Group[]; tables: { id: string; name: string; area: string }[]; orders: string; services: Channel[] };
+type Props = { lang: Lang; branch: string; menu: Menu; daily: Dish[]; groups: Group[]; tables: { id: string; name: string; area: string }[]; orders: string; services: Channel[]; area: Area; shop: { name: string; city: string }; prep: number };
+const WAYS = { tables: ["entry.dinein", "table"], pickup: ["entry.pickup", "bag"], delivery: ["entry.delivery", "bike"] } as const;
 
 /** The staff enters the order of a guest without a phone. It goes straight to the kitchen. */
-export function Entry({ lang, branch, menu, daily, groups, tables, orders, services }: Props) {
+export function Entry({ lang, branch, menu, daily, groups, tables, orders, services, area, shop, prep }: Props) {
   const t = translator(lang), router = useRouter(), [lines, setLines] = useState<Line[]>([]), [once, setOnce] = useState<string>(), [table, setTable] = useState(tables[0]?.id ?? ""), [type, setType] = useState(services[0]), [phone, setPhone] = useState(""), [name, setName] = useState(""), [note, setNote] = useState(""), [text, setText] = useState(""), [open, setOpen] = useState<{ dish: Dish; at?: number }>(), [wrong, setWrong] = useState(""), [busy, start] = useTransition();
+  const [drop, setDrop] = useState<{ street: string; note: string; pin: Point | null }>({ street: "", note: "", pin: null }), [map, setMap] = useState(false);
   const all = [...daily, ...menu.flatMap((c) => c.dishes)], find = plain(text.trim()), fits = (d: Dish) => d.available && (!find || plain(`${d.name_bs} ${d.name_en}`).includes(find));
   const shown = [...(daily.length ? [{ id: "daily", name_bs: t("daily.title"), name_en: t("daily.title"), dishes: daily }] : []), ...menu].map((c) => ({ ...c, dishes: c.dishes.filter(fits) })).filter((c) => c.dishes.length);
   const priced = lines.map((line) => { const dish = all.find((d) => d.id === line.dish); return { line, dish, price: priceLine(line, dish, groups) }; }), total = priced.reduce((n, l) => n + (l.price?.unit ?? 0) * l.line.qty, 0);
+  const ride = type === "delivery", zone = ride ? zoneAt(area, drop.pin) : null, fee = zone ? feeOf(zone, total) : 0;
   const put = (next: Line[]) => { setWrong(""); setLines(next); setOnce(newId()); };
   const step = (i: number, by: number) => put(lines.flatMap((l, n) => (n !== i ? l : l.qty + by < 1 ? [] : { ...l, qty: Math.min(MOST.staff, l.qty + by) })));
   const send = () => start(async () => {
     const data = new FormData();
-    for (const [key, value] of Object.entries({ branch, once: once!, type, table: type === "tables" ? table : "", phone: type === "pickup" ? phone : "", name, note, lines: JSON.stringify(lines), total: String(total) })) data.set(key, value);
+    for (const [key, value] of Object.entries({ branch, once: once!, type, table: type === "tables" ? table : "", phone: type === "tables" ? "" : phone, name, note, lines: JSON.stringify(lines), total: String(total), ...(ride ? { street: drop.street, addressNote: drop.note, pin: drop.pin ? JSON.stringify(drop.pin) : "", fee: String(fee) } : {}) })) data.set(key, value);
     const { error, number } = await staffOrderAction({}, data);
     if (error) { setWrong(t(error)); router.refresh(); return; }
     toast(fill(t("entry.done"), { id: orderNo(number ?? null) }));
@@ -36,11 +44,22 @@ export function Entry({ lang, branch, menu, daily, groups, tables, orders, servi
       <WorkTitle title={t("entry.title")} sub={t("entry.sub")} />
       <form className="entry" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <div className="stack">
-          <section className="panel stack">{services.length > 1 && <Choice label={t("order.type")} chosen={type} options={services.map((s) => ({ id: s, text: t(s === "tables" ? "entry.dinein" : "entry.pickup"), icon: s === "tables" ? "table" : "bag" }))} onPick={(id) => { setType(id as Channel); setWrong(""); }} />}<div className="field-row">
+          <section className="panel stack">{services.length > 1 && <Choice label={t("order.type")} chosen={type} options={services.map((s) => ({ id: s, text: t(WAYS[s][0]), icon: WAYS[s][1] }))} onPick={(id) => { setType(id as Channel); setWrong(""); }} />}<div className="field-row">
             {type === "tables" && <div className="field"><label htmlFor="entry-table">{t("table.one")}</label><select id="entry-table" value={table} onChange={(e) => setTable(e.target.value)}>{tables.map((x) => <option key={x.id} value={x.id}>{fill(t("table.n"), { n: x.name })}{x.area && `, ${x.area}`}</option>)}</select></div>}
             <div className="field"><label htmlFor="entry-name">{t(type === "tables" ? "entry.name" : "entry.guestName")}</label><input id="entry-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="off" /></div>
-            {type === "pickup" && <div className="field"><label htmlFor="entry-phone">{t("entry.guestPhone")}</label><input id="entry-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="off" /></div>}
-          </div></section>
+            {type !== "tables" && <div className="field"><label htmlFor="entry-phone">{t("entry.guestPhone")}</label><input id="entry-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} autoComplete="off" /></div>}
+          </div>
+            {ride && (
+              <>
+                <div className="field-row">
+                  <div className="field"><label htmlFor="entry-street">{t("checkout.address")}</label><input id="entry-street" value={drop.street} onChange={(e) => setDrop({ ...drop, street: e.target.value })} maxLength={100} autoComplete="off" /></div>
+                  <div className="field"><label htmlFor="entry-door">{t("checkout.addressNote")}</label><input id="entry-door" value={drop.note} onChange={(e) => setDrop({ ...drop, note: e.target.value })} maxLength={160} autoComplete="off" /></div>
+                </div>
+                <div><button type="button" className="btn light" onClick={() => setMap(true)}><Icon name="pin" />{t("geo.pickPin")}</button></div>
+                {zone ? <RideFacts lang={lang} zone={zone} food={total} prep={prep} drive={driveTo(area.shop, drop.pin)} /> : drop.pin && <p className="notice red">{fill(t("map.outside"), { n: shop.name })}</p>}
+              </>
+            )}
+          </section>
           <section className="panel stack">
             <input className="input" style={{ width: "100%" }} type="search" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder={t("entry.search")} aria-label={t("entry.search")} />
             {shown.map((c) => <div key={c.id}><h3 className="entry-cat">{say(lang, c)}</h3><div className="entry-items">{c.dishes.map((d) => <button key={d.id} type="button" onClick={() => setOpen({ dish: d })}><span>{say(lang, d)}</span><span className="num">{formatMoney(d.price)}</span></button>)}</div></div>)}
@@ -58,13 +77,16 @@ export function Entry({ lang, branch, menu, daily, groups, tables, orders, servi
               </div>
             ))}
             {!lines.length && <p className="muted sm" style={{ marginTop: 8 }}>{t("entry.empty")}</p>}
-            <div className="receipt-total"><span>{t("cart.total")}</span><span className="num">{formatMoney(total)}</span></div>
+            {ride && lines.length > 0 && <div className="entry-line"><span className="grow">{t("cart.delivery")} {zone && <ZoneKey n={zone.n} />}</span><span className="num">{!zone ? "–" : fee ? formatMoney(fee) : t("free.free")}</span></div>}
+            <div className="receipt-total"><span>{t("cart.total")}</span><span className="num">{formatMoney(total + fee)}</span></div>
           </section>
+          {zone && lines.length > 0 && total < zone.min && <p className="notice amber">{fill(t("entry.belowMin"), { n: formatMoney(zone.min) })}</p>}
           <div className="field"><label htmlFor="entry-note">{t("entry.note")}</label><textarea id="entry-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} /></div>
           {wrong && <p className="form-error" role="alert">{wrong}</p>}
           <button type="submit" className="btn green block" disabled={busy || !lines.length}>{t("entry.send")}</button>
         </aside>
       </form>
+      {map && <Modal lang={lang} title={t("geo.pickPin")} wide onClose={() => setMap(false)}><StreetMap lang={lang} label={t("geo.pickPin")} city={shop.city} shop={area.shop} rings={area.rings} pin={drop.pin} message={t("geo.pinHint")} onPick={(pin) => { setDrop({ ...drop, pin }); setWrong(""); setMap(false); }} /></Modal>}
       {open && <DishWindow lang={lang} dish={open.dish} groups={groups} color="" onClose={() => setOpen(undefined)} order={{ staff: true, line: open.at === undefined ? undefined : lines[open.at], onPut: (line) => { put(putLine(lines, line, MOST.staff, open.at)); setOpen(undefined); } }} />}
     </>
   );

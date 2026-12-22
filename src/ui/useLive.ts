@@ -11,12 +11,12 @@ import { toast } from "./toast";
 
 const FAST = 8_000, SLOW = 30_000;
 /** Pages that show orders. Only these are drawn again when something changed, so nobody loses what they are typing elsewhere. */
-const DRAWS = ["", "orders", "waiter", "kitchen", "notifications"];
+const DRAWS = ["", "orders", "waiter", "kitchen", "driver", "notifications"];
 
 /** Asks the server for news, rings and draws the page again. Gives back how many orders and calls wait now; null = not known yet. */
 export function useLive(lang: Lang, branch: string | undefined, page: string) {
   const router = useRouter(), [state, setState] = useState<{ branch: string; waiting: number; bookings: number; lost: boolean } | null>(null);
-  const known = useRef<{ branch: string; version: string; drawn: string; ids: Set<string>; slots: Map<string, number> } | null>(null), draws = DRAWS.includes(page), fast = ["orders", "waiter", "kitchen"].includes(page);
+  const known = useRef<{ branch: string; version: string; drawn: string; ids: Set<string>; slots: Map<string, number> } | null>(null), draws = DRAWS.includes(page), fast = ["orders", "waiter", "kitchen", "driver"].includes(page);
 
   useEffect(() => {
     document.addEventListener("pointerdown", wakeSound, { once: true });
@@ -44,14 +44,14 @@ export function useLive(lang: Lang, branch: string | undefined, page: string) {
       const orders = old ? p.orders.filter((o) => !old.ids.has(o.id)) : [], bookings = old ? p.bookings.filter((b) => !old.ids.has(b.id)) : [];
       let wait = 0;
       const ring = (name: string, text: string) => { play(name, wait); wait += 1.3; toast(text, true); };
-      const booked = bookings.at(-1), call = orders.filter((o) => o.kind !== "order").at(-1), order = orders.filter((o) => o.kind === "order" && o.channel === "tables").at(-1), pickup = orders.filter((o) => o.channel === "pickup").at(-1);
+      const booked = bookings.at(-1), call = orders.filter((o) => o.kind !== "order").at(-1), order = orders.filter((o) => o.kind === "order" && o.channel === "tables").at(-1), online = orders.filter((o) => o.channel !== "tables").at(-1);
       if (booked) ring(p.sounds.online, fill(t("alert.booking"), { n: whenLabel(lang, booked.at, localTime(new Date()).day) }));
       if (call) ring(p.sounds.call, fill(t(`alert.${call.kind}`), { n: call.table }));
       if (order) ring(p.sounds.table, fill(t("alert.order"), { n: order.table }));
-      if (pickup) ring(p.sounds.online, fill(t("alert.pickup"), { n: orderNo(pickup.number) }));
+      if (online) ring(p.sounds.online, fill(t(online.channel === "delivery" ? "alert.delivery" : "alert.pickup"), { n: orderNo(online.number) }));
       // Nobody answered: it rings again after every pause that the shop chose.
       const slots = new Map(p.orders.map((o) => [o.id, Math.floor((p.now - o.at) / (p.remind * MIN))]));
-      if (old && !wait && p.orders.some((o) => (slots.get(o.id) ?? 0) > (old.slots.get(o.id) ?? 0))) play(p.orders.every((o) => o.channel === "pickup") ? p.sounds.online : p.sounds.table);
+      if (old && !wait && p.orders.some((o) => (slots.get(o.id) ?? 0) > (old.slots.get(o.id) ?? 0))) play(p.orders.every((o) => o.channel !== "tables") ? p.sounds.online : p.sounds.table);
       let drawn = old?.drawn ?? p.version;
       // An open window keeps its text; the page is drawn as soon as it is closed.
       if (draws && drawn !== p.version && !document.querySelector("#modal[open]")) { router.refresh(); drawn = p.version; }

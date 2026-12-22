@@ -63,7 +63,7 @@ describe("only Admin", () => {
   });
   test("visitors read the public switches and nothing else", async () => {
     expect((await as("visitor", "select english, filters_off from platform_settings")).rows).toEqual([{ english: true, filters_off: [] }]);
-    await expect(as("visitor", "select radius_km from platform_settings")).rejects.toThrow(/permission denied/);
+    await expect(as("visitor", "select no_show_limit from platform_settings")).rejects.toThrow(/permission denied/);
   });
   test("changes town and look of a shop", async () => {
     expect((await as("klopa.admin", LOOK, [PIZZERIA])).rows).toEqual([{ ok: true }]);

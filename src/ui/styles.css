@@ -35,12 +35,22 @@ body:not(:has(.tabbar)) .cart-bar { bottom: var(--s3); }
 @media (min-width: 961px) { .cart-bar { bottom: var(--s3); } }
 .cart-space { height: 64px; }
 
-/* Order board: five steps (the sixth, "on the way", comes with delivery), and a narrow menu that does not cut its counters */
+/* Order board: five steps, or six when the shop delivers, and a narrow menu that does not cut its counters */
 .board.full { grid-template-columns: repeat(5, minmax(200px, 1fr)); }
+.board.full.rides { grid-template-columns: repeat(6, minmax(200px, 1fr)); }
 .mix-grid > .panel { align-content: start; }
 @media (min-width: 1021px) {
   .rail .sidebar { scrollbar-width: none; }
   .rail .side-nav { grid-template-columns: minmax(0, 1fr); }
   .rail .nav-group { height: 1px; margin: 8px 6px; overflow: hidden; background: var(--line); color: transparent; }
 }
-@media (max-width: 760px) { .board.full { grid-template-columns: repeat(5, 80vw); } }
+@media (max-width: 760px) { .board.full { grid-template-columns: repeat(5, 80vw); } .board.full.rides { grid-template-columns: repeat(6, 80vw); } }
+
+/* Street map */
+.live-street-map { z-index: 0; font: inherit; }
+.live-street-map.picks { cursor: crosshair; }
+.map-shop { display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: var(--ink); color: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .35); }
+.map-shop svg { width: 18px; height: 18px; }
+.ride-facts.five { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.hero + .town-note { margin-top: 12px; }
+.ride-facts.five dd, .ride-facts.five dd * { white-space: normal; }

@@ -5,6 +5,8 @@ import { getCustomer } from "@/server/access";
 import { usesGoogle } from "@/server/account-kind";
 import { isBlocked } from "@/server/customer";
 import { myOrders } from "@/server/customer-orders";
+import { myAddresses, openTowns } from "@/server/delivery";
+import { MyAddresses } from "@/ui/Addresses";
 import { SiteFrame } from "@/ui/frames";
 import { Icon } from "@/ui/Icon";
 import { ProfileForm } from "@/ui/ProfileForm";
@@ -28,13 +30,13 @@ async function Profile({ lang }: { lang: Lang }) {
       </div>
     </>
   );
-  const [done, blocked, google] = await Promise.all([myOrders(me.id), isBlocked(me.phoneKey), usesGoogle(me.email)]);
+  const [done, blocked, google, addresses, towns] = await Promise.all([myOrders(me.id), isBlocked(me.phoneKey), usesGoogle(me.email), myAddresses(me.id), openTowns()]);
   return (
     <>
       <h1 className="page-title">{t("nav.profile")}</h1>
       {blocked && <p className="notice red" style={{ marginBottom: 16 }}>{t("checkout.blocked")}</p>}
       <div className="kpis"><div className="kpi"><span>{t("profile.orders")}</span><b className="num">{done.filter((o) => o.status === "completed").length}</b></div></div>
-      <div className="stack"><ProfileForm lang={lang} me={{ id: me.id, name: me.name, email: me.email, phone: me.phone, photo: me.photo, offers: me.offers, google }} /></div>
+      <div className="stack"><ProfileForm lang={lang} me={{ id: me.id, name: me.name, email: me.email, phone: me.phone, photo: me.photo, offers: me.offers, google }} /><MyAddresses lang={lang} list={addresses} towns={towns} /></div>
     </>
   );
 }

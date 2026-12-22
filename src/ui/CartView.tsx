@@ -2,22 +2,26 @@
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { localTime } from "@/core/hours";
+import { feeOf } from "@/core/delivery";
+import { localTime, MIN } from "@/core/hours";
 import { formatMoney, parseMoney } from "@/core/menu";
 import { MOST, priceLine, putLine, type Line, type Named } from "@/core/orders";
-import { NOTES } from "@/core/pickup";
+import { NOTES, SPARE } from "@/core/pickup";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { dayLabel, timeLabel } from "@/i18n/when";
-import { orderFromTableAction, orderPickupAction } from "@/server/actions";
-import type { PickupNow } from "@/server/customer-orders";
+import { orderFromTableAction, orderOnlineAction } from "@/server/actions";
+import type { OrderingNow } from "@/server/customer-orders";
 import type { TableState } from "@/server/guest-orders";
 import type { Dish } from "@/server/menu";
 import { Confirm } from "./ActionButton";
-import { clearCart, setLines, useCart } from "./cart";
+import { AddressPicker } from "./Addresses";
+import { clearCart, setLines, setWay, useCart, useWay } from "./cart";
 import { DishWindow } from "./DishWindow";
 import { Field, Select, TextField } from "./Field";
 import { Icon } from "./Icon";
 import { Empty, say, Thumb } from "./kit";
+import { Choice } from "./Segment";
+import { RideFacts } from "./Zones";
 import type { Seller } from "./OrderToTable";
 import { type Half, SignInBox, SignInButton } from "./SignIn";
 import { TableBar } from "./TableBar";
@@ -29,14 +33,14 @@ export function Extras({ lang, options, without, note }: { lang: Lang; options: 
   return <>{[names(options), without.length > 0 && `${t("dish.no")} ${names(without)}`, note && `„${note}“`].filter(Boolean).join(" · ")}</>;
 }
 
-/** The shop of the cart as it is now. With `table` the guest sits there, otherwise the order is picked up. */
-export type CartShop = { shop: Seller; dishes: Dish[]; place: string; table: TableState | null; pickup: PickupNow };
+/** The shop of the cart as it is now. With `table` the guest sits there, otherwise the order is delivered or picked up. */
+export type CartShop = { shop: Seller; dishes: Dish[]; place: string; table: TableState | null; online: OrderingNow };
 type Props = { lang: Lang; /** The shop that the page was read for. */ asked: string; here: CartShop | null; me: { name: string; phone: string } | null; half?: Half };
 type Details = { later: boolean; slot: string; note: string; change: boolean; from: string };
 
 /** The whole order on one page. Dishes that are gone leave the cart as soon as it opens. */
 export function CartView({ lang, asked, here: found, me, half }: Props) {
-  const t = translator(lang), router = useRouter(), cart = useCart(), [edit, setEdit] = useState<number>(), [asking, setAsking] = useState(false), [busy, start] = useTransition(), [wrong, setWrong] = useState("");
+  const t = translator(lang), router = useRouter(), cart = useCart(), [edit, setEdit] = useState<number>(), [asking, setAsking] = useState(false), [busy, start] = useTransition(), [wrong, setWrong] = useState(""), [picked, setPicked] = useState(""), way = useWay(found?.online.ways ?? []);
   const [d, setD] = useState<Details>({ later: false, slot: "", note: "", change: false, from: "" }), set = (next: Partial<Details>) => setD({ ...d, ...next });
   const here = found && cart?.slug === found.shop.slug ? found : null, wanted = cart?.slug, given = found?.shop.slug;
   const lines = !here || !cart ? [] : cart.lines.map((line) => { const dish = here.dishes.find((x) => x.id === line.dish); return { line, dish, priced: priceLine(line, dish, here.shop.groups) }; });
@@ -54,19 +58,23 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
   const clear = asking && <Confirm lang={lang} title={t("cart.clearTitle")} text={t("cart.clearText")} yes={t("cart.clear")} onYes={() => { clearCart(); setAsking(false); }} onClose={() => setAsking(false)} />;
   const emptyIt = <button type="button" className="link" style={{ justifySelf: "start" }} onClick={() => setAsking(true)}>{t("cart.clear")}</button>;
   if (!here && wanted !== asked) return <p className="page muted" role="status">{t("app.loading")}</p>; // the page is just being read for the right shop
-  if (!here || (!here.table && !here.pickup.on)) return <div className="page narrow">{back}<h1 className="page-title">{t("cart.title")}</h1><div className="panel stack"><p className="notice amber">{!here ? t("venue.goneTitle") : t(here.pickup.tables ? "cart.noTable" : "checkout.off")}</p>{emptyIt}</div>{clear}</div>;
+  if (!here || (!here.table && !way)) return <div className="page narrow">{back}<h1 className="page-title">{t("cart.title")}</h1><div className="panel stack"><p className="notice amber">{!here ? t("venue.goneTitle") : t(here.online.tables ? "cart.noTable" : "checkout.off")}</p>{emptyIt}</div>{clear}</div>;
 
-  const { table, pickup, shop } = here, total = lines.reduce((n, l) => n + (l.priced?.unit ?? 0) * l.line.qty, 0), save = (next: Line[]) => { setWrong(""); setLines(cart.slug, cart.shop, next); };
+  const { table, online, shop } = here, food = lines.reduce((n, l) => n + (l.priced?.unit ?? 0) * l.line.qty, 0), save = (next: Line[]) => { setWrong(""); setLines(cart.slug, cart.shop, next); };
   const step = (i: number, by: number) => save(cart.lines.flatMap((l, n) => (n !== i ? l : l.qty + by < 1 ? [] : { ...l, qty: Math.min(MOST.guest, l.qty + by) })));
-  const later = d.later || !pickup.open, slot = pickup.times.includes(Number(d.slot)) ? Number(d.slot) : pickup.times[0];
-  const stopped = table ? table.stopped && t(table.stopped) : pickup.stopped && t(pickup.stopped);
+  // A delivery: the address decides the zone, and the zone the price, the minimum and the time.
+  const delivery = !table && way === "delivery", to = delivery ? online.addresses.find((a) => a.id === picked) ?? online.addresses[0] : undefined, zone = to?.zone ?? null, outside = Boolean(to) && !zone;
+  const fee = zone ? feeOf(zone, food) : 0, total = food + fee, missing = zone ? Math.max(0, zone.min - food) : 0, prep = online.prep + (zone?.minutes ?? 0), pickupToo = online.ways.includes("pickup");
+  const times = delivery ? online.times.filter((at) => at > online.now + (prep + SPARE) * MIN) : online.times, later = d.later || !online.open, slot = times.includes(Number(d.slot)) ? Number(d.slot) : times[0];
+  const stopped = table ? table.stopped && t(table.stopped) : online.stopped[way!] && t(online.stopped[way!]!);
   const send = () => start(async () => {
     setWrong("");
+    if (delivery && !to) { setWrong(t("error.noAddress")); return; }
     if (!table && later && !slot) { setWrong(t("error.slot")); return; }
     if (!table && d.change && (parseMoney(d.from) ?? 0) < total) { setWrong(t(parseMoney(d.from) === null ? "error.changeFrom" : "error.change")); return; }
     const data = new FormData();
-    for (const [key, value] of Object.entries({ slug: shop.slug, once: cart.once, lines: JSON.stringify(cart.lines), note: d.note, total: String(total), ...(table ? {} : { at: later ? String(slot) : "", change: d.change ? d.from : "" }) })) data.set(key, value);
-    const { error, wait, order } = table ? { order: undefined, ...(await orderFromTableAction({}, data)) } : { wait: undefined, ...(await orderPickupAction({}, data)) };
+    for (const [key, value] of Object.entries({ slug: shop.slug, once: cart.once, lines: JSON.stringify(cart.lines), note: d.note, total: String(food), ...(table ? {} : { type: way!, address: to?.id ?? "", fee: String(fee), at: later ? String(slot) : "", change: d.change ? d.from : "" }) })) data.set(key, value);
+    const { error, wait, order } = table ? { order: undefined, ...(await orderFromTableAction({}, data)) } : { wait: undefined, ...(await orderOnlineAction({}, data)) };
     if (error) { setWrong(t(error)); router.refresh(); return; } // the page then has the new prices
     if (wait) { setWrong(fill(t("table.wait"), { n: wait })); return; }
     router.push(order ? `/order/${order}` : `/shop/${shop.slug}`);
@@ -96,14 +104,19 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
             <>
               <section className="panel stack">
                 <h2>{t("cart.how")}</h2>
-                <div className="segment block" role="group" aria-label={t("cart.how")}><button type="button" className="active" aria-pressed><Icon name="bag" />{t("type.pickup")}</button>{pickup.delivery && <button type="button" disabled title={t("checkout.soon")}><Icon name="bike" />{t("type.delivery")}</button>}</div>
-                <p className="notice">{t("checkout.pickupAt")} <strong>{here.place}</strong></p>
-                {pickup.delivery && <p className="sm muted">{t("checkout.soon")}</p>}
+                <Choice label={t("cart.how")} chosen={way!} look="block" options={online.ways.map((w) => ({ id: w, text: t(`type.${w}`), icon: w === "delivery" ? "bike" : "bag" }))} onPick={(id) => { setWrong(""); setWay(id as "delivery"); }} />
+                {!delivery ? <p className="notice">{t("checkout.pickupAt")} <strong>{here.place}</strong></p> : !me ? <p className="sm muted">{t("addr.guest")}</p> : (
+                  <>
+                    <AddressPicker lang={lang} shop={{ town: { id: online.city, name: online.town }, name: shop.name, area: online.area }} list={online.addresses} chosen={to} any={online.elsewhere} onPick={(id) => { setWrong(""); setPicked(id); }} />
+                    {zone && <RideFacts lang={lang} zone={zone} food={food} prep={online.prep} />}
+                    {outside && <p className="notice red">{fill(t("map.outside"), { n: shop.name })}{pickupToo && ` ${t("map.pickupInstead")}`}</p>}
+                  </>
+                )}
               </section>
-              {me ? <When lang={lang} pickup={pickup} d={d} set={set} later={later} slot={slot} total={total} /> : (
+              {me ? <When lang={lang} open={online.open} prep={prep} times={times} today={online.today} d={d} set={set} later={later} slot={slot} total={total} /> : (
                 <>
                   <section className="panel stack"><h2>{t("guest.firstTitle")}</h2><p>{t("guest.firstText")}</p><SignInBox lang={lang} half={half} /><p className="sm muted">{t("guest.cartStays")}</p></section>
-                  {pickup.tables && <section className="panel"><h2>{t("guest.insideTitle")}</h2><p className="sm muted">{t("guest.insideText")}</p></section>}
+                  {online.tables && <section className="panel"><h2>{t("guest.insideTitle")}</h2><p className="sm muted">{t("guest.insideText")}</p></section>}
                 </>
               )}
             </>
@@ -120,13 +133,16 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
             <div className="receipt">
               <div className="receipt-head"><strong>{shop.name}</strong></div>
               {lines.map(({ line, dish, priced }, i) => dish && priced && <div key={i} className="receipt-line"><span>{line.qty} × {say(lang, dish)}</span><span className="num">{formatMoney(priced.unit * line.qty)}</span></div>)}
+              {delivery && <><div className="receipt-sep" /><div className="receipt-line"><span>{t("cart.subtotal")}</span><span className="num">{formatMoney(food)}</span></div><div className="receipt-line"><span>{t("cart.delivery")}{zone && ` (${fill(t("zone.n"), { n: zone.n })})`}</span><span className="num">{!zone ? "–" : fee ? formatMoney(fee) : t("free.free")}</span></div></>}
               <div className="receipt-total"><span>{t("cart.cashTotal")}</span><span className="num">{formatMoney(total)}</span></div>
             </div>
           )}
+          {zone && missing > 0 && <div className="notice amber">{fill(t("cart.missing"), { n: formatMoney(missing), min: formatMoney(zone.min) })}<div className="min-track"><i style={{ width: `${(food / zone.min) * 100}%` }} /></div></div>}
+          {zone && !missing && zone.free !== null && (fee === 0 ? <div className="notice green row"><Icon name="check" /><strong>{t("free.have")}</strong></div> : <div className="notice free-ride">{fill(t("free.left"), { n: formatMoney(zone.free - food) })}<div className="min-track"><i style={{ width: `${(food / zone.free) * 100}%` }} /></div></div>)}
           {!table && !me ? <SignInButton lang={lang} label="guest.firstTitle" look="block" half={half} /> : (
             <>
               {wrong && <p className="form-error" role="alert">{wrong}</p>}
-              <button type="button" className="btn block" disabled={busy || gone || Boolean(stopped) || (!table && later && !slot)} onClick={send}>{t(table ? "table.place" : "checkout.place")}</button>
+              <button type="button" className="btn block" disabled={busy || gone || Boolean(stopped) || outside || missing > 0 || (!table && later && !slot)} onClick={send}>{t(table ? "table.place" : "checkout.place")}</button>
               {me && !table && <small style={{ textAlign: "center" }}>{t("checkout.legal")}<br />{fill(t("checkout.for"), { n: `${me.name}, ${me.phone}` })} <Link className="link" href="/profile">{t("cart.edit")}</Link></small>}
             </>
           )}
@@ -139,15 +155,15 @@ export function CartView({ lang, asked, here: found, me, half }: Props) {
 }
 
 /** When the food is wanted, a note and the change. */
-function When({ lang, pickup, d, set, later, slot, total }: { lang: Lang; pickup: PickupNow; d: Details; set: (next: Partial<Details>) => void; later: boolean; slot?: number; total: number }) {
-  const t = translator(lang), days = [...new Set(pickup.times.map((at) => localTime(new Date(at)).day))], fits = NOTES.filter((n) => n >= total).slice(0, 3);
+function When({ lang, open, prep, times, today, d, set, later, slot, total }: { lang: Lang; open: boolean; prep: number; times: number[]; today: string; d: Details; set: (next: Partial<Details>) => void; later: boolean; slot?: number; total: number }) {
+  const t = translator(lang), days = [...new Set(times.map((at) => localTime(new Date(at)).day))], fits = NOTES.filter((n) => n >= total).slice(0, 3);
   const card = (value: boolean, title: string, hint: ReactNode, off = false) => <label className="radio-card"><input type="radio" name="when" checked={later === value} disabled={off} onChange={() => set({ later: value })} /><span><strong>{title}</strong><br /><small>{hint}</small></span></label>;
   return (
     <>
       <section className="panel stack">
         <h2>{t("checkout.when")}</h2>
-        <div className="radio-cards">{card(false, t("checkout.asap"), pickup.open ? fill(t("checkout.about"), { n: pickup.prep }) : t("checkout.closedNow"), !pickup.open)}{card(true, t("checkout.later"), t("checkout.laterHint"))}</div>
-        {later && (slot ? <Select label={t("checkout.slot")} value={slot} onChange={(e) => set({ slot: e.target.value })}>{days.map((day) => <optgroup key={day} label={dayLabel(lang, day, pickup.today)}>{pickup.times.filter((at) => localTime(new Date(at)).day === day).map((at) => <option key={at} value={at}>{dayLabel(lang, day, pickup.today).split(" · ")[0].split(",")[0]} {timeLabel(at)}</option>)}</optgroup>)}</Select> : <p className="notice amber">{t("checkout.closedNow")}</p>)}
+        <div className="radio-cards">{card(false, t("checkout.asap"), open ? fill(t("checkout.about"), { n: prep }) : t("checkout.closedNow"), !open)}{card(true, t("checkout.later"), t("checkout.laterHint"))}</div>
+        {later && (slot ? <Select label={t("checkout.slot")} value={slot} onChange={(e) => set({ slot: e.target.value })}>{days.map((day) => <optgroup key={day} label={dayLabel(lang, day, today)}>{times.filter((at) => localTime(new Date(at)).day === day).map((at) => <option key={at} value={at}>{dayLabel(lang, day, today).split(" · ")[0].split(",")[0]} {timeLabel(at)}</option>)}</optgroup>)}</Select> : <p className="notice amber">{t("checkout.closedNow")}</p>)}
       </section>
       <section className="panel stack">
         <TextField label={t("checkout.note")} value={d.note} onChange={(e) => set({ note: e.target.value })} maxLength={200} placeholder={t("checkout.notePh")} />

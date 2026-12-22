@@ -268,6 +268,24 @@ Who may do what: closed for everybody except the server.
 
 Who may do what: admin adds cuisines (INSERT, app_member); admin changes cuisines (UPDATE, app_member); admin deletes cuisines (DELETE, app_member); everybody reads active cuisines (SELECT, anon, authenticated); members read cuisines (SELECT, app_member).
 
+## customer_addresses
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES customers(user_id) ON DELETE CASCADE |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['home'::text, 'work'::text, 'other'::text]))) |  |
+| `label` | text | no | CHECK ((length(label) <= 24)) |  |
+| `city_id` | text | no | FOREIGN KEY (city_id) REFERENCES cities(id) |  |
+| `address` | text | no | CHECK (((length(TRIM(BOTH FROM address)) >= 4) AND (length(TRIM(BOTH FROM address)) <= 100))) |  |
+| `note` | text | no | CHECK ((length(note) <= 160)) |  |
+| `lat` | double precision | no | CHECK (((lat >= (42)::double precision) AND (lat <= (46)::double precision))) |  |
+| `lng` | double precision | no | CHECK (((lng >= (15)::double precision) AND (lng <= (20)::double precision))) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `chosen_at` | timestamp with time zone | no |  | The address that was chosen last is the one in use. |
+
+Who may do what: admin sees towns of customers (SELECT, app_member).
+
 ## customers
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -281,6 +299,32 @@ Who may do what: admin adds cuisines (INSERT, app_member); admin changes cuisine
 | `created_at` | timestamp with time zone | no |  |  |
 
 Who may do what: admin reads customers (SELECT, app_member).
+
+## delivery_maps
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `lat` | double precision | no | CHECK (((lat >= (42)::double precision) AND (lat <= (46)::double precision))) |  |
+| `lng` | double precision | no | CHECK (((lng >= (15)::double precision) AND (lng <= (20)::double precision))) |  |
+| `rings` | jsonb | no | CHECK (((jsonb_typeof(rings) = 'object'::text) AND ((rings - ARRAY['1'::text, '2'::text, '3'::text]) = '{}'::jsonb))) | Like {"1": [[lat, lng], …]}. Where borders overlap, the lower number wins. |
+| `version` | integer | no |  | Grows with every publishing, so two people cannot overwrite each other. |
+| `published_at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin removes the map (DELETE, app_member); everybody reads the map of shops that deliver (SELECT, anon, authenticated); manager changes the map (UPDATE, app_member); manager publishes the first map (INSERT, app_member); staff read the map (SELECT, app_member).
+
+## delivery_zones
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, number); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `number` | integer | no | PRIMARY KEY (branch_id, number); CHECK (((number >= 1) AND (number <= 3))) |  |
+| `fee` | integer | no | CHECK (((fee >= 0) AND (fee <= 99999))) |  |
+| `min_order` | integer | no | CHECK (((min_order >= 0) AND (min_order <= 999999))) |  |
+| `minutes` | integer | no | CHECK (((minutes >= 0) AND (minutes <= 120))) | The drive. It is added to the preparation time. |
+| `free_from` | integer | yes | CHECK (((free_from >= 1) AND (free_from <= 999999))) | Delivery is free from this amount. Empty: never. |
+
+Who may do what: everybody reads the prices of shops that deliver (SELECT, anon, authenticated); manager adds zone prices (INSERT, app_member); manager changes zone prices (UPDATE, app_member); staff read zone prices (SELECT, app_member).
 
 ## dish_prices
 
@@ -471,11 +515,11 @@ Who may do what: staff read what was ordered (SELECT, app_member); staff write w
 | `at` | timestamp with time zone | no |  |  |
 | `user_id` | uuid | yes | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL |  |
 | `who` | text | no |  |  |
-| `what` | text | no | CHECK ((what = ANY (ARRAY['status'::text, 'time'::text, 'fixed'::text, 'note'::text, 'paid'::text, 'unpaid'::text]))) |  |
+| `what` | text | no | CHECK ((what = ANY (ARRAY['status'::text, 'time'::text, 'fixed'::text, 'note'::text, 'paid'::text, 'unpaid'::text, 'driver'::text, 'failed'::text, 'retry'::text]))) |  |
 | `status` | text | yes |  |  |
 | `text` | text | no | CHECK ((length(text) <= 200)) |  |
 
-Who may do what: staff read the history of orders (SELECT, app_member); staff write in their own name (INSERT, app_member).
+Who may do what: drivers write in their own name (INSERT, app_member); staff read the history of orders (SELECT, app_member); staff write in their own name (INSERT, app_member).
 
 ## order_rules
 
@@ -507,18 +551,26 @@ Who may do what: manager adds order rules (INSERT, app_member); manager changes 
 | `branch_id` | uuid | no | UNIQUE (branch_id, number); UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (branch_id, table_id) REFERENCES shop_tables(branch_id, id) ON DELETE SET NULL (table_id) |  |
 | `number` | integer | yes | UNIQUE (branch_id, number); CHECK (((kind = 'order'::text) = (number IS NOT NULL))) | Shown as K-1001. Every shop counts for itself. |
 | `kind` | text | no | CHECK (((kind = 'order'::text) = (number IS NOT NULL))); CHECK (((kind = 'order'::text) OR (source = 'guest'::text))); CHECK ((kind = ANY (ARRAY['order'::text, 'waiter'::text, 'bill'::text]))); CHECK (((channel = 'tables'::text) OR ((kind = 'order'::text) AND (length(name) >= 2) AND (phone_key <> ''::text)))) |  |
-| `channel` | text | no | CHECK ((channel = ANY (ARRAY['tables'::text, 'pickup'::text, 'delivery'::text]))); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))); CHECK (((channel = 'tables'::text) OR ((kind = 'order'::text) AND (length(name) >= 2) AND (phone_key <> ''::text)))) |  |
+| `channel` | text | no | CHECK ((channel = ANY (ARRAY['tables'::text, 'pickup'::text, 'delivery'::text]))); CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))); CHECK (((channel = 'tables'::text) OR ((kind = 'order'::text) AND (length(name) >= 2) AND (phone_key <> ''::text)))) |  |
 | `source` | text | no | CHECK (((kind = 'order'::text) OR (source = 'guest'::text))); CHECK ((source = ANY (ARRAY['guest'::text, 'staff'::text]))) |  |
 | `table_id` | text | yes | FOREIGN KEY (branch_id, table_id) REFERENCES shop_tables(branch_id, id) ON DELETE SET NULL (table_id) |  |
 | `table_name` | text | no |  | The number of the table when it was ordered, so old orders stay as they were. |
 | `area` | text | no |  |  |
 | `name` | text | no | CHECK ((length(name) <= 60)); CHECK (((channel = 'tables'::text) OR ((kind = 'order'::text) AND (length(name) >= 2) AND (phone_key <> ''::text)))) |  |
 | `note` | text | no | CHECK ((length(note) <= 300)) |  |
-| `status` | text | no | CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))); CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text, 'noshow'::text]))) |  |
-| `reason` | text | yes | CHECK ((reason = ANY (ARRAY['missing'::text, 'busy'::text, 'closing'::text, 'other'::text]))) |  |
+| `status` | text | no | CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))); CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'delivering'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text, 'noshow'::text]))) |  |
+| `reason` | text | yes | CHECK ((reason = ANY (ARRAY['missing'::text, 'zone'::text, 'busy'::text, 'closing'::text, 'other'::text]))) |  |
 | `reason_text` | text | no | CHECK ((length(reason_text) <= 200)) |  |
 | `issue` | text | no | CHECK ((length(issue) <= 200)) | What the staff wrote when a completed order did not reach the guest. |
-| `total` | integer | no | CHECK ((change_from >= total)); CHECK ((total >= 0)) | In feninga. A copy: later changes of the menu do not change old orders. |
+| `total` | integer | no | CHECK ((change_from >= total)); CHECK (((fee >= 0) AND (fee <= total))); CHECK ((total >= 0)) | In feninga. A copy: later changes of the menu do not change old orders. |
 | `prep` | integer | yes | CHECK (((prep >= 1) AND (prep <= 600))) |  |
 | `created_at` | timestamp with time zone | no |  |  |
 | `taken_at` | timestamp with time zone | yes |  |  |
@@ -539,8 +591,45 @@ Who may do what: manager adds order rules (INSERT, app_member); manager changes 
 | `issue_type` | text | yes | CHECK ((issue_type = ANY (ARRAY['noAnswer'::text, 'wrongAddress'::text, 'refused'::text, 'payment'::text, 'other'::text]))) |  |
 | `paid_at` | timestamp with time zone | yes | CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))) | When the staff confirmed the money of a pickup order. Klopa does not know who paid at a table. |
 | `paid_by` | uuid | yes | FOREIGN KEY (paid_by) REFERENCES users(id) ON DELETE SET NULL |  |
+| `address` | text | no | CHECK ((length(address) <= 160)); CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END) | A copy from the moment of the order. Later changes of the saved address do not change it. |
+| `address_note` | text | no | CHECK ((length(address_note) <= 160)) |  |
+| `lat` | double precision | yes | CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END) |  |
+| `lng` | double precision | yes | CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END) |  |
+| `zone` | integer | yes | CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END); CHECK (((zone >= 1) AND (zone <= 3))) |  |
+| `zone_minutes` | integer | no | CHECK (((zone_minutes >= 0) AND (zone_minutes <= 120))) | The drive, as it was promised with the order. |
+| `fee` | integer | no | CHECK (((fee >= 0) AND (fee <= total))); CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END) | The delivery, in feninga. It is a part of the total. |
+| `driver` | text | no | CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END); CHECK ((length(driver) <= 60)) | The name of the person who drives. Free text, because not every driver has an account. |
+| `failed` | text | no | CHECK (
+CASE
+    WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
+    ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
+END); CHECK ((length(failed) <= 200)) | Why the delivery did not succeed. Empty again when they try once more. |
 
-Who may do what: staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
+Who may do what: drivers move their deliveries (UPDATE, app_member); drivers read their deliveries (SELECT, app_member); staff add orders (INSERT, app_member); staff change orders (UPDATE, app_member); staff read orders (SELECT, app_member).
 
 ## phone_blocks
 
@@ -588,7 +677,7 @@ Who may do what: own admin right (SELECT, app_member).
 | `no_show_limit` | integer | no | CHECK (((no_show_limit >= 1) AND (no_show_limit <= 20))) |  |
 | `approve_new` | boolean | no |  | False: a shop that Admin makes is active at once. |
 | `english` | boolean | no |  |  |
-| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text])) | Filters of the home page that guests do not see. |
+| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text, 'distance'::text, 'free'::text, 'delivery'::text])) | Filters of the home page that guests do not see. |
 
 Who may do what: admin changes the rules (UPDATE, app_member); everybody reads the public switches (SELECT, anon, authenticated); members read the rules (SELECT, app_member).
 

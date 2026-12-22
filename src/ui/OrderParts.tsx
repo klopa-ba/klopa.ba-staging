@@ -14,10 +14,10 @@ import { Pill, say, type Tone } from "./kit";
 /* Parts of an order that the board, the kitchen, the history and Admin share. */
 
 type Item = OrderView["items"][number];
-const STATUS_TONES: Record<string, Tone> = { new: "red", accepted: "blue", preparing: "amber", ready: "green", completed: "", rejected: "red", cancelled: "", noshow: "red" };
+const STATUS_TONES: Record<string, Tone> = { new: "red", accepted: "blue", preparing: "amber", ready: "green", delivering: "blue", completed: "", rejected: "red", cancelled: "", noshow: "red" };
 export const OrderStatus = ({ lang, order: o }: { lang: Lang; order: { status: string } }) => <Pill tone={STATUS_TONES[o.status]}>{translator(lang)(`col.${o.status}` as TextKey)}</Pill>;
-/** Where the order goes: a table, or the customer picks it up, perhaps at a chosen time. */
-export const AtTable = ({ lang, order: o, wide }: { lang: Lang; order: { channel?: string; table: string; area?: string; scheduledAt?: number | null }; wide?: boolean }) => o.channel === "pickup" ? <span className={`channel pickup ${wide ? "wide" : ""}`}><Icon name="bag" />{translator(lang)("type.pickup")}{wide && o.scheduledAt ? `, ${fill(translator(lang)("order.for"), { n: whenLabel(lang, o.scheduledAt, localTime(new Date()).day) })}` : ""}</span> : <span className={`channel dinein ${wide ? "wide" : ""}`}><Icon name="table" />{fill(translator(lang)("table.n"), { n: o.table })}{wide && o.area ? `, ${o.area}` : ""}</span>;
+/** Where the order goes: a table, a zone, or the customer picks it up, perhaps at a chosen time. */
+export const AtTable = ({ lang, order: o, wide }: { lang: Lang; order: { channel?: string; table: string; area?: string; zone?: number | null; scheduledAt?: number | null }; wide?: boolean }) => o.channel === "pickup" || o.channel === "delivery" ? <span className={`channel ${o.channel} ${wide ? "wide" : ""}`}><Icon name={o.channel === "pickup" ? "bag" : "bike"} />{o.channel === "delivery" && o.zone ? `${translator(lang)("type.delivery")}, ${fill(translator(lang)("zone.n"), { n: o.zone }).toLowerCase()}` : translator(lang)(`type.${o.channel}`)}{wide && o.scheduledAt ? `, ${fill(translator(lang)("order.for"), { n: whenLabel(lang, o.scheduledAt, localTime(new Date()).day) })}` : ""}</span> : <span className={`channel dinein ${wide ? "wide" : ""}`}><Icon name="table" />{fill(translator(lang)("table.n"), { n: o.table })}{wide && o.area ? `, ${o.area}` : ""}</span>;
 /** What differs from the menu: size, what to add (green), what to leave out (red) and the note (yellow). */
 export function Changes({ lang, item: i }: { lang: Lang; item: Pick<Item, "without" | "note"> & { options: { name_bs: string; name_en: string; extra?: boolean }[] } }) {
   const sizes = i.options.filter((o) => !o.extra);
@@ -57,10 +57,19 @@ export function Receipt({ lang, order: o, shop }: { lang: Lang; order: OrderView
     <div className="receipt">
       <div className="receipt-head"><strong>{shop}</strong><span className="num">{orderNo(o.number)}</span><small>{orderDate(o.createdAt)}</small></div>
       {o.items.map((i, n) => <div key={n} className="receipt-line"><span>{i.qty} × {say(lang, i)}<small><Changes lang={lang} item={i} /></small>{allergy && <Allergens lang={lang} item={i} />}</span><span className="num">{formatMoney(i.qty * i.unit)}</span></div>)}
+      <FeeLines lang={lang} order={o} />
       <div className="receipt-total"><span>{t("cart.total")}</span><span className="num">{formatMoney(o.total)}</span></div>
     </div>
   );
 }
+
+/** The price of the food and the delivery, before the total. */
+export function FeeLines({ lang, order: o }: { lang: Lang; order: { channel: string; zone: number | null; fee: number; total: number } }) {
+  const t = translator(lang);
+  return o.channel === "delivery" && <><div className="receipt-line"><span>{t("cart.subtotal")}</span><span className="num">{formatMoney(o.total - o.fee)}</span></div><div className="receipt-line"><span>{t("cart.delivery")}{o.zone && ` (${fill(t("zone.n"), { n: o.zone })})`}</span><span className="num">{o.fee ? formatMoney(o.fee) : t("free.free")}</span></div></>;
+}
+const wayOf = (lang: Lang, o: OrderView) => (o.channel === "tables" ? fill(translator(lang)("table.n"), { n: o.table }) : translator(lang)(`type.${o.channel}`));
+const dropOf = (o: OrderView) => o.channel === "delivery" && <><br />{o.address}{o.addressNote && `, ${o.addressNote}`}</>;
 
 /** Prints what is inside, and nothing else of the page. The parent takes it away with `onDone`. */
 export function Print({ onDone, children }: { onDone: () => void; children: ReactNode }) {
@@ -79,7 +88,7 @@ export function Slip({ lang, order: o }: { lang: Lang; order: OrderView }) {
   const t = translator(lang), allergy = hasAllergy(o);
   return (
     <div className="order-slip">
-      <h2>{o.channel === "pickup" ? t("type.pickup") : fill(t("table.n"), { n: o.table })}</h2>{o.scheduledAt && <p><strong>{fill(t("order.for"), { n: orderDate(o.scheduledAt) })}</strong></p>}<p><strong>{orderNo(o.number)}</strong>, {timeLabel(o.createdAt)}{o.name && <><br />{o.name}</>}</p>
+      <h2>{wayOf(lang, o)}</h2>{o.scheduledAt && <p><strong>{fill(t("order.for"), { n: orderDate(o.scheduledAt) })}</strong></p>}<p><strong>{orderNo(o.number)}</strong>, {timeLabel(o.createdAt)}{o.name && <><br />{o.name}</>}{dropOf(o)}</p>
       {o.note && <p className="slip-note">{o.note}</p>}
       {o.items.map((i, n) => <div key={n} className="slip-item"><b>{i.qty} × {say(lang, i)}</b><Changes lang={lang} item={i} />{allergy && <Allergens lang={lang} item={i} />}</div>)}
     </div>
@@ -87,5 +96,5 @@ export function Slip({ lang, order: o }: { lang: Lang; order: OrderView }) {
 }
 export function PrintedReceipt({ lang, order: o, shop }: { lang: Lang; order: OrderView; shop: string }) {
   const t = translator(lang);
-  return <><Receipt lang={lang} order={o} shop={shop} /><p>{o.channel === "pickup" ? t("type.pickup") : fill(t("table.n"), { n: o.table })}<br />{o.name}{o.phone && `, ${o.phone}`}{o.note && <><br />„{o.note}“</>}</p><p>{t("hist.notFiscal")}</p></>;
+  return <><Receipt lang={lang} order={o} shop={shop} /><p>{wayOf(lang, o)}<br />{o.name}{o.phone && `, ${o.phone}`}{dropOf(o)}{o.note && <><br />„{o.note}“</>}</p><p>{t("hist.notFiscal")}</p></>;
 }

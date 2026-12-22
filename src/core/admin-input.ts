@@ -23,9 +23,9 @@ export const NOTE_KINDS = ["call", "email", "visit", "note"] as const;
 export const note = z.object({ branch, kind: z.enum(NOTE_KINDS), text: text(3, 400) });
 export const reminder = z.object({ branch, day: z.iso.date(), text: text(3, 160) });
 
-export const FILTERS = ["open", "price", "promo", "prep", "cuisine", "halal", "vegetarian", "vegan", "gluten_free"] as const;
+export const FILTERS = ["open", "distance", "price", "free", "promo", "delivery", "prep", "cuisine", "halal", "vegetarian", "vegan", "gluten_free"] as const;
 /** The text of a filter, the same as on the home page. */
-export const FILTER_TEXT = { open: "home.open", price: "home.price", promo: "home.promo", prep: "home.prep", cuisine: "cat.cuisines", halal: "home.halal", vegetarian: "label.vegetarian", vegan: "label.vegan", gluten_free: "label.gluten_free" } as const;
+export const FILTER_TEXT = { open: "home.open", distance: "filter.dist", free: "free.title", delivery: "filter.time", price: "home.price", promo: "home.promo", prep: "home.prep", cuisine: "cat.cuisines", halal: "home.halal", vegetarian: "label.vegetarian", vegan: "label.vegan", gluten_free: "label.gluten_free" } as const;
 const whole = (min: number, max: number) => z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(min).max(max));
 export const platformRules = z.object({ radius_km: whole(1, 50), late_minutes: whole(5, 120), no_show_limit: whole(1, 20) });
 const on = z.enum(["true", "false"]).transform((x) => x === "true");

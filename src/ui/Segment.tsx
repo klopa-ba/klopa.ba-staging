@@ -5,8 +5,8 @@ import { Icon, type IconName } from "./Icon";
 
 type Option = { id: string; text: string; icon?: IconName };
 /** A choice between a few views on the same page. */
-export const Choice = ({ label, chosen, options, busy, onPick }: { label: string; chosen: string; options: Option[]; busy?: boolean; onPick: (id: string) => void }) => (
-  <div className="segment" role="group" aria-label={label} aria-busy={busy}>
+export const Choice = ({ label, chosen, options, busy, look = "", onPick }: { look?: string; label: string; chosen: string; options: Option[]; busy?: boolean; onPick: (id: string) => void }) => (
+  <div className={`segment ${look}`} role="group" aria-label={label} aria-busy={busy}>
     {options.map((o) => <button key={o.id} type="button" className={o.id === chosen ? "active" : ""} aria-pressed={o.id === chosen} disabled={busy} onClick={() => onPick(o.id)}>{o.icon && <Icon name={o.icon} />}{o.text}</button>)}
   </div>
 );

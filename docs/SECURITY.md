@@ -12,11 +12,12 @@
 | Role | Sees now | Later |
 |---|---|---|
 | Waiter | Own shops. Can mark a dish sold out and work with reservations | Only what the work needs |
-| Kitchen, driver | Own shops. Can mark a dish sold out. No reservations or guests | Only what the work needs |
+| Kitchen | Own shops. Can mark a dish sold out. No reservations or guests | Only what the work needs |
+| Driver | Own shops. Can mark a dish sold out. Only deliveries that are ready, on the way or just finished, with name, phone and address. No reservations, no other orders and no dishes of an order | – |
 | Manager | Own shops. Can change the menu, photos, details and hours | Tables, reports of the shop |
 | Owner | All own shops, accounts, activity. Can change the same as a manager | Reports, invoices |
 | Admin | All shops, all activity. Can make shops and owners, and change status and services | – |
-| Customer | Only the own orders, favourites, notifications and profile. No rights in PostgreSQL: the server works for them and filters by their id | Addresses |
+| Customer | Only the own orders, addresses, favourites, notifications and profile. No rights in PostgreSQL: the server works for them and filters by their id | – |
 
 - Only the owner makes and changes staff accounts, and only for own shops. Only Admin makes owners, together with a new shop. Admin can give every owner and staff member a new password and turn the account off, on the page **Nalozi**. The owner sees it in the activity.
 - An Admin can add another Admin, give them a new password and turn them off. Each time the own password is asked again, and it is written in the activity. Nobody can turn off the own Admin account, so one always stays.
@@ -44,7 +45,7 @@
 
 1. `src/server/access.ts` finds out who asks, on every page and every action.
 2. `asMember` in `src/db` gives that person to PostgreSQL, which shows and changes only what they may.
-3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `account-kind.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts` and `customer-news.ts` for customers.
+3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `account-kind.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts`, `customer-news.ts` and the addresses in `delivery.ts` for customers.
 
 ## Not done yet
 
@@ -59,6 +60,8 @@
 - Staging: invented names and phone numbers only.
 - Reservations contain a name and phone number. The owner, manager and waiters of that shop and Admin see them. The activity says only the time, never the name. They are not deleted automatically yet: decide how long to keep them before real guests.
 - Pickup orders contain a name and phone number. Everybody who works with orders in that shop and Admin see them. Only Admin sees the list of customers. Nobody but the customer sees the profile picture and favourites.
+- **Addresses** are the most private data here. Saved ones are seen only by the customer. The shop and its drivers see the address of an order, drivers only until one day after the payment, or at most 15 days when it is not paid. Admin sees it in the order, but in the list of customers only the town. On staging use invented addresses. They are not deleted automatically yet: decide before real guests.
+- The pictures of the map come from OpenStreetMap, which sees the IP address of the visitor and the part of the map. This belongs in the privacy text.
 - A guest at a table gives no name and no phone number. The device gets a cookie with the code of the table, the time and a random secret, for at most 12 hours. The database keeps only a hash of the secret. A new code of the table ends every visit that began with the old one. **Whoever has the code can order**, also from home, so staff accept every order first, and the shop can make a new code.
 - Requests of new shops contain a name and phone number. Only Admin sees them, and can delete the data after deciding.
 - Before real guests: legal advice on the data protection law (Official Gazette of BiH 12/25), and a developer's review.

@@ -4,6 +4,8 @@ import { sql } from "kysely";
 import type { z } from "zod";
 import { dayPlus, localTime, MIN, moment } from "@/core/hours";
 import type { Allergen } from "@/core/menu";
+import { feeOf, zoneAt, type Zone } from "@/core/delivery";
+import type { driverName, failedDelivery } from "@/core/delivery-input";
 import type { accepting, lateLimit, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, qrRules, screens, sound, staffOrder, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import {
   canReject, CLOSED, DEFAULT_ORDER_RULES, isOpen, nextStep, PAGE, priceLine,
@@ -13,6 +15,7 @@ import { phoneKey } from "@/core/bookings";
 import { canMiss, CASH_DAYS, cashDue } from "@/core/pickup";
 import { asMember } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
+import { readArea } from "./delivery";
 import { logForShop, readGroups, type Tx } from "./menu";
 
 /* Orders and the calls of a table, as the staff works with them. Guests order in guest-orders.ts. */
@@ -27,8 +30,8 @@ export const readOrderRules = async (tx: Tx, branch: string): Promise<OrderRules
 export const getOrderRules = (me: string, branch: string) => asMember(me, (db) => readOrderRules(db, branch));
 
 // ---------- Reading ----------
-const COLUMNS = ["id", "branch_id", "number", "kind", "channel", "phone", "phone_key", "customer_id", "scheduled_at", "change_from", "missing", "issue_type", "paid_at", "source", "table_name", "area", "name", "note", "status", "reason", "reason_text", "issue", "total", "prep", "created_at", "taken_at", "taken_name", "due_at", "closed_at", "by_timer"] as const;
-export type Row = { id: string; branch_id: string; number: number | null; kind: string; channel: string; phone: string; phone_key: string; customer_id: string | null; scheduled_at: Date | null; change_from: number | null; missing: string[]; issue_type: string | null; paid_at: Date | null; source: string; table_name: string; area: string; name: string; note: string; status: string; reason: string | null; reason_text: string; issue: string; total: number; prep: number | null; created_at: Date; taken_at: Date | null; taken_name: string; due_at: Date | null; closed_at: Date | null; by_timer: boolean };
+const COLUMNS = ["id", "branch_id", "number", "kind", "channel", "phone", "phone_key", "customer_id", "scheduled_at", "change_from", "missing", "issue_type", "paid_at", "source", "table_name", "area", "name", "note", "status", "reason", "reason_text", "issue", "total", "prep", "created_at", "taken_at", "taken_name", "due_at", "closed_at", "by_timer", "address", "address_note", "lat", "lng", "zone", "zone_minutes", "fee", "driver", "failed"] as const;
+export type Row = { id: string; branch_id: string; number: number | null; kind: string; channel: string; phone: string; phone_key: string; customer_id: string | null; scheduled_at: Date | null; change_from: number | null; missing: string[]; issue_type: string | null; paid_at: Date | null; source: string; table_name: string; area: string; name: string; note: string; status: string; reason: string | null; reason_text: string; issue: string; total: number; prep: number | null; created_at: Date; taken_at: Date | null; taken_name: string; due_at: Date | null; closed_at: Date | null; by_timer: boolean; address: string; address_note: string; lat: number | null; lng: number | null; zone: number | null; zone_minutes: number; fee: number; driver: string; failed: string };
 
 /** Orders with what was ordered and what happened, ready for the page. */
 async function full(tx: Tx, rows: Row[]) {
@@ -39,6 +42,7 @@ async function full(tx: Tx, rows: Row[]) {
   return rows.map((r) => ({
     id: r.id, number: r.number, kind: r.kind as Kind, channel: r.channel as Channel, phone: r.phone, scheduledAt: r.scheduled_at?.getTime() ?? null, changeFrom: r.change_from, issueType: r.issue_type, paidAt: r.paid_at?.getTime() ?? null, source: r.source, table: r.table_name, area: r.area, name: r.name, note: r.note, status: r.status as Status, reason: r.reason, reasonText: r.reason_text, issue: r.issue, total: r.total, prep: r.prep,
     createdAt: r.created_at.getTime(), takenAt: r.taken_at?.getTime() ?? null, takenName: r.taken_name, dueAt: r.due_at?.getTime() ?? null, closedAt: r.closed_at?.getTime() ?? null, byTimer: r.by_timer,
+    address: r.address, addressNote: r.address_note, at: r.lat !== null && r.lng !== null ? [r.lat, r.lng] as [number, number] : null, zone: r.zone, zoneMinutes: r.zone_minutes, fee: r.fee, driver: r.driver, failed: r.failed,
     items: (itemsOf.get(r.id) ?? []).map((i) => ({ dish: i.dish_id, name_bs: i.name_bs, name_en: i.name_en, qty: i.qty, unit: i.unit, options: i.options as (Named & { extra?: boolean })[], without: i.without as Named[], note: i.note, allergens: i.allergens as Allergen[] })),
     log: (logOf.get(r.id) ?? []).map((l) => ({ id: l.id, at: l.at.getTime(), who: l.who, what: l.what, status: l.status as Status | null, text: l.text })),
   }));
@@ -46,6 +50,7 @@ async function full(tx: Tx, rows: Row[]) {
 export type OrderView = Awaited<ReturnType<typeof full>>[number];
 
 const serves = async (tx: Tx, branch: string) => (await sql<{ ok: boolean }>`select private.serves_branch(${branch}) as ok`.execute(tx)).rows[0]?.ok ?? false;
+const drives = async (tx: Tx, branch: string) => (await sql<{ ok: boolean }>`select private.drives_branch(${branch}) as ok`.execute(tx)).rows[0]?.ok ?? false;
 const servicesOf = async (tx: Tx, branch: string) => (await tx.selectFrom("branch_services").select("service").where("branch_id", "=", branch).execute()).map((s) => s.service);
 const todayStart = () => new Date(moment(localTime(new Date()).day, 0));
 
@@ -60,14 +65,24 @@ export const readBoard = (me: string, branch: string) =>
     const due = await tx.selectFrom("orders").select(COLUMNS).where("branch_id", "=", branch).where("channel", "<>", "tables").where("status", "=", "completed").where("paid_at", "is", null).where("closed_at", ">=", new Date(moment(dayPlus(localTime(new Date()).day, -CASH_DAYS), 0))).orderBy("closed_at", "desc").limit(60).execute();
     const shop = await tx.selectFrom("branches").select(["accepting", "paused", "prep_minutes"]).where("id", "=", branch).executeTakeFirstOrThrow();
     const off = (await tx.selectFrom("dishes").select("id").where("branch_id", "=", branch).where("draft", "=", false).where("available", "=", false).execute()).map((d) => d.id);
-    return { now: Date.now(), orders: await full(tx, [...open, ...closed, ...due.filter((d) => !closed.some((c) => c.id === d.id))]), rules: await readOrderRules(tx, branch), accepting: shop.accepting, paused: shop.paused, services: await servicesOf(tx, branch), prep: shop.prep_minutes, off };
+    return { now: Date.now(), orders: await full(tx, [...open, ...closed, ...due.filter((d) => !closed.some((c) => c.id === d.id))]), rules: await readOrderRules(tx, branch), accepting: shop.accepting, paused: shop.paused, services: await servicesOf(tx, branch), prep: shop.prep_minutes, off, place: (await readArea(tx, branch)).shop };
   });
 export type BoardData = NonNullable<Awaited<ReturnType<typeof readBoard>>>;
+
+/** The driver's screen: what waits for a driver, what is on the way, and money that nobody confirmed. A driver sees no other orders, not even in PostgreSQL. */
+export const readDeliveries = (me: string, branch: string) =>
+  asMember(me, async (tx) => {
+    if (!(await serves(tx, branch)) && !(await drives(tx, branch))) return null;
+    await closeByTime(tx, branch);
+    const rows = await tx.selectFrom("orders").select(COLUMNS).where("branch_id", "=", branch).where("channel", "=", "delivery")
+      .where((e) => e.or([e("status", "in", ["ready", "delivering"]), e.and([e("status", "=", "completed"), e("paid_at", "is", null), e("closed_at", ">=", new Date(moment(dayPlus(localTime(new Date()).day, -CASH_DAYS), 0)))])])).orderBy("created_at").limit(100).execute();
+    return { now: Date.now(), orders: await full(tx, rows), rules: await readOrderRules(tx, branch), place: (await readArea(tx, branch)).shop };
+  });
 
 /** Small and quick: every open page asks for this again and again. `version` changes with every change that the staff should see. */
 export const readPulse = (me: string, branch: string) =>
   asMember(me, async (tx) => {
-    if (!(await serves(tx, branch))) return { version: "", orders: [], bookings: [], pending: 0, now: Date.now(), remind: 60, sounds: { online: "", table: "", call: "" } };
+    if (!(await serves(tx, branch)) && !(await drives(tx, branch))) return { version: "", orders: [], bookings: [], pending: 0, now: Date.now(), remind: 60, sounds: { online: "", table: "", call: "" } };
     await closeByTime(tx, branch);
     const { rows } = await sql<{ version: string }>`select concat_ws('/', (select count(*) || ':' || coalesce(max(updated_at)::text, '') from orders where branch_id = ${branch}),
       (select count(*) || ':' || coalesce(max(greatest(created_at, answered_at))::text, '') from bookings where branch_id = ${branch} and source = 'guest')) as version`.execute(tx);
@@ -118,12 +133,14 @@ export async function checkedLines(tx: Tx, branch: string, lines: Line[], total:
   return ready;
 }
 
-type NewOrder = { kind: Kind; source: "guest" | "staff"; /** Without a table the order is picked up. */ table?: { id: string; name: string; area: string }; customer?: string; name?: string; phone?: string; scheduled_at?: Date; change_from?: number; note: string; status: Status; prep?: number; due_at?: Date; taken?: { id: string; name: string }; guest_hash?: string; once?: string };
+/** Where a delivery goes, with the zone as it was at the moment of the order. */
+export type Drop = { address: string; note: string; at: [number, number]; zone: Zone; fee: number };
+type NewOrder = { kind: Kind; source: "guest" | "staff"; /** Without a table the order is picked up, or delivered to `drop`. */ table?: { id: string; name: string; area: string }; drop?: Drop; customer?: string; name?: string; phone?: string; scheduled_at?: Date; change_from?: number; note: string; status: Status; prep?: number; due_at?: Date; taken?: { id: string; name: string }; guest_hash?: string; once?: string };
 /** Saves an order or a call. The caller already holds the lock of the shop. */
 export async function insertOrder(tx: Tx, branch: string, o: NewOrder, list: Ready[]) {
   const id = randomUUID(), now = new Date(), number = o.kind === "order" ? ((await tx.selectFrom("orders").select((e) => e.fn.max("number").as("n")).where("branch_id", "=", branch).executeTakeFirst())?.n ?? 1000) + 1 : null;
   await tx.insertInto("orders").values({
-    id, branch_id: branch, number, kind: o.kind, source: o.source, ...(o.table ? { table_id: o.table.id, table_name: o.table.name, area: o.table.area } : { channel: "pickup", phone: o.phone ?? "", phone_key: phoneKey(o.phone ?? "") }), name: o.name ?? "", note: o.note, status: o.status, total: totalOf(list), created_at: now,
+    id, branch_id: branch, number, kind: o.kind, source: o.source, ...(o.table ? { table_id: o.table.id, table_name: o.table.name, area: o.table.area } : { channel: o.drop ? "delivery" : "pickup", phone: o.phone ?? "", phone_key: phoneKey(o.phone ?? ""), ...(o.drop ? { address: o.drop.address, address_note: o.drop.note, lat: o.drop.at[0], lng: o.drop.at[1], zone: o.drop.zone.n, zone_minutes: o.drop.zone.minutes, fee: o.drop.fee } : {}) }), name: o.name ?? "", note: o.note, status: o.status, total: totalOf(list) + (o.drop?.fee ?? 0), created_at: now,
     prep: o.prep ?? null, due_at: o.due_at ?? null, ...(o.taken ? { taken_at: now, taken_by: o.taken.id, taken_name: o.taken.name } : {}), ...(o.customer ? { customer_id: o.customer } : {}), ...(o.scheduled_at ? { scheduled_at: o.scheduled_at } : {}), ...(o.change_from ? { change_from: o.change_from } : {}), ...(o.guest_hash ? { guest_hash: o.guest_hash } : {}), ...(o.once ? { once: o.once } : {}),
   }).execute();
   const plain = ({ name_bs, name_en }: Named) => ({ name_bs, name_en });
@@ -138,9 +155,9 @@ export async function insertOrder(tx: Tx, branch: string, o: NewOrder, list: Rea
 // ---------- The staff ----------
 type Me = { id: string; name: string };
 /** One change by the staff after another, with the newest state of the shop. */
-const work = <T>(me: string, branch: string, run: (tx: Tx, who: Me) => Promise<T>) =>
+const work = <T>(me: string, branch: string, run: (tx: Tx, who: Me) => Promise<T>, /** Drivers may do it too. PostgreSQL shows them only deliveries. */ drivers = false) =>
   asMember(me, async (tx) => {
-    if (!(await serves(tx, branch))) throw new NotAllowed();
+    if (!(await serves(tx, branch)) && !(drivers && (await drives(tx, branch)))) throw new NotAllowed();
     await oneOrderAtATime(tx, branch);
     await closeByTime(tx, branch);
     const who = await tx.selectFrom("users").select(["id", "name"]).where("id", "=", me).executeTakeFirstOrThrow();
@@ -153,8 +170,8 @@ async function find(tx: Tx, a: { branch: string; id: string }, fits: (o: Row) =>
   if (!o || !fits(o)) throw new Refused("board.changed");
   return o;
 }
-type Change = { status?: Status; reason?: string | null; reason_text?: string; issue?: string; prep?: number; taken_at?: Date; taken_by?: string; taken_name?: string; due_at?: Date | null; closed_at?: Date | null; by_timer?: boolean; missing?: string[]; issue_type?: string | null; paid_at?: Date | null; paid_by?: string | null };
-async function change(tx: Tx, who: Me, o: Row, values: Change, note?: { what: "status" | "time" | "fixed" | "note" | "paid" | "unpaid"; text?: string }) {
+type Change = { status?: Status; reason?: string | null; reason_text?: string; issue?: string; prep?: number; taken_at?: Date; taken_by?: string; taken_name?: string; due_at?: Date | null; closed_at?: Date | null; by_timer?: boolean; missing?: string[]; issue_type?: string | null; paid_at?: Date | null; paid_by?: string | null; driver?: string; failed?: string };
+async function change(tx: Tx, who: Me, o: Row, values: Change, note?: { what: "status" | "time" | "fixed" | "note" | "paid" | "unpaid" | "driver" | "failed" | "retry"; text?: string }) {
   await tx.updateTable("orders").set(values).where("id", "=", o.id).execute();
   if (note) await tx.insertInto("order_log").values({ order_id: o.id, branch_id: o.branch_id, at: new Date(), user_id: who.id, who: who.name, what: note.what, status: values.status ?? null, text: note.text ?? "" }).execute();
 }
@@ -166,16 +183,36 @@ export const acceptOrder = (me: string, a: z.output<typeof orderAccept>) =>
     if (o.kind !== "order") return change(tx, who, o, { ...taken, status: "preparing" }, { what: "status" });
     if (!a.minutes) throw new Refused("error.numbers");
     const { workflow } = await readOrderRules(tx, a.branch);
-    await change(tx, who, o, { ...taken, status: workflow === "simple" ? "preparing" : "accepted", prep: a.minutes, due_at: new Date(Math.max(Date.now() + a.minutes * MIN, o.scheduled_at?.getTime() ?? 0)) }, { what: "status", text: `${a.minutes} min` });
+    await change(tx, who, o, { ...taken, status: workflow === "simple" ? "preparing" : "accepted", prep: a.minutes, due_at: new Date(Math.max(Date.now() + a.minutes * MIN, (o.scheduled_at?.getTime() ?? 0) - o.zone_minutes * MIN)) }, { what: "status", text: `${a.minutes} min` });
   });
 
 /** The next step, only from the step that the screen showed. */
 export const stepOrder = (me: string, a: z.output<typeof orderStep>) =>
   work(me, a.branch, async (tx, who) => {
     const o = await find(tx, a, (x) => x.status === a.status), next = nextStep(o, (await readOrderRules(tx, a.branch)).workflow);
-    if (!next) throw new Refused("board.changed");
+    if (!next || o.failed) throw new Refused("board.changed");
     await change(tx, who, o, { status: next, ...(next === "completed" ? { closed_at: new Date() } : {}) }, { what: "status" });
-  });
+  }, true);
+
+// ---------- Drivers ----------
+const waits = (x: Row) => x.channel === "delivery" && (x.status === "ready" || x.status === "delivering");
+/** Who drives. A name and not an account, because the owner or a waiter may also drive. */
+export const assignDriver = (me: string, a: z.output<typeof driverName>) =>
+  work(me, a.branch, async (tx, who) => {
+    const o = await find(tx, a, waits);
+    await change(tx, who, o, { driver: a.driver }, { what: "driver", text: a.driver });
+  }, true);
+/** Nobody opened, a wrong address and so on. The order waits until somebody tries again or closes it. */
+export const failDelivery = (me: string, a: z.output<typeof failedDelivery>) =>
+  work(me, a.branch, async (tx, who) => {
+    const o = await find(tx, a, (x) => x.status === "delivering" && !x.failed);
+    await change(tx, who, o, { failed: a.failed }, { what: "failed", text: a.failed });
+  }, true);
+export const retryDelivery = (me: string, a: z.output<typeof orderRef>) =>
+  work(me, a.branch, async (tx, who) => {
+    const o = await find(tx, a, (x) => x.status === "delivering" && x.failed !== "");
+    await change(tx, who, o, { failed: "" }, { what: "retry" });
+  }, true);
 
 export const MORE = 5;
 export const moreTime = (me: string, a: z.output<typeof orderRef>) =>
@@ -188,7 +225,7 @@ export const moreTime = (me: string, a: z.output<typeof orderRef>) =>
 export const rejectOrder = (me: string, a: z.output<typeof orderReject>) =>
   work(me, a.branch, async (tx, who) => {
     const o = await find(tx, a, canReject);
-    if (o.kind !== "order" && a.reason !== "other") throw new Refused("error.reason");
+    if ((o.kind !== "order" && a.reason !== "other") || (a.reason === "zone" && o.channel !== "delivery")) throw new Refused("error.reason");
     let missing: string[] = [], text = a.reason === "other" ? a.reason_text : "";
     if (a.reason === "missing") {
       const items = await tx.selectFrom("order_items").select(["dish_id", "name_bs"]).where("order_id", "=", o.id).where("dish_id", "in", a.missing).orderBy("position").execute();
@@ -214,19 +251,19 @@ export const fixOrder = (me: string, a: z.output<typeof orderFix>) =>
     await logForShop(tx, me, a.branch, "order_fixed", `K-${o.number}`);
   });
 
-/** An order that is picked up: it was completed too early, or the customer did not get it. */
+/** An order that is picked up or delivered: it was completed too early, or the customer did not get it. */
 export const fixOutcome = (me: string, a: z.output<typeof outcomeFix>) =>
   work(me, a.branch, async (tx, who) => {
     const o = await find(tx, a, (x) => x.channel !== "tables" && x.status === "completed"), issue = { issue: a.reason_text, issue_type: a.issue_type }, note = { what: "fixed" as const, text: a.reason_text };
     if (a.result === "preparing") {
       if (o.paid_at) throw new Refused("cash.paidFirst");
       if (Date.now() - o.created_at.getTime() > DAY) throw new Refused("board.tooOld");
-      await change(tx, who, o, { status: "preparing", issue: "", issue_type: null, closed_at: null, by_timer: false, due_at: new Date(Date.now() + MORE * MIN) }, note);
+      await change(tx, who, o, { status: "preparing", issue: "", issue_type: null, failed: "", closed_at: null, by_timer: false, due_at: new Date(Date.now() + MORE * MIN) }, note);
     } else await change(tx, who, o, { ...issue, ...(o.paid_at ? {} : { status: "noshow" }) }, note); // paid already: only the problem is written down
     await logForShop(tx, me, a.branch, "order_fixed", `K-${o.number}`);
   });
 
-/** Nobody came for the order. It counts for the customer. */
+/** Nobody came for the order, or nobody took it at the door. It counts for the customer. */
 export const missedOrder = (me: string, a: z.output<typeof orderRef>) =>
   work(me, a.branch, async (tx, who) => {
     const { workflow } = await readOrderRules(tx, a.branch), o = await find(tx, a, (x) => canMiss(x, workflow));
@@ -235,12 +272,12 @@ export const missedOrder = (me: string, a: z.output<typeof orderRef>) =>
   });
 
 const due = (x: Row) => cashDue({ ...x, paidAt: x.paid_at?.getTime() ?? null });
-/** The staff has the money of an order that was picked up. */
+/** The staff or the driver has the money of an order that was picked up or delivered. */
 export const collectCash = (me: string, a: z.output<typeof orderRef>) =>
   work(me, a.branch, async (tx, who) => {
     const o = await find(tx, a, due);
     await change(tx, who, o, { paid_at: new Date(), paid_by: who.id }, { what: "paid" });
-  });
+  }, true);
 /** Takes it back, with a reason. Not after the day of the payment was closed. Who and why stays in the history. */
 export const uncollectCash = (me: string, a: z.output<typeof unpaid>) =>
   work(me, a.branch, async (tx, who) => {
@@ -257,17 +294,24 @@ export const addOrderNote = (me: string, a: z.output<typeof orderNote>) =>
     await tx.insertInto("order_log").values({ order_id: o.id, branch_id: o.branch_id, at: new Date(), user_id: who.id, who: who.name, what: "note", text: a.text }).execute();
   });
 
-/** A guest without a phone, or one who called for pickup. The staff already knows about the order, so it is never "new". */
+/** A guest without a phone, or one who called for pickup or delivery. The staff already knows about the order, so it is never "new". */
 export const orderByStaff = (me: string, d: z.output<typeof staffOrder>) =>
   work(me, d.branch, async (tx, who) => {
     const old = await tx.selectFrom("orders").select("number").where("once", "=", d.once).where("branch_id", "=", d.branch).executeTakeFirst();
     if (old) return old.number; // sent already, only the answer got lost
     const shop = await tx.selectFrom("branches").select(["accepting", "paused", "prep_minutes"]).where("id", "=", d.branch).executeTakeFirstOrThrow();
     if (!(await servicesOf(tx, d.branch)).includes(d.type) || !shop.accepting || shop.paused.includes(d.type)) throw new Refused("order.paused");
-    const table = d.type === "pickup" ? undefined : await tx.selectFrom("shop_tables").select(["id", "name", "area"]).where("branch_id", "=", d.branch).where("id", "=", d.table).where("removed", "=", false).executeTakeFirst();
+    const table = d.type !== "tables" ? undefined : await tx.selectFrom("shop_tables").select(["id", "name", "area"]).where("branch_id", "=", d.branch).where("id", "=", d.table).where("removed", "=", false).executeTakeFirst();
     if (!table && d.type === "tables") throw new Refused("error.choose");
     const list = await checkedLines(tx, d.branch, d.lines, d.total), { workflow } = await readOrderRules(tx, d.branch);
-    return insertOrder(tx, d.branch, { kind: "order", source: "staff", table, name: d.name, phone: d.phone, note: d.note, status: workflow === "simple" ? "preparing" : "accepted", prep: shop.prep_minutes, due_at: new Date(Date.now() + shop.prep_minutes * MIN), taken: who, once: d.once }, list);
+    let drop: Drop | undefined;
+    if (d.type === "delivery") {
+      const zone = zoneAt(await readArea(tx, d.branch), d.pin); // below the minimum the staff may still say yes
+      if (!zone) throw new Refused("error.zone");
+      drop = { address: d.street, note: d.addressNote, at: d.pin!, zone, fee: feeOf(zone, d.total) };
+      if (drop.fee !== d.fee) throw new Refused("cart.newTotal");
+    }
+    return insertOrder(tx, d.branch, { kind: "order", source: "staff", table, drop, name: d.name, phone: d.phone, note: d.note, status: workflow === "simple" ? "preparing" : "accepted", prep: shop.prep_minutes, due_at: new Date(Date.now() + shop.prep_minutes * MIN), taken: who, once: d.once }, list);
   });
 
 // ---------- Rules, by the owner or manager ----------
@@ -282,13 +326,14 @@ export const setAccepting = (me: string, a: z.output<typeof accepting>) =>
     if (!done.numUpdatedRows) throw new NotAllowed();
     await logForShop(tx, me, a.branch, a.on ? "orders_on" : "orders_off", "");
   });
+const needsSteps = (screens: string[]) => screens.includes("kitchen") || screens.includes("driver");
 export const setWorkflow = (me: string, a: z.output<typeof workflow>) =>
   asMember(me, async (tx) => {
-    if (a.workflow === "simple" && (await readOrderRules(tx, a.branch)).screens.includes("kitchen")) throw new Refused("flow.kitchen");
+    if (a.workflow === "simple" && needsSteps((await readOrderRules(tx, a.branch)).screens)) throw new Refused("flow.kitchen");
     await saveOrderRules(tx, me, a.branch, { workflow: a.workflow });
   });
-/** The screen of the kitchen needs all steps. */
-export const saveScreens = (me: string, a: z.output<typeof screens>) => asMember(me, (tx) => saveOrderRules(tx, me, a.branch, { screens: a.screens, ...(a.screens.includes("kitchen") ? { workflow: "full" } : {}) }));
+/** The screens of the kitchen and the driver need all steps. */
+export const saveScreens = (me: string, a: z.output<typeof screens>) => asMember(me, (tx) => saveOrderRules(tx, me, a.branch, { screens: a.screens, ...(needsSteps(a.screens) ? { workflow: "full" } : {}) }));
 export const saveSound = (me: string, a: z.output<typeof sound>) => asMember(me, (tx) => saveOrderRules(tx, me, a.branch, { [`sound_${a.what}`]: a.sound }));
 export const saveLate = (me: string, a: z.output<typeof lateLimit>) => asMember(me, (tx) => saveOrderRules(tx, me, a.branch, { ...(a.late_order ? { late_minutes: a.late_order } : {}), ...(a.late_pickup ? { pickup_minutes: a.late_pickup } : {}) }));
 export const saveTimed = (me: string, a: z.output<typeof timedSwitch>) => asMember(me, (tx) => saveOrderRules(tx, me, a.branch, { timed: a.on }));
@@ -311,7 +356,7 @@ export const searchOrders = (me: string, branch: string | null, f: OrderSearch, 
     if (f.status) list = f.status === "live" ? list.where("o.status", "not in", CLOSED) : list.where("o.status", "=", f.status);
     if (f.type) list = list.where("o.channel", "=", f.type);
     const digits = f.q.replace(/\D/g, ""), called = digits.length >= 5 ? sql`or strpos(o.phone_key, ${phoneKey(f.q)}) > 0` : sql``;
-    if (q) list = list.where(sql<boolean>`(strpos(${words(sql`concat_ws(' ', 'K-' || o.number, o.name, 'sto ' || o.table_name, b.name)`)}, ${q}) > 0 ${called}
+    if (q) list = list.where(sql<boolean>`(strpos(${words(sql`concat_ws(' ', 'K-' || o.number, o.name, o.address, 'sto ' || o.table_name, b.name)`)}, ${q}) > 0 ${called}
       or exists (select 1 from order_items i where i.order_id = o.id and strpos(${words(sql`i.name_bs || ' ' || i.name_en`)}, ${q}) > 0))`);
     const sums = await list.select([sql<string>`count(*)`.as("n"), sql<string>`coalesce(sum(o.total) filter (where o.status = 'completed' and (o.issue = '' or o.paid_at is not null)), 0)`.as("value")]).executeTakeFirstOrThrow();
     const n = Number(sums.n), pages = Math.max(1, Math.ceil(n / PAGE)), page = Math.min(f.page, pages);

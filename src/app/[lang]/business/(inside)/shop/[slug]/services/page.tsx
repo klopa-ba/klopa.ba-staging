@@ -1,4 +1,5 @@
 import { readServices } from "@/server/admin-shops";
+import { takesOrders } from "@/core/find";
 import { SCREENS } from "@/core/orders";
 import { screensAction } from "@/server/actions";
 import { guestLink } from "@/server/manage-shops";
@@ -16,7 +17,7 @@ export const instant = false; // private page: read fresh for each person
 /** What the shop uses, the request for something else, and its link and QR code for guests. */
 export default async function ServicesPage(props: ShopProps) {
   const { me, lang, t, shop, manages } = await openShop(props), [now, link] = await Promise.all([readServices(me.id, shop.id), guestLink(shop.slug)]);
-  const tables = manages && shop.services.includes("tables"), rules = tables ? await getOrderRules(me.id, shop.id) : null;
+  const sells = manages && takesOrders(shop), rules = sells ? await getOrderRules(me.id, shop.id) : null;
   // Admin who looks as the shop sees the page without the form: a request has to come from the shop.
   return (
     <>
@@ -26,7 +27,7 @@ export default async function ServicesPage(props: ShopProps) {
           {rules && (
             <section className="panel stack">
               <div><h2>{t("screen.title")}</h2><p className="sm muted">{t("screen.sub")}</p></div>
-              <ActionForm lang={lang} action={screensAction} button="shop.save" keep><input type="hidden" name="branch" value={shop.id} /><Checks label={t("screen.title")} name="screens" chosen={rules.screens} options={SCREENS.map((s) => ({ id: s, text: t(`screen.${s}`) }))} /></ActionForm>
+              <ActionForm lang={lang} action={screensAction} button="shop.save" keep><input type="hidden" name="branch" value={shop.id} /><Checks label={t("screen.title")} name="screens" chosen={rules.screens} options={SCREENS.filter((s) => s === "kitchen" || shop.services.includes(s === "driver" ? "delivery" : "tables")).map((s) => ({ id: s, text: t(`screen.${s}`) }))} /></ActionForm>
             </section>
           )}
         </div>

@@ -4,6 +4,8 @@ import { requireAdmin } from "@/server/access";
 import Home from "@/app/[lang]/business/(inside)/shop/[slug]/page";
 import Cash from "@/app/[lang]/business/(inside)/shop/[slug]/cash/page";
 import Daily from "@/app/[lang]/business/(inside)/shop/[slug]/daily/page";
+import Delivery from "@/app/[lang]/business/(inside)/shop/[slug]/delivery/page";
+import Driver from "@/app/[lang]/business/(inside)/shop/[slug]/driver/page";
 import History from "@/app/[lang]/business/(inside)/shop/[slug]/history/page";
 import Kitchen from "@/app/[lang]/business/(inside)/shop/[slug]/kitchen/page";
 import Languages from "@/app/[lang]/business/(inside)/shop/[slug]/languages/page";
@@ -19,7 +21,7 @@ import Waiter from "@/app/[lang]/business/(inside)/shop/[slug]/waiter/page";
 
 export const instant = false; // private page: read fresh for each person
 
-const PAGES = { "": Home, cash: Cash, daily: Daily, history: History, kitchen: Kitchen, languages: Languages, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, reservations: Reservations, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
+const PAGES = { "": Home, cash: Cash, daily: Daily, delivery: Delivery, driver: Driver, history: History, kitchen: Kitchen, languages: Languages, menu: Menu, new: NewOrder, notifications: Notifications, orders: Orders, reservations: Reservations, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
 
 export default async function AsShopPage({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string; page?: string[] }>; searchParams: Promise<Record<string, string | string[]>> }) {
   await requireAdmin();

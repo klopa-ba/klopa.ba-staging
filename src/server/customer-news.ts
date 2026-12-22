@@ -14,7 +14,7 @@ import { myReservations } from "./guest-bookings";
 const DAYS = 30, SOON = 120 * MIN;
 export type CustomerNews = { id: string; at: number; kind: "orders" | "offers"; icon: IconName; tone: Tone; title: TextKey; shop: string; href: string; fresh: boolean;
   order?: string; reason?: string | null; reasonText?: string; booking?: { at: number; guests: number; reason: string | null } };
-const ICON: Record<string, IconName> = { accepted: "receipt", ready: "bag", completed: "check", rejected: "x", noshow: "x" };
+const ICON: Record<string, IconName> = { accepted: "receipt", ready: "bag", delivering: "bike", completed: "check", rejected: "x", noshow: "x" };
 
 export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
   const now = Date.now(), from = new Date(now - DAYS * 24 * 60 * MIN), seen = me.seenAt.getTime();
@@ -24,8 +24,8 @@ export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
   const accepted = new Set(steps.filter((s) => s.status === "accepted").map((s) => s.order));
   const news = steps.flatMap((s): CustomerNews[] => {
     const step = s.status === "preparing" && !accepted.has(s.order) ? "accepted" : s.status ?? "";
-    if (!ICON[step]) return [];
-    const bad = step === "rejected" || step === "noshow", title = step === "completed" ? (s.channel === "tables" ? "feed.done.dinein" : "feed.done.pickup") : step === "ready" && s.channel === "tables" ? "track.now.readyTable" : `track.now.${step}` as TextKey;
+    if (!ICON[step] || (step === "ready" && s.channel === "delivery")) return []; // food that waits for the driver is no news
+    const bad = step === "rejected" || step === "noshow", title = step === "completed" ? (s.channel === "tables" ? "feed.done.dinein" : s.channel === "delivery" ? "feed.done.delivery" : "feed.done.pickup") : step === "ready" && s.channel === "tables" ? "track.now.readyTable" : `track.now.${step}` as TextKey;
     return [{ id: s.id, at: s.at.getTime(), kind: "orders", icon: ICON[step], tone: bad ? "red" : "green", title, shop: s.shop, order: orderNo(s.number), reason: step === "rejected" ? s.reason : null, reasonText: step === "rejected" ? s.reason_text : "", href: `/order/${s.order}`, fresh: s.at.getTime() > seen }];
   });
   for (const b of await myReservations()) {

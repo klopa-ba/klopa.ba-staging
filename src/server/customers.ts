@@ -22,12 +22,14 @@ export const readCustomers = (me: string) =>
         coalesce(sum(o.total) filter (where o.status = 'completed'), 0) as spent, count(*) filter (where o.status = 'cancelled') as cancelled, count(*) filter (where o.status = 'noshow') as noshow, array_agg(distinct o.branch_id::text) as shops, max(o.created_at) as last
       from orders o left join customers c on c.user_id = o.customer_id where o.kind = 'order' and coalesce(c.phone_key, o.phone_key) <> '' group by 1`.execute(db);
     const accounts = await db.selectFrom("customers as c").innerJoin("users as u", "u.id", "c.user_id").select(["c.phone_key", "c.phone", "c.created_at", "u.name"]).execute();
+    // Admin may read the town of an address, but not the street.
+    const towns = await db.selectFrom("customer_addresses as a").innerJoin("cities as t", "t.id", "a.city_id").innerJoin("customers as c", "c.user_id", "a.user_id").select(["c.phone_key", "t.name"]).orderBy("a.chosen_at", "desc").execute();
     const blocks = await db.selectFrom("phone_blocks as p").leftJoin("branches as b", "b.id", "p.branch_id").select(["p.branch_id", "p.phone_key", "p.name", "p.note", "p.reported_at", "b.name as shop"]).orderBy("p.at").execute();
     const list = [...new Set([...accounts, ...buyers, ...people, ...blocks].map((x) => x.phone_key))].map((key) => {
       const p = people.find((x) => x.phone_key === key), o = buyers.find((x) => x.phone_key === key), a = accounts.find((x) => x.phone_key === key), of = blocks.filter((b) => b.phone_key === key), noshow = Number(o?.noshow ?? 0), blocked = of.some((b) => !b.branch_id);
       const latest = p && o ? (p.last > o.last ? p : o) : p ?? o;
       return {
-        key, account: Boolean(a), name: a?.name || latest?.name || of.find((b) => b.name)?.name || "–", phone: a?.phone || latest?.phone || key, orders: Number(o?.n ?? 0), spent: Number(o?.spent ?? 0), cancelled: Number(o?.cancelled ?? 0), noshow,
+        key, account: Boolean(a), town: towns.find((x) => x.phone_key === key)?.name ?? "", name: a?.name || latest?.name || of.find((b) => b.name)?.name || "–", phone: a?.phone || latest?.phone || key, orders: Number(o?.n ?? 0), spent: Number(o?.spent ?? 0), cancelled: Number(o?.cancelled ?? 0), noshow,
         bookings: Number(p?.n ?? 0), missed: Number(p?.missed ?? 0), shops: new Set([...(p?.shops ?? []), ...(o?.shops ?? [])]).size,
         // As in the prototype: only orders count, not missed reservations.
         blocked, risky: !blocked && noshow >= limit, reported: of.some((b) => b.reported_at), inShops: of.filter((b) => b.branch_id).map((b) => ({ shop: b.shop ?? "", note: b.note, reported: Boolean(b.reported_at) })),

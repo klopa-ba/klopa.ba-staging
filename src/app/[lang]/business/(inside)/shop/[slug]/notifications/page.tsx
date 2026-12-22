@@ -30,9 +30,9 @@ export default async function ShopNotificationsPage(props: ShopProps) {
                 <ul>{list.map((n) => (
                   <li key={n.id} className={n.fresh ? "new" : ""}>
                     <Link className="feed-main" href={`${base}/${n.page}`}>
-                      <span className={`feed-ic ${n.kind === "cancelled" ? "red" : n.kind === "order" || n.kind === "pickup" || n.kind === "booking" ? "green" : "amber"}`}><Icon name={n.icon} /></span>
-                      <span className="grow"><strong>{n.kind === "booking" ? fill(t("alert.booking"), { n: whenLabel(lang, n.when, today) }) : n.kind === "pickup" ? t("feed.order.pickup") : n.kind === "cancelled" ? t("feed.cancelled") : fill(t(`alert.${n.kind}`), { n: n.table })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}
-                        <span className="feed-text">{n.kind === "booking" ? `${n.name}, ${plural(lang, n.guests, "guests")}` : n.kind === "order" || n.kind === "pickup" || n.kind === "cancelled" ? [orderNo(n.number), n.name, formatMoney(n.total)].filter(Boolean).join(", ") : ""}</span></span>
+                      <span className={`feed-ic ${n.kind === "cancelled" ? "red" : ["order", "pickup", "delivery", "booking"].includes(n.kind) ? "green" : "amber"}`}><Icon name={n.icon} /></span>
+                      <span className="grow"><strong>{n.kind === "booking" ? fill(t("alert.booking"), { n: whenLabel(lang, n.when, today) }) : n.kind === "pickup" || n.kind === "delivery" ? t(`feed.order.${n.kind}`) : n.kind === "cancelled" ? t("feed.cancelled") : fill(t(`alert.${n.kind}`), { n: n.table })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}
+                        <span className="feed-text">{n.kind === "booking" ? `${n.name}, ${plural(lang, n.guests, "guests")}` : n.kind === "order" || n.kind === "pickup" || n.kind === "delivery" || n.kind === "cancelled" ? [orderNo(n.number), n.name, formatMoney(n.total)].filter(Boolean).join(", ") : ""}</span></span>
                       <time className="num">{time.format(n.at)}</time>
                     </Link>
                   </li>

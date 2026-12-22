@@ -34,7 +34,7 @@ export default async function CustomersPage({ params, searchParams }: Props) {
               const fields = (decision: string) => ({ key: c.key, name: c.name, decision });
               return (
                 <tr key={c.key}>
-                  <td><strong>{c.name}</strong>{c.account && <> <Pill tone="blue">{t("cust.account")}</Pill></>}<small className="num">{c.phone}</small>{c.inShops.map((b, i) => <small key={i}>{fill(t(b.reported ? "cust.reportedBy" : "cust.blockedBy"), { n: b.shop })}{b.note && `: „${b.note}“`}</small>)}</td>
+                  <td><strong>{c.name}</strong>{c.account && <> <Pill tone="blue">{t("cust.account")}</Pill></>}<small><span className="num">{c.phone}</span>{c.town && ` · ${c.town}`}</small>{c.inShops.map((b, i) => <small key={i}>{fill(t(b.reported ? "cust.reportedBy" : "cust.blockedBy"), { n: b.shop })}{b.note && `: „${b.note}“`}</small>)}</td>
                   <td className="right num">{c.orders}</td><td className="right num">{formatMoney(c.spent)}</td><td className="right num">{c.cancelled}</td><td className="right num">{c.noshow}</td><td className="right num">{c.bookings}{c.missed > 0 && <small>{t("cust.missed")}: {c.missed}</small>}</td>
                   <td>{c.blocked ? <Pill tone="red">{t("cust.blockedOne")}</Pill> : c.risky ? <Pill tone="amber">{t("cust.riskyOne")}</Pill> : <Pill tone="green">{t("cust.ok")}</Pill>}</td>
                   <td className="right"><div className="row wrap" style={{ justifyContent: "end" }}>

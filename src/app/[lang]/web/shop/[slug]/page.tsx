@@ -3,9 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
-import { translator, type Lang } from "@/i18n/texts";
+import { currentIn, freeFrom, lowestFee, lowestMin, zoneAt } from "@/core/delivery";
+import { formatMoney } from "@/core/menu";
+import { fill, translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
 import { myFavourites } from "@/server/customer";
+import { delivers, myAddresses } from "@/server/delivery";
 import { guestBox } from "@/server/guest-bookings";
 import { tableState } from "@/server/guest-orders";
 import { getGuestShop } from "@/server/guest-shop";
@@ -18,6 +21,9 @@ import { Icon } from "@/ui/Icon";
 import { Cover, Pill, VenueLogo } from "@/ui/kit";
 import { MenuView } from "@/ui/MenuView";
 import { TableBar } from "@/ui/TableBar";
+import { WayPicker, type Way } from "@/ui/WayPicker";
+import { ZoneTable } from "@/ui/Zones";
+import { ZonesMap } from "@/ui/ZonesMap";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 export const instant = false; // read on every visit, so guests never see an old price
@@ -33,6 +39,9 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
   const t = translator(lang), shop = await getGuestShop((await params).slug, lang);
   if (!shop) notFound();
   const [box, table, me] = await Promise.all([guestBox(shop.slug), tableState(shop.slug), getCustomer()]), hearts = await myFavourites(me?.ready ? me.id : undefined), pickup = shop.services.includes("pickup"), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
+  // The address in the town of this shop decides what a delivery costs.
+  const rides = delivers(shop.services, shop.area), online = !table && (pickup || rides), mine = await myAddresses(me?.ready ? me.id : undefined), here = currentIn(mine, shop.city_id), zone = rides ? zoneAt(shop.area, here?.at) : null, free = zone ? zone.free : freeFrom(shop.area);
+  const ways: Way[] = [...(rides ? ["delivery" as const] : []), ...(pickup ? ["pickup" as const] : [])], off = ways.filter((w) => shop.paused.includes(w));
   const today = shop.closedDays.some((c) => c.day === day) ? undefined : shop.hours.find((h) => h.weekday === weekday), phone = shop.phone.replace(/[^+0-9]/g, "");
   return (
     <SiteFrame lang={lang} alone={!shop.listed} at="home">
@@ -50,16 +59,25 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
               <span><Icon name="phone" /><a href={`tel:${phone}`}>{shop.phone}</a></span>
               {shop.hours.length > 0 && <span><Icon name="clock" />{today ? `${t("venue.today")} ${today.opens}–${today.closes}` : t("venue.closedToday")}</span>}
             </div>
+            {online && (
+              <div className="meta">
+                {rides && <span><Icon name="bike" />{zone ? `${fill(t("zone.yours"), { n: zone.n })}: ${formatMoney(zone.fee)}, ${fill(t("venue.min"), { n: formatMoney(zone.min) })}` : here ? t("zone.notHere") : `${fill(t("venue.from"), { n: formatMoney(lowestFee(shop.area)!) })}, ${fill(t("venue.min"), { n: formatMoney(lowestMin(shop.area)!) })}`}</span>}
+                {pickup && <span><Icon name="bag" />{t("type.pickup")}</span>}
+              </div>
+            )}
           </div>
         </div>
         {/* The browser keeps the page before this one, so these targets carry the name of the shop. */}
-        <nav className="row wrap profile-nav" aria-label={shop.name}>{box.on && <a className="btn small light" href={`#profile-reserve-${shop.slug}`}><Icon name="calendar" />{t("service.reservations")}</a>}{pickup && !table && <a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="bag" />{t("service.pickup")}</a>}<a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="menu" />{t("shop.menu")}</a><a className="btn small light" href={`#profile-hours-${shop.slug}`}><Icon name="clock" />{t("hours.title")}</a></nav>
-        {!table && pickup && (!shop.accepting || shop.paused.includes("pickup")) && <p className="notice red">{t(shop.accepting ? "checkout.paused" : "venue.pausedNotice")}</p>}
+        <nav className="row wrap profile-nav" aria-label={shop.name}>{box.on && <a className="btn small light" href={`#profile-reserve-${shop.slug}`}><Icon name="calendar" />{t("service.reservations")}</a>}{ways.map((w) => online && <a key={w} className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name={w === "delivery" ? "bike" : "bag"} />{t(`service.${w}`)}</a>)}<a className="btn small light" href={`#profile-menu-${shop.slug}`}><Icon name="menu" />{t("shop.menu")}</a><a className="btn small light" href={`#profile-hours-${shop.slug}`}><Icon name="clock" />{t("hours.title")}</a></nav>
+        {online && !shop.accepting ? <p className="notice red">{t("venue.pausedNotice")}</p> : online && off.map((w) => <p key={w} className="notice red">{t(w === "delivery" ? "checkout.pausedDelivery" : "checkout.paused")}</p>)}
+        {online && mine.length > 0 && !here && <p className="notice amber town-note">{fill(t("town.other"), { a: shop.city, b: mine[0].town })}</p>}
         {table && <TableBar lang={lang} state={table} />}
         <BookBox lang={lang} shop={shop} box={box} />
         {shop.menu.length + shop.daily.length > 0 && <LangPick lang={lang} shop={shop} />}
+        {online && <WayPicker lang={lang} ways={ways} />}
+        {online && rides && free !== null && !(here && !zone) && <section className="offer-strip"><div className="offer ride"><Icon name="bike" /><span><strong>{t("free.title")}</strong><small>{fill(t("free.over"), { n: formatMoney(free) })}</small></span></div></section>}
         <div className="mix-catalog">
-          <MenuView lang={lang} id={`profile-menu-${shop.slug}`} shop={{ slug: shop.slug, name: shop.name, color: shop.cover_color, groups: shop.groups, how: table ? "tables" : pickup ? "pickup" : "" }} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(weekday))} day={t(`day.${weekday as 0}`)} dailyLink={`/shop/${shop.slug}/daily`} />
+          <MenuView lang={lang} id={`profile-menu-${shop.slug}`} shop={{ slug: shop.slug, name: shop.name, color: shop.cover_color, groups: shop.groups, how: table ? "tables" : online ? "online" : "" }} menu={shop.menu.filter((c) => c.dishes.length)} daily={shop.daily.filter((d) => d.weekdays!.includes(weekday))} day={t(`day.${weekday as 0}`)} dailyLink={`/shop/${shop.slug}/daily`} />
           <section className="panel" id={`profile-hours-${shop.slug}`} style={{ marginTop: 20 }}>
             <h2 style={{ marginBottom: 12 }}>{t("hours.title")}</h2>
             {!shop.hours.length ? <p className="muted sm">{t("hours.missing")}</p> : (
@@ -69,6 +87,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
               </ul>
             )}
           </section>
+          {rides && <section className="panel" style={{ marginTop: 20 }}><h2 style={{ marginBottom: 12 }}>{t("venue.zones")}</h2><ZonesMap lang={lang} shop={{ name: shop.name, city: shop.city_id }} area={{ shop: shop.area.shop, rings: shop.area.rings }} pin={here?.at} /><ZoneTable lang={lang} area={shop.area} prep={shop.prep_minutes} mine={zone} /></section>}
         </div>
       </div>
     </SiteFrame>

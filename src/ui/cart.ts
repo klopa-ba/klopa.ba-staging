@@ -43,3 +43,18 @@ export function addToCart(slug: string, shop: string, line: Line) {
   const now = read();
   setLines(slug, shop, putLine(now?.slug === slug ? now.lines : [], line, MOST.guest));
 }
+
+// ---------- Delivery or pickup ----------
+const WAY = "klopa-way";
+let lastWay: string | null = null;
+const readWay = () => { try { return localStorage.getItem(WAY); } catch { return lastWay; } };
+export function setWay(way: "delivery" | "pickup") {
+  lastWay = way;
+  try { localStorage.setItem(WAY, way); } catch { /* it then lives only on this page */ }
+  for (const tell of listeners) tell();
+}
+/** What the guest chose last, if the shop offers it. Otherwise the first way of the shop. */
+export function useWay<W extends string>(ways: W[]): W | undefined {
+  const saved = useSyncExternalStore(listen, readWay, () => null);
+  return ways.find((w) => w === saved) ?? ways[0];
+}

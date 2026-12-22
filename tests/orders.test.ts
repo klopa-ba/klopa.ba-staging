@@ -245,7 +245,7 @@ describe("the staff", () => {
     await shop.addOrderNote(me.konobar, { ...ref(await last()), text: "Stalni gost" });
     expect((await last()).log.at(-1)).toMatchObject({ what: "note", text: "Stalni gost" });
     // The time of the bell comes from the database, so this order is made there.
-    await db.exec("update orders set created_at = now() - interval '1 minute'");
+    await db.exec("update orders set created_at = now() - interval '1 day'");
     expect((await news.unreadNews(me.konobar, [branch])).get(branch)?.n).toBe(1);
     vi.useRealTimers();
     await news.markShopSeen(me.konobar, branch);

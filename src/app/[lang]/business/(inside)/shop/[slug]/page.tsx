@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { localTime } from "@/core/hours";
 import { canHost, canServe } from "@/core/accounts";
+import { openZones } from "@/core/delivery";
+import { takesOrders } from "@/core/find";
 import { formatMoney } from "@/core/menu";
 import { isOpen } from "@/core/orders";
 import { fill, plural, type TextKey } from "@/i18n/texts";
 import { pauseServiceAction } from "@/server/actions";
 import { bookingsAhead } from "@/server/bookings";
+import { getArea } from "@/server/delivery";
 import { guestLink } from "@/server/manage-shops";
 import { getCover, getDaily, getHours, getMenu } from "@/server/menu";
 import { readToday } from "@/server/orders";
@@ -22,12 +26,14 @@ export const instant = false; // private page: read fresh for each person
 /** The dashboard: orders and reservations of today, the menu, the hours and what is still missing. */
 export default async function ShopPage(props: ShopProps) {
   const { me, lang, t, shop, role, manages, base } = await openShop(props);
-  const [menu, daily, { hours, closedDays }, cover, link, ahead, sold] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && (shop.services.includes("tables") || shop.services.includes("pickup")) ? readToday(me.id, shop.id) : null]);
+  // A driver works on one screen only.
+  if (role === "driver" && shop.services.includes("delivery")) redirect(`${base}/driver`);
+  const [menu, daily, { hours, closedDays }, cover, area, link, ahead, sold] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), manages && shop.services.includes("delivery") ? getArea(me.id, shop.id) : null, guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && takesOrders(shop) ? readToday(me.id, shop.id) : null]);
   const now = localTime(new Date()), dishes = menu.flatMap((c) => c.dishes), today = daily.filter((d) => d.weekdays!.includes(now.weekday)), off = [...dishes, ...today].filter((d) => !d.available);
   const h = closedDays.some((c) => c.day === now.day) ? undefined : hours.find((x) => x.weekday === now.weekday);
-  const steps: [TextKey, boolean, string][] = [["shop.menu", dishes.length > 0, "menu"], ["hours.title", hours.length > 0, "settings"], ["dash.description", Boolean(shop.description_bs), "settings"], ["photo.cover", Boolean(cover), "settings"]];
+  const steps: [TextKey, boolean, string][] = [["shop.menu", dishes.length > 0, "menu"], ["hours.title", hours.length > 0, "settings"], ["dash.description", Boolean(shop.description_bs), "settings"], ["photo.cover", Boolean(cover), "settings"], ...(area ? [["setup.zones", openZones(area).length > 0, "delivery"] as [TextKey, boolean, string]] : [])];
   const books = canHost(role) && shop.services.includes("reservations"), waiting = ahead.filter((b) => b.waiting).length, coming = ahead.filter((b) => b.today && !b.waiting);
-  const running: ["reservations" | "tables" | "pickup", string, "calendar" | "table" | "bag"][] = [...(books ? [["reservations", "reservations", "calendar"] as const] : []), ...(sold && shop.services.includes("tables") ? [["tables", "orders", "table"] as const] : []), ...(sold && shop.services.includes("pickup") ? [["pickup", "orders", "bag"] as const] : [])].map((x) => [...x]);
+  const running: ["reservations" | "tables" | "pickup" | "delivery", string, "calendar" | "table" | "bag" | "bike"][] = [...(books ? [["reservations", "reservations", "calendar"] as const] : []), ...(sold && shop.services.includes("tables") ? [["tables", "orders", "table"] as const] : []), ...(sold && shop.services.includes("pickup") ? [["pickup", "orders", "bag"] as const] : []), ...(sold && shop.services.includes("delivery") ? [["delivery", "orders", "bike"] as const] : [])].map((x) => [...x]);
   const open = sold?.open.filter((o) => isOpen(o.status)) ?? [], calls = open.filter((o) => o.kind !== "order").length, most = Math.max(1, ...(sold?.top.map((x) => x.n) ?? []));
   const number = (label: TextKey, value: string | number, note: string) => <div className="kpi"><small>{t(label)}</small><strong className="num">{value}</strong><small>{note}</small></div>;
   return (

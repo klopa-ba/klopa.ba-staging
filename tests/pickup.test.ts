@@ -49,7 +49,7 @@ beforeEach(async () => {
 const refused = (key: TextKey) => new Refused(key), H = 60, at = (minutes: number, day = 0) => moment(dayPlus(TODAY, day), minutes), later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
 const ana = { id: ANA, name: "Ana Test", phone: "061 555 001", phoneKey: "061555001" }, ivo = { id: IVO, name: "Ivo Test", phone: "061 555 002", phoneKey: "061555002" };
 const line = (change: Partial<Line> = {}): Line => ({ dish: MARGHERITA, qty: 1, choices: { [SIZE]: [id(5001)] }, without: [], note: "", ...change });
-const order = (change: Record<string, unknown> = {}, who = ana, lines = [line()]) => orders.orderPickup(who, input.pickupOrder.parse({ slug, once: crypto.randomUUID(), lines: JSON.stringify(lines), total: String(price), ...change }));
+const order = (change: Record<string, unknown> = {}, who = ana, lines = [line()]) => orders.orderOnline(who, input.onlineOrder.parse({ slug, once: crypto.randomUUID(), lines: JSON.stringify(lines), total: String(price), ...change }));
 const board = async (who = "konobar") => (await shop.readBoard(me[who], branch))!, shown = async (o: string) => (await board()).orders.find((x) => x.id === o)!;
 const accept = (o: string, minutes = 20) => shop.acceptOrder(me.konobar, { branch, id: o, minutes }), step = (o: string, status: "accepted" | "preparing" | "ready") => shop.stepOrder(me.konobar, { branch, id: o, status });
 const simple = (timed = false) => db.exec(`update order_rules set workflow = 'simple', screens = '{}', timed = ${timed} where branch_id = '${branch}'`);

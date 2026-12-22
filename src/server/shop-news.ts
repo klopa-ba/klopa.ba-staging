@@ -23,7 +23,7 @@ export const readShopNews = (me: string, branch: string) =>
     const bookings = await db.selectFrom("bookings").select(["id", "name", "guests", "at", "created_at"]).where("branch_id", "=", branch).where("source", "=", "guest").where("created_at", ">", since).orderBy("created_at", "desc").limit(300).execute();
     const icon: Record<string, IconName> = { order: "board", waiter: "bell", bill: "receipt" };
     return [
-      ...orders.map((o) => ({ id: o.id, at: o.created_at, kind: o.channel === "pickup" ? "pickup" as const : o.kind as "order" | "waiter" | "bill", icon: o.channel === "pickup" ? "bag" as IconName : icon[o.kind], name: o.name, table: o.table_name, number: o.number, total: o.total, page: "orders" })),
+      ...orders.map((o) => ({ id: o.id, at: o.created_at, kind: o.channel === "tables" ? o.kind as "order" | "waiter" | "bill" : o.channel as "pickup" | "delivery", icon: o.channel === "tables" ? icon[o.kind] : o.channel === "delivery" ? "bike" as IconName : "bag" as IconName, name: o.name, table: o.table_name, number: o.number, total: o.total, page: "orders" })),
       ...orders.filter((o) => o.status === "cancelled").map((o) => ({ id: `${o.id}x`, at: o.closed_at!, kind: "cancelled" as const, icon: "x" as IconName, name: o.name, table: o.table_name, number: o.number, total: o.total, page: "history" })),
       ...bookings.map((b) => ({ id: b.id, at: b.created_at, kind: "booking" as const, icon: "calendar" as IconName, name: b.name, guests: b.guests, when: b.at.getTime(), page: "reservations" })),
     ].sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));

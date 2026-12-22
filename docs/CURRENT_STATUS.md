@@ -29,11 +29,11 @@ Every push to `main` runs the checks on GitHub, applies new migrations and publi
 
 Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md). What was finished in each update is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Guests:** home page with search, types, food, towns and filters. Shop page with menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. With a profile (email and code, or Google when it is switched on): order for pickup now or at a chosen time, follow and cancel the order, order again, favourites, notifications, profile. Pages in Bosnian and English, menus also in German and Turkish.
-- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications. Pickup: on the same board with a filter, money received, did not come, corrections, completion by time, and the cash page with closing the day.
+- **Guests:** home page with search, types, food, towns and filters. Filters and sorting by delivery price, time and distance. Shop page with delivery zones, menu, daily offer, opening hours, allergens. Registration of a new shop. Reservation without an account, "My reservations". At a table: scan the code, choose size and extras, send the order, call the waiter, ask for the bill. With a profile (email and code, or Google when it is switched on): order for delivery or pickup now or at a chosen time, saved addresses on a street map, follow and cancel the order, order again, favourites, notifications, profile. Pages in Bosnian and English, menus also in German and Turkish.
+- **Shops:** menu with photos, drawings, old prices and drafts. German and Turkish translations. Types, food, cuisines and halal of the shop. Daily offer, services and QR codes, request for other services, opening hours, accounts, activity. Reservations: requests, list, live view, calendar, table editor, rules, blocked times and phone numbers. Table orders: live board with sounds, waiter and kitchen screens, new order by staff, all orders, tables with QR codes, options and extras, notifications. Pickup: on the same board with a filter, money received, did not come, corrections, completion by time, and the cash page with closing the day. Delivery: zones and prices on a map, address and route on the board, driver screen, failed delivery, delivery by phone.
 - **Admin:** overview, notifications, all accounts with new passwords and more Admins, shops, requests, customers and blocked numbers, orders of all shops, one shop with services, details, notes, reminder and history, opening as the shop, lists, filters, settings, activity, changes, progress.
 
-Delivery can already be chosen as a service of a shop, but **guests cannot use it yet**. The cart says that it is coming soon.
+Delivery works as soon as the shop has the service **and** has published at least one zone under "Zone dostave". Distance and driving time are estimates from a straight line, not from real roads.
 
 **The sign-in code of customers is shown on the screen**, because we send no emails (`src/config/sign-in.ts`). So anybody who knows a test email address can open that test account. Use only invented data. An account that has used Google is protected: it no longer opens with the code.
 
@@ -43,7 +43,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 | What | Why it matters | When |
 |---|---|---|
-| Functions of phase 2 marked "partly" | Each needs something of a later phase, such as ratings, delivery or the PIN. The note in [PROGRESS.md](PROGRESS.md) says what | With that phase |
+| Functions of phase 2 marked "partly" | Each needs something of a later phase, such as ratings, codes or the PIN. The note in [PROGRESS.md](PROGRESS.md) says what | With that phase |
 | "Translate automatically" only knows a list of about 180 names | Other names and all descriptions are written by hand. A translation service costs money and needs a key | If shops ask for it |
 | Not tested on a real phone, and no QR card printed on paper | Only a browser in phone size was used | Before showing it to a shop |
 | `FIRST_ADMIN_PASSWORD` and reset settings on Vercel | They are not needed after the first sign-in. Delete them, see [GOING-ONLINE.md](GOING-ONLINE.md) | Owners, now |
@@ -59,6 +59,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | Nobody tried many shops with open boards on the free plan | Each open board asks about 450 times an hour. Enough for 5 shops, but watch the limits of Vercel | Before more shops |
 | Anybody can reserve with an invented phone number | We cannot check numbers without SMS. Limits, manual confirmation and the block list help | If it becomes a problem |
 | Several people using one tablet have no PIN (B-LOYALTY-7) | We do not know who did what | When a shop asks for it. The owners said it can wait |
+| The street map comes from the free servers of OpenStreetMap | Fine for a test. They may slow down or refuse a busy site. See [INTEGRATIONS.md](INTEGRATIONS.md) | Before real shops |
 | No automatic click tests | Pages are tried by hand in a browser | When pages change often |
 | The name and domain `klopa.ba` are not ours | The name is only in `src/config/brand.ts` | Before real shops |
 | Real shops, real data and charging | Needs a paid Vercel plan, a developer's review and legal advice | After staging |
@@ -66,7 +67,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 ## Next steps
 
 1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
-2. **Phase 6, delivery.** Zones, addresses and the driver screen. `orders.channel` already knows `delivery`, and `CHANNELS` in `src/core/orders.ts` lists what the pages show. Where the map comes from is a decision for the owners.
+2. **Phase 7, Klopa billing.** Packages, free months and invoices.
 3. Later: worker PINs (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
 
 ## How to work
@@ -90,6 +91,10 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 - Google returns to one fixed address made from `WEB_URL` (`src/config/google.ts`). On another port or a preview address of Vercel the sign-in starts, but cannot finish.
 - `Me` from `getCustomer` can be half finished (`ready: false`): signed in, but without name and phone. Use `getReadyCustomer` in actions.
 - A pickup order that is not paid stays on the board, also from days before. The cash of a day counts the moment of payment, not of the order.
+- `orders.total` contains the delivery fee. The page sends the food (`total`) and the fee (`fee`) apart, and the server counts both again.
+- `delivers()` in `src/server/delivery.ts` decides whether a shop delivers. The service alone is not enough.
+- An account with the role driver opens only the driver screen. PostgreSQL shows it only deliveries that are ready, on the way or just finished.
+- The map library works only in the browser. Always use `src/ui/StreetMap.tsx`, never `LeafletMap.tsx` directly.
 - A page that is made on the server cannot call a function from a file with `"use client"`, only show its components. The checks do not find this, only opening the page does. Plain texts of orders are therefore in `src/ui/order-text.ts`.
 - The floor plan (`src/ui/prototype/floor.js`) is copied from the prototype by `npm run look`. It talks with messages, and `src/ui/FloorPlan.tsx` answers.
 - Replacing many files while the app runs can give a 404 or 500 once. Restart the app.

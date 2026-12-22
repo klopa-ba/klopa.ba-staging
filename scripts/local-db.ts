@@ -49,9 +49,15 @@ export const seedOrders = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from option_groups) and not exists (select 1 from orders)")).rows.length;
   if (missing) await run(db, "seed-orders.sql");
 };
+/** Also for a database from phase 5, which has no zones. */
+export const seedDelivery = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from delivery_maps) and not exists (select 1 from delivery_zones)")).rows.length;
+  if (missing) await run(db, "seed-delivery.sql");
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
   await seedTables(db);
   await seedOrders(db);
+  await seedDelivery(db);
 }

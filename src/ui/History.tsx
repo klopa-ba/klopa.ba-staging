@@ -28,7 +28,7 @@ export function OrderList({ lang, path, find: f, found, admin, children }: Props
         {f.days !== 30 && <input type="hidden" name="days" value={f.days} />}
         <input className="input grow" type="search" name="q" defaultValue={f.q} maxLength={60} placeholder={t(admin ? "hist.searchAll" : "hist.search")} aria-label={t("hist.search")} />
         {children}
-        <select className="input" name="type" defaultValue={f.type} aria-label={t("order.type")}><option value="">{t("rep.allChannels")}</option>{CHANNELS.map((c) => <option key={c} value={c}>{t(c === "tables" ? "type.dinein" : "type.pickup")}</option>)}</select>
+        <select className="input" name="type" defaultValue={f.type} aria-label={t("order.type")}><option value="">{t("rep.allChannels")}</option>{CHANNELS.map((c) => <option key={c} value={c}>{t(c === "tables" ? "type.dinein" : `type.${c}`)}</option>)}</select>
         <select className="input" name="status" defaultValue={f.status} aria-label={t("order.status")}><option value="">{t("hist.all")}</option><option value="live">{t("hist.live")}</option><option value="completed">{t("col.completed")}</option>{(["rejected", "cancelled", "noshow"] as const).map((s) => <option key={s} value={s}>{t(`col.${s}`)}</option>)}</select>
         <label className="row sm">{t("hist.from")} <input className="input" type="date" name="from" defaultValue={f.from} /></label><label className="row sm">{t("hist.to")} <input className="input" type="date" name="to" defaultValue={f.to} /></label>
       </SearchForm>

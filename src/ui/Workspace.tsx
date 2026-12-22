@@ -29,7 +29,7 @@ export function Workspace(props: Props) {
   if (slug && slug !== last) setLast(slug);
   const shops = props.portal === "business" ? props.shops : [], shop = shops.find((s) => s.slug === (slug ?? last)) ?? shops[0], asShop = props.portal === "business" && props.asShop, base = shop && `/${asShop ? "as" : "shop"}/${shop.slug}`;
   const inShop = segments[0] === "shop", at = asShop ? `${base}${segments[0] ? `/${segments[0]}` : ""}` : !inShop ? (segments[0] === "new" ? "/shops" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/shops";
-  const page = asShop ? segments[0] ?? "" : inShop ? segments[2] ?? "" : "-", live = useLive(lang, shop?.serves && (shop.orders || shop.books) ? shop.id : undefined, page), newOrders = live?.waiting ?? shop?.newOrders ?? 0, bookings = live?.bookings ?? shop?.waiting ?? 0;
+  const page = asShop ? segments[0] ?? "" : inShop ? segments[2] ?? "" : "-", live = useLive(lang, (shop?.serves && (shop.orders || shop.books)) || shop?.drives ? shop.id : undefined, page), newOrders = live?.waiting ?? shop?.newOrders ?? 0, bookings = live?.bookings ?? shop?.waiting ?? 0;
   // The bell is quiet as soon as the page was opened, until something newer arrives.
   const news = props.portal === "admin" ? props.news : shop?.news ?? null, onNews = (props.portal === "admin" ? segments[0] : page) === "notifications", [heard, setHeard] = useState(0);
   if (news && onNews && heard !== news.latest) setHeard(news.latest);
@@ -38,11 +38,13 @@ export function Workspace(props: Props) {
   const groups: Group[] = props.portal === "business" ? [
     { items: [
       shops.length > 1 && { href: "/", icon: "store", text: "shops.mine" },
-      shop && { href: base, icon: "grid", text: "nav.overview" },
+      shop && !shop.drives && { href: base, icon: "grid", text: "nav.overview" },
       shop?.orders && { href: `${base}/orders`, icon: "board", text: "board.title", n: newOrders },
       shop?.screens.includes("waiter") && { href: `${base}/waiter`, icon: "table", text: "screen.waiter" },
       shop?.screens.includes("kitchen") && { href: `${base}/kitchen`, icon: "menu", text: "screen.kitchen" },
+      (shop?.drives || shop?.screens.includes("driver")) && { href: `${base}/driver`, icon: "bike", text: "screen.driver" },
       shop?.books && { href: `${base}/reservations`, icon: "calendar", text: "service.reservations", n: bookings },
+      shop?.delivery && { href: `${base}/delivery`, icon: "map", text: "biz.delivery" },
       shop?.tables && { href: `${base}/tables`, icon: "table", text: "table.title" },
       shop?.orders && { href: `${base}/history`, icon: "history", text: "hist.title" },
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },

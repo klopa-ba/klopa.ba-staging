@@ -74,5 +74,12 @@ All from 21 December 2026.
 | Favourites need a profile | They then work on every device. In the prototype they belong to the demo account too |
 | Signing out empties the cart | The device may be shared |
 | "Money received" is separate from the step of the order, and a paid order never goes back to preparation | The cash of a day must always fit the orders |
-| The cash page counts only pickup | Guests at a table pay at the cash register of the shop |
+| The cash page counts only pickup and delivery | Guests at a table pay at the cash register of the shop |
+| The map is Leaflet with pictures of OpenStreetMap | Free and without a key. Another provider is one changed line |
+| A point on the map decides the zone, not the text of the address | Many streets here have no numbers, and searching addresses costs money |
+| Distance and driving time are a straight line × 1.35 at 25 km/h | As in the prototype. Real routes need a paid service. The driver gets the real route in Google Maps |
+| Staff may enter a delivery below the minimum, customers may not | As in the prototype. The shop decides on the phone |
+| A driver account sees only deliveries, checked by PostgreSQL | Addresses of other people are private |
+| The driver of an order is a name, not an account | The owner or a waiter often drives |
+| With a saved address, the home page shows only that town | As in the prototype |
 | The floor plan is the code of the prototype, copied by the script | It was already agreed and tried. Writing it again would bring new mistakes |

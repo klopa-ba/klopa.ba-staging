@@ -11,10 +11,10 @@ import { DishWindow } from "./DishWindow";
 import { toast } from "./toast";
 
 export type Seller = { slug: string; name: string; color: string; groups: Group[];
-  /** At a table after scanning its code, or for pickup. Empty: the guest can only look. */
-  how: "tables" | "pickup" | "" };
+  /** At a table after scanning its code, or for delivery and pickup. Empty: the guest can only look. */
+  how: "tables" | "online" | "" };
 
-/** The window of a dish for a guest. At a table and for pickup the dish goes into the cart. */
+/** The window of a dish for a guest. At a table, for delivery and for pickup the dish goes into the cart. */
 export function GuestDish({ lang, shop, dish, onClose }: { lang: Lang; shop: Seller; dish: Dish; onClose: () => void }) {
   const t = translator(lang), cart = useCart(), [waiting, setWaiting] = useState<Line>();
   const put = (line: Line) => { addToCart(shop.slug, shop.name, line); toast(t("cart.added")); onClose(); };

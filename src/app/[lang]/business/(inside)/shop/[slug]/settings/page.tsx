@@ -17,7 +17,7 @@ export const instant = false; // private page: read fresh for each person
 
 export default async function SettingsPage(props: ShopProps) {
   const { me, lang, t, shop } = await openShop(props, true), [{ hours, closedDays }, cover, link, kinds] = await Promise.all([getHours(me.id, shop.id), getCover(me.id, shop.id), guestLink(shop.slug), readKinds(me.id, shop.id)]);
-  const tables = shop.services.includes("tables"), pickup = shop.services.includes("pickup"), rules = tables || pickup ? await getOrderRules(me.id, shop.id) : null;
+  const tables = shop.services.includes("tables"), pickup = shop.services.includes("pickup"), delivery = shop.services.includes("delivery"), rules = tables || pickup || delivery ? await getOrderRules(me.id, shop.id) : null;
   const branch = <input type="hidden" name="branch" value={shop.id} />;
   return (
     <>
@@ -29,7 +29,7 @@ export default async function SettingsPage(props: ShopProps) {
           <section className="panel stack"><h2>{t("photo.cover")}</h2><CoverForm lang={lang} branch={shop.id} photo={cover} /></section>
         </div>
         <div className="stack">
-          {rules && <section className="panel stack"><div><h2>{t("wait.title")}</h2><p className="sm muted">{t("wait.sub")}</p></div><ActionForm lang={lang} action={lateAction} button="shop.save" keep>{branch}<div className="field-row">{tables && <Field label={t("wait.table")} name="late_order" type="number" min={6} max={120} defaultValue={rules.late_minutes} />}{pickup && <Field label={t("wait.pickup")} name="late_pickup" type="number" min={6} max={120} defaultValue={rules.pickup_minutes} />}</div></ActionForm></section>}
+          {rules && (tables || pickup) && <section className="panel stack"><div><h2>{t("wait.title")}</h2><p className="sm muted">{t("wait.sub")}</p></div><ActionForm lang={lang} action={lateAction} button="shop.save" keep>{branch}<div className="field-row">{tables && <Field label={t("wait.table")} name="late_order" type="number" min={6} max={120} defaultValue={rules.late_minutes} />}{pickup && <Field label={t("wait.pickup")} name="late_pickup" type="number" min={6} max={120} defaultValue={rules.pickup_minutes} />}</div>{delivery && <p className="sm muted">{t("wait.delivery")}</p>}</ActionForm></section>}
           <section className="panel stack"><h2>{t("hours.title")}</h2><HoursForm lang={lang} branch={shop.id} hours={hours} /></section>
           <section className="panel stack">
             <h2>{t("hours.closedDays")}</h2>

@@ -2,6 +2,19 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 15. Delivery: zones, addresses and the driver (2026-12-22)
+
+- **Guests:** Customers save an address and mark it on a real street map. They can have several, and later just choose one.
+- **Guests:** Food can be ordered to an address. The cart shows the zone, the delivery price, the minimum, the time and how much is left until free delivery. Outside the zones nobody can order.
+- **Guests:** The page of a shop has the zones on a map and a table of prices. Customers see which zone is theirs.
+- **Guests:** The home page has new filters: free delivery, distance and delivery time. Shops can be sorted by cheapest delivery and by nearest.
+- **Guests:** People with a saved address see only shops of that town. The choice of towns is then no longer shown.
+- **Business:** New page “Delivery zones”: the owner or manager draws up to three zones on the map and enters a price, minimum, driving time and free delivery for each.
+- **Business:** Deliveries arrive under “Live orders” with the address, the zone and a link to Google Maps. The new column “On the way” shows what the driver has taken.
+- **Business:** New screen “Driver”: address, phone, route, delivered, failed delivery and payment. The account of a driver sees only deliveries. The screen is switched on under “Services”.
+- **Business:** “New order” also takes a delivery by phone. The cash page shows the delivery fees separately.
+- **Admin:** Admin opens the zones and the driver screen as the shop, sees the town of a customer and can switch the new filters off. The list of customers does not show the street.
+
 ## 14. Sign-in with Google (2026-12-21)
 
 - **Guests:** Customers can sign in with the button “Continue with Google”. The first time they only enter the phone, the name is already filled in. The button appears when the owners switch Google on.

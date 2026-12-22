@@ -64,7 +64,7 @@ One business can have several branches. Test data: "Test Roma d.o.o." owns Pizze
 
 | Table | What it holds | Who sees it |
 |---|---|---|
-| `platform_settings` | One row: rules, switches, filters that are off | Admin. Guests only `english` and `filters_off` |
+| `platform_settings` | One row: rules, switches, filters that are off | Admin. Guests only `english`, `filters_off` and `radius_km` |
 | `cities`, `business_types`, `food_types`, `cuisine_types` | The lists. `active = false` hides an entry | Everybody reads, Admin changes |
 | `shop_crm` | Contact, billing details and one reminder for each shop | Only Admin |
 | `shop_notes` | Calls, emails, visits, notes | Only Admin |
@@ -98,7 +98,7 @@ Guests have no rights on these tables. The server works for them in `src/server/
 |---|---|---|
 | `option_groups` | Sizes and extras with prices. `dishes.groups` says which dishes use them, `dishes.parts` which ingredients a guest can leave out | Everybody reads the ones of active shops, owner and manager change |
 | `order_rules` | Steps, extra screens, limits, sounds, and the times for QR codes | Staff read, owner and manager change |
-| `orders` | Orders **and** calls of a table (`kind`: order, waiter, bill), with their step | Owner, manager, waiter, kitchen and Admin. Not drivers |
+| `orders` | Orders **and** calls of a table (`kind`: order, waiter, bill), with their step | Owner, manager, waiter, kitchen and Admin. Drivers only their deliveries |
 | `order_items` | What was ordered, with copies of names, prices and allergens | The same people |
 | `order_log` | Every step with time and person, and the internal notes. Rows are only added | The same people |
 | `shop_seen` | When a person last opened the notifications of a shop | That person |
@@ -125,6 +125,19 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 **Payment.** `paid_at` and `paid_by` are apart from the status. The cash of a day counts what was paid on that day. While a day is closed, its payments cannot change.
 
 **What happened later.** `issue_type` and `issue` say why a completed order was corrected. `order_log` keeps every step, payment and correction.
+
+## Delivery
+
+| Table | What | Who sees it |
+|---|---|---|
+| `delivery_maps` | The place of the shop and up to three borders (`rings`). `version` stops an older window from overwriting a newer map | Everybody, for active shops that deliver. Owner and manager change |
+| `delivery_zones` | For each zone: fee, minimum, driving time, free from | The same |
+| `customer_addresses` | Saved addresses with the point on the map. The last chosen one is in use | Only the customer. Admin sees only the town |
+| `orders` | A delivery has `channel = 'delivery'`, its own copy of the address, the point, the zone, the driving time and the fee. `driver` is a name, `failed` a reason | Everybody who works with orders. Drivers: only deliveries that are ready, on the way or just finished |
+
+**Which zone.** The point decides, not the text of the address. Where zones overlap, the lower number wins. Beyond `radius_km` of Admin nothing is delivered. All rules are in `src/core/delivery.ts`.
+
+**The total** of an order contains the fee. The minimum and the free delivery count only the food.
 
 ## Rules for everything we add
 

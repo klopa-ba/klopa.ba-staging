@@ -112,3 +112,8 @@ All from 21 December 2026.
 | Reports measure speed only where it is fair | Orders for a chosen time, orders the staff typed in and orders closed by the timer would make the average wrong |
 | Managers see the reports, but not what Klopa costs | Only the owner sees prices of Klopa |
 | A menu opening counts once until the guest closes the tab, without saving who it was | Enough to see interest, and nothing personal is kept |
+| Only the owner buys messages, the manager may send them | Managers do not see prices of Klopa, but they do the daily work |
+| Messages are paid also in the free months | As in the prototype: they are bought by number and are not part of the subscription |
+| A shop sees how many people got a message, never who | Customers agreed to offers, not to be watched |
+| Admin sees the page of a shop but does not buy or send for it | A message in the name of a shop must come from the shop |
+| Phone numbers, links and social networks are refused in messages, but the attempt is not recorded yet | The record belongs to the protection against abuse, which comes with marketing |

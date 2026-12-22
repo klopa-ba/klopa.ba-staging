@@ -5,6 +5,7 @@ import type { Channel } from "@/core/orders";
 import { byCategory, periodOf, report, slowest, type ReportDays, type Row, type Sold } from "@/core/reports";
 import { asMember } from "@/db";
 import { NotAllowed } from "./accounts";
+import { messageReturn } from "./messages";
 import { closeByTime } from "./orders";
 
 /* Reports are read from the orders themselves, the same ones as on the order board and the cash page. The rules are in core/reports.ts. */
@@ -47,7 +48,7 @@ export const readReport = (me: string, branch: string, days: ReportDays, channel
     const pieces: Sold[] = sold.map((s) => ({ ...s, qty: Number(s.qty), value: Number(s.value), was: Number(s.was) })), name = new Map(categories.map((c) => [c.id, c]));
     return {
       period: p, ...report(list, pieces, p), slow: slowest(dishes.filter((d) => d.always), pieces), categories: byCategory(dishes, pieces).flatMap((c) => { const n = name.get(c.category); return n ? [{ name_bs: n.name_bs, name_en: n.name_en, value: c.value }] : []; }),
-      visits: { menu: of("menu"), qr: of("qr") },
+      visits: { menu: of("menu"), qr: of("qr") }, messages: await messageReturn(tx, branch, at(p.from), at(p.to), channel),
     };
   });
 export type ReportView = Awaited<ReturnType<typeof readReport>>;

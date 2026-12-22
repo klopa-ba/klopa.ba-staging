@@ -1,15 +1,17 @@
 import "server-only";
 import { sql, type RawBuilder } from "kysely";
 import { orderNo } from "@/core/orders";
+import { gotOf } from "./messages";
 import type { TextKey } from "@/i18n/texts";
 import { asMember } from "@/db";
+import { formatMoney } from "@/core/menu";
 import type { IconName } from "@/ui/Icon";
 import type { Tone } from "@/ui/kit";
 
 export const NEWS_DAYS = 14;
 const TODAY = sql`(now() at time zone 'Europe/Sarajevo')::date`;
 
-export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; /** For {n} in the title. */ n?: number; text: string; href: string };
+export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; /** For {n} in the title. */ n?: number | string; text: string; /** Added to the text: how many. */ many?: { n: number; of: "messages" | "customers" }; href: string };
 
 /** What happened in the last 14 days. It is read from the records themselves, so nothing is stored twice. Only "last seen" is saved. */
 export const readNews = (me: string) =>
@@ -24,6 +26,8 @@ export const readNews = (me: string) =>
     const customers = await db.selectFrom("customers as c").innerJoin("users as u", "u.id", "c.user_id").select(["u.id", "u.name", "c.phone", "c.created_at"]).where("c.created_at", ">", since).execute();
     const complaints = await db.selectFrom("complaints as c").innerJoin("orders as o", "o.id", "c.order_id").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "c.at", "c.text", "o.number", "b.name"]).where("c.at", ">", since).execute();
     const bad = await db.selectFrom("reviews as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "r.at", "r.stars", "r.text", "b.name", "b.slug"]).where("r.at", ">", since).where("r.stars", "<", 3).execute();
+    const bought = await db.selectFrom("message_purchases as p").innerJoin("branches as b", "b.id", "p.branch_id").select(["p.id", "p.at", "p.count", "p.price", "b.name"]).where("p.at", ">", since).execute();
+    const sent = await db.selectFrom("messages as m").innerJoin("branches as b", "b.id", "m.branch_id").select(["m.id", "m.at", "m.title", "b.name"]).where("m.at", ">", since).execute(), got = await gotOf(db, sent.map((m) => m.id));
     const seen = (await db.selectFrom("admin_seen").select("seen_at").where("user_id", "=", me).executeTakeFirst())?.seen_at ?? new Date(0);
     const news: News[] = [
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
@@ -33,6 +37,8 @@ export const readNews = (me: string) =>
       ...customers.map((c): News => ({ id: c.id, at: c.created_at, icon: "user", tone: "green", title: "feed.newCustomer", text: `${c.name}, ${c.phone}`, href: `/customers?q=${encodeURIComponent(c.phone)}` })),
       ...complaints.map((c): News => ({ id: c.id, at: c.at, icon: "flag", tone: "red", title: "feed.complaint", text: `${c.name}, ${orderNo(c.number)}. ${c.text}`, href: "/complaints" })),
       ...bad.map((r): News => ({ id: r.id, at: r.at, icon: "star", tone: "red", title: "feed.review", n: r.stars, text: [r.name, r.text].filter(Boolean).join(". "), href: `/as/${r.slug}/reviews` })),
+      ...bought.map((p): News => ({ id: p.id, at: p.at, icon: "cash", tone: "green", title: "feed.bought", text: `${p.name}, ${formatMoney(p.price)}`, many: { n: p.count, of: "messages" }, href: "/messages" })),
+      ...sent.map((m): News => ({ id: m.id, at: m.at, icon: "send", tone: "blue", title: "feed.sentBy", n: m.name, text: m.title, many: { n: got.get(m.id) ?? 0, of: "customers" }, href: "/messages" })),
       ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
     ];
     return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));

@@ -697,6 +697,73 @@ Who may do what: manager ends a draft (DELETE, app_member); manager starts a dra
 
 Who may do what: manager reads the previous menu (SELECT, app_member); manager replaces the previous menu (UPDATE, app_member); manager saves the previous menu (INSERT, app_member).
 
+## message_prices
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `from_count` | integer | no | PRIMARY KEY (from_count); CHECK (((from_count >= 1) AND (from_count <= 1000))) |  |
+| `price` | integer | no | CHECK (((price >= 1) AND (price <= 999999))) |  |
+
+Who may do what: admin adds prices of messages (INSERT, app_member); admin deletes prices of messages (DELETE, app_member); owners and admin read the prices of messages (SELECT, app_member).
+
+## message_purchases
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) | Made by the page, so a second tap does not buy twice. |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `count` | integer | no | CHECK (((count >= 1) AND (count <= 1000))) |  |
+| `price` | integer | no | CHECK ((price >= 0)) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: owner and admin read what was bought (SELECT, app_member).
+
+## message_receivers
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `message_id` | uuid | no | PRIMARY KEY (message_id, user_id); FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | PRIMARY KEY (message_id, user_id); FOREIGN KEY (user_id) REFERENCES customers(user_id) ON DELETE CASCADE |  |
+| `read_at` | timestamp with time zone | yes |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## message_stock
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `left_count` | integer | no | CHECK (((left_count >= 0) AND (left_count <= 1000000))) |  |
+
+Who may do what: admin changes how many are left (UPDATE, app_member); admin gives messages (INSERT, app_member); manager sees how many are left (SELECT, app_member).
+
+## messages
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `audience` | text | no | CHECK ((audience = ANY (ARRAY['all'::text, 'regular'::text, 'away'::text]))) |  |
+| `title` | text | no | CHECK (((length(TRIM(BOTH FROM title)) >= 3) AND (length(TRIM(BOTH FROM title)) <= 50))) |  |
+| `text` | text | no | CHECK (((length(TRIM(BOTH FROM text)) >= 5) AND (length(TRIM(BOTH FROM text)) <= 160))) |  |
+| `code` | text | no | CHECK ((length(code) <= 20)) |  |
+| `hidden` | boolean | no |  | Klopa took it away from the customers. The shop still sees it. |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin hides messages (UPDATE, app_member); manager reads sent messages (SELECT, app_member).
+
+## muted_shops
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id, branch_id); FOREIGN KEY (user_id) REFERENCES customers(user_id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | PRIMARY KEY (user_id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
 ## opening_hours
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -1084,7 +1151,7 @@ Who may do what: closed for everybody except the server.
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
-| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text, 'reports'::text])) | Functions that Admin switched off although they are paid. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text, 'promotions'::text, 'loyalty'::text, 'reports'::text, 'messages'::text])) | Functions that Admin switched off although they are paid. |
 
 Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
 

@@ -199,6 +199,19 @@ Cards change only through `src/server/loyalty.ts`, which writes the log in the s
 
 Reports have no tables. `src/server/reports.ts` reads the orders, dishes and times, and `src/core/reports.ts` calculates. The page works while `private.has_function(shop, 'reports')` is true. The invented orders of the test shops have numbers up to 1000 and come from `supabase/seed-reports.sql`. Real orders begin with 1001.
 
+## Messages to customers
+
+| Table | What it holds | Who reads it |
+|---|---|---|
+| `message_prices` | The price of one message, by how many are bought at once | Owners and Admin |
+| `message_stock` | How many messages a shop can still send | Owner and manager of the shop, Admin |
+| `message_purchases` | What the owner bought and when | Owner and Admin |
+| `messages` | The text, the group of customers and the promo code | Owner and manager of the shop, Admin |
+| `message_receivers` | Who got a message and when it was opened | Nobody through PostgreSQL. The server gives the shop only numbers |
+| `muted_shops` | Shops whose messages a customer turned off | Nobody through PostgreSQL, only the customer in the app |
+
+Buying and sending go only through `src/server/messages.ts`, which takes one message off the stock in the same step. Admin gives messages, hides them and changes the price list. A purchase becomes one line on the invoice of its month in `billLines` (`src/core/billing.ts`). Everything works only while `private.has_function(shop, 'messages')` is true.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.

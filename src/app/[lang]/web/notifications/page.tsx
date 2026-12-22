@@ -9,7 +9,8 @@ import { readMyNews, type CustomerNews } from "@/server/customer-news";
 import { SiteFrame } from "@/ui/frames";
 import { MySeen } from "@/ui/HeadParts";
 import { Icon } from "@/ui/Icon";
-import { Empty, Pill } from "@/ui/kit";
+import { Empty, Pill, VenueLogo } from "@/ui/kit";
+import { MuteShop } from "@/ui/Messages";
 import { rewardText } from "@/ui/loyalty-text";
 import { reasonText } from "@/ui/MyOrders";
 import { Segment } from "@/ui/Segment";
@@ -29,7 +30,7 @@ async function News({ lang, searchParams }: { lang: Lang; searchParams: Props["s
   const t = translator(lang), query = await searchParams, me = await getCustomer(), show = KINDS.find((k) => k === query.show) ?? "all", most = Math.min(3000, Math.max(PAGE, Number(query.n) || PAGE)), today = localTime(new Date()).day;
   if (!me?.ready) return <section className="panel stack"><div><h2>{t("guest.title")}</h2><p className="muted">{t("guest.text")}</p></div><SignInBox lang={lang} half={me?.half} /></section>;
   const all = (await readMyNews(me)).filter((n) => show === "all" || n.kind === show), list = all.slice(0, most), dayOf = (n: CustomerNews) => localTime(new Date(n.at)).day;
-  const text = (n: CustomerNews) => (n.program ? [`${n.shop}: ${rewardText(lang, n.program)}`] : n.textKey ? [t(n.textKey)] : n.text !== undefined ? [n.text] : n.booking ? [`${n.shop}: ${whenLabel(lang, n.booking.at, today)}, ${plural(lang, n.booking.guests, "guests")}`, n.booking.reason && t(`book.reason.${n.booking.reason}` as TextKey)] : [`${n.shop}, ${n.order}`, reasonText(lang, { reason: n.reason ?? null, reasonText: n.reasonText ?? "" })]).filter(Boolean).join(". ");
+  const text = (n: CustomerNews) => (n.message ? [`${n.shop}: ${n.text}`] : n.program ? [`${n.shop}: ${rewardText(lang, n.program)}`] : n.textKey ? [t(n.textKey)] : n.text !== undefined ? [n.text] : n.booking ? [`${n.shop}: ${whenLabel(lang, n.booking.at, today)}, ${plural(lang, n.booking.guests, "guests")}`, n.booking.reason && t(`book.reason.${n.booking.reason}` as TextKey)] : [`${n.shop}, ${n.order}`, reasonText(lang, { reason: n.reason ?? null, reasonText: n.reasonText ?? "" })]).filter(Boolean).join(". ");
   return (
     <>
       <MySeen />
@@ -40,7 +41,7 @@ async function News({ lang, searchParams }: { lang: Lang; searchParams: Props["s
             <div key={day}>
               <h2>{dayLabel(lang, day, today)}</h2>
               <ul>{list.filter((n) => dayOf(n) === day).map((n) => (
-                <li key={n.id} className={n.fresh ? "new" : ""}><Link className="feed-main" href={n.href}><span className={`feed-ic ${n.tone}`}><Icon name={n.icon} /></span><span className="grow"><strong>{fill(t(n.title), { n: n.shop })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}<span className="feed-text">{text(n)}</span></span><time className="num">{timeLabel(n.at)}</time></Link></li>
+                <li key={n.id} className={n.fresh ? "new" : ""}><Link className="feed-main" href={n.href}><span className={`feed-ic ${n.tone}`}>{n.message ? <VenueLogo shop={n.message.logo} /> : <Icon name={n.icon} />}</span><span className="grow"><strong>{n.message ? n.message.title : fill(t(n.title), { n: n.shop })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}<span className="feed-text">{text(n)}</span>{n.message?.code && <Pill tone="amber">{t("code.one")}: {n.message.code}</Pill>}</span><time className="num">{timeLabel(n.at)}</time></Link>{n.message && <MuteShop lang={lang} slug={n.message.slug} name={n.shop} muted={n.message.muted} />}</li>
               ))}</ul>
             </div>
           ))}

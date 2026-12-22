@@ -4,6 +4,20 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Poruke kupcima", "Messages to customers"],
+    items: [
+      { area: "business", bs: "Nova stranica „Poruke kupcima”. Vlasnik i menadžer šalju poruku svim kupcima, stalnim kupcima ili onima koji dugo nisu naručili. Prije slanja se vidi koliko ljudi je dobija i kako izgleda.", en: "New page “Messages”. The owner and the manager send a message to all customers, to regulars or to those not seen lately. Before sending you see how many people get it and what it looks like." },
+      { area: "business", bs: "Vlasnik kupuje poruke odmah, bez čekanja. Što ih više kupi odjednom, to je jedna jeftinija. Iznos ide na mjesečni račun, i u besplatnim mjesecima.", en: "The owner buys messages at once, without waiting. The more they buy at once, the less one costs. The amount goes on the monthly invoice, also in the free months." },
+      { area: "business", bs: "Za svaku poslanu poruku se vidi koliko ju je ljudi dobilo i otvorilo, koliko ih je naručilo u 3 dana i koliki je bio promet. Isto je i u izvještajima. Imena se ne prikazuju.", en: "For each sent message you see how many people got and opened it, how many ordered within 3 days and the sales. The reports show it too. Names are not shown." },
+      { area: "business", bs: "Tri probna objekta su dobila nekoliko poruka na poklon.", en: "Three test shops got a few messages as a gift." },
+      { area: "web", bs: "Poruke objekata stižu pod zvonce, u „Ponude”, samo kupcima koji su uključili ponude u profilu.", en: "Messages of shops arrive under the bell, in “Offers”, only for customers who switched offers on in the profile." },
+      { area: "web", bs: "Ispod poruke se jednim dodirom isključuju poruke tog objekta, i isto tako ponovo uključuju.", en: "Below a message one tap turns off the messages of that shop, and another turns them on again." },
+      { area: "admin", bs: "Nova stranica „Poruke kupcima”: sve poslane poruke s pretragom i sakrivanjem, prodaja po objektima, poklanjanje poruka i cjenovnik.", en: "New page “Messages”: all sent messages with a search and hiding, sales for each shop, giving messages and the price list." },
+      { area: "admin", bs: "Kupljene poruke su posebna stavka na računu objekta. Funkcija se može isključiti na kartici „Funkcije”.", en: "Bought messages are a line of their own on the invoice of the shop. The function can be switched off on the tab “Functions”." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Izvještaji", "Reports"],
     items: [
       { area: "business", bs: "Nova stranica „Izvještaji” za vlasnika i menadžera: promet, broj narudžbi, prosjek i izgubljene narudžbe za jučer, 7, 14 ili 30 dana, s poređenjem s periodom prije. Mora biti u pretplati.", en: "New page “Reports” for the owner and manager: sales, number of orders, average and lost orders for yesterday, 7, 14 or 30 days, compared with the period before. It must be in the subscription." },

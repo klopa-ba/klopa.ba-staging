@@ -141,10 +141,12 @@ export function ReportBody({ lang, r, only, plan }: { lang: Lang; r: ReportView;
       </div>
       <div className="grid-2 wide-left">
         <Panel title={t("roi.title")} sub={t("roi.sub")}>
-          {r.promo.n ? (
+          {r.promo.n || r.messages.sent || r.messages.n ? (
             <div className="table-wrap"><table>
               <thead><tr><th>{t("roi.what")}</th><th className="right">{t("roi.cost")}</th><th className="right">{t("cash.orders")}</th><th className="right">{t("rep.revenue")}</th><th className="right">{t("roi.back")}</th></tr></thead>
-              <tbody><tr><td><strong>{t("rep.codes")}</strong></td><td className="right num">{formatMoney(r.promo.cost)}</td><td className="right num">{r.promo.n}</td><td className="right num">{formatMoney(r.promo.value)}</td><td className="right num">{r.promo.cost ? `${num(lang, r.promo.value / r.promo.cost, 1)} ×` : "–"}</td></tr></tbody>
+              <tbody>{[{ name: `${t("msg.title")} (${r.messages.sent})`, has: r.messages.sent || r.messages.n, ...r.messages }, { name: t("rep.codes"), has: r.promo.n, ...r.promo }].filter((x) => x.has).map((x) => (
+                <tr key={x.name}><td><strong>{x.name}</strong></td><td className="right num">{x.cost === null ? "–" : formatMoney(x.cost)}</td><td className="right num">{x.n}</td><td className="right num">{formatMoney(x.value)}</td><td className="right num">{x.cost ? `${num(lang, x.value / x.cost, 1)} ×` : "–"}</td></tr>
+              ))}</tbody>
             </table></div>
           ) : <p className="muted sm">{t("roi.none")}</p>}
           <small className="under">{t("roi.note")}</small>

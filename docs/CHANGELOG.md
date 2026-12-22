@@ -2,6 +2,17 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 21. Messages to customers (2026-12-22)
+
+- **Business:** New page “Messages”. The owner and the manager send a message to all customers, to regulars or to those not seen lately. Before sending you see how many people get it and what it looks like.
+- **Business:** The owner buys messages at once, without waiting. The more they buy at once, the less one costs. The amount goes on the monthly invoice, also in the free months.
+- **Business:** For each sent message you see how many people got and opened it, how many ordered within 3 days and the sales. The reports show it too. Names are not shown.
+- **Business:** Three test shops got a few messages as a gift.
+- **Guests:** Messages of shops arrive under the bell, in “Offers”, only for customers who switched offers on in the profile.
+- **Guests:** Below a message one tap turns off the messages of that shop, and another turns them on again.
+- **Admin:** New page “Messages”: all sent messages with a search and hiding, sales for each shop, giving messages and the price list.
+- **Admin:** Bought messages are a line of their own on the invoice of the shop. The function can be switched off on the tab “Functions”.
+
 ## 20. Reports (2026-12-22)
 
 - **Business:** New page “Reports” for the owner and manager: sales, number of orders, average and lost orders for yesterday, 7, 14 or 30 days, compared with the period before. It must be in the subscription.

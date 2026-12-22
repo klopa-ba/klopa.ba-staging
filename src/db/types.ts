@@ -464,6 +464,49 @@ export interface MenuVersions {
   menu: unknown;
 }
 
+export interface MessagePrices {
+  from_count: number;
+  price: number;
+}
+
+export interface MessagePurchases {
+  id: string;
+  branch_id: string;
+  count: number;
+  price: number;
+  user_id: string;
+  at: GeneratedTimestamp;
+}
+
+export interface MessageReceivers {
+  message_id: string;
+  user_id: string;
+  read_at: Timestamp | null;
+}
+
+export interface MessageStock {
+  branch_id: string;
+  left_count: Generated<number>;
+}
+
+export interface Messages {
+  id: string;
+  branch_id: string;
+  audience: string;
+  title: string;
+  text: string;
+  code: Generated<string>;
+  hidden: Generated<boolean>;
+  user_id: string;
+  at: GeneratedTimestamp;
+}
+
+export interface MutedShops {
+  user_id: string;
+  branch_id: string;
+  at: GeneratedTimestamp;
+}
+
 export interface OpeningHours {
   branch_id: string;
   weekday: number;
@@ -867,6 +910,12 @@ export interface Database {
   menu_categories: MenuCategories;
   menu_drafts: MenuDrafts;
   menu_versions: MenuVersions;
+  message_prices: MessagePrices;
+  message_purchases: MessagePurchases;
+  message_receivers: MessageReceivers;
+  message_stock: MessageStock;
+  messages: Messages;
+  muted_shops: MutedShops;
   opening_hours: OpeningHours;
   option_groups: OptionGroups;
   order_items: OrderItems;

@@ -15,6 +15,7 @@ import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, onlineOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import { address, addressRef, driverName, failedDelivery, zoneMap, zonePrices } from "@/core/delivery-input";
 import { alertCheck, cardFix, cardSet, handStamp, lineUndo, loyaltyRules, myCardRef, newCard, workerPhone } from "@/core/loyalty-input";
+import { messageBalance, messageHide, messageMute, messagePrices, messagesBuy, messageSend } from "@/core/message-input";
 import type { Line } from "@/core/orders";
 import { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
@@ -45,6 +46,7 @@ import { allowed, visitorAddress } from "./limits";
 import { addCard, checkAlert, fixStamps, giveByHand, saveRules as saveLoyaltyRules, saveWorkerPhone, setCard, showCard, undoLine } from "./loyalty";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { acceptOrder, addOrderNote, assignDriver, collectCash, failDelivery, fixOrder, fixOutcome, missedOrder, moreTime, orderByStaff, rejectOrder, retryDelivery, saveLate, saveQrRules, saveScreens, saveSound, saveTimed, setAccepting, setWorkflow, stepOrder, uncollectCash } from "./orders";
+import { buyMessages, hideMessage, muteShop, saveMessagePrices, sendMessage, setBalance } from "./messages";
 import { markSeen } from "./overview";
 import { answerComplaint, countVisit, replyToReview, saveGoogle, sendComplaint, sendFeedback, writeReview } from "./reviews";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
@@ -117,6 +119,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
   stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", resolution: "error.resolution",
   goal: "error.loyalty", reward: "error.reward", freeDish: "error.reward", dayLimit: "error.dayLimit", cardNo: "loy.no.number", bill: "error.tooLong", spent: "loy.no.spent", guestCode: "loy.no.code", stamps: "error.stamps", why: "error.reason", workerPhone: "error.phone", rewardCut: "cart.newTotal",
+  howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", contact: "guard.contact", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 
@@ -156,6 +159,8 @@ const owner = async () => { const me = await getMember(); return me?.isOwner ? m
 // Accounts of a business
 export const createAccountAction = async (_: ActionResult, data: FormData) => run(await owner(), newAccount, data, createAccount);
 export const changeAccessAction = async (_: ActionResult, data: FormData) => run(await owner(), changedAccess, data, changeAccess);
+export const buyMessagesAction = async (_: ActionResult, data: FormData) => run(await owner(), messagesBuy, data, buyMessages);
+export const sendMessageAction = async (_: ActionResult, data: FormData) => run(await getMember(), messageSend, data, sendMessage);
 export const setPasswordAction = async (_: ActionResult, data: FormData) => run(await owner(), newPassword, data, setPassword);
 export const switchAccountAction = async (_: ActionResult, data: FormData) => run(await owner(), switchedAccount, data, switchAccount);
 
@@ -278,6 +283,7 @@ export const firstDetailsAction = async (_: ActionResult, data: FormData) => run
 export const saveMyDetailsAction = async (_: ActionResult, data: FormData) => run(await customer(), details, data, saveMyDetails);
 export const saveMyPhotoAction = async (_: ActionResult, data: FormData) => run(await customer(), myPhoto, data, saveMyPhoto);
 export const saveMyOffersAction = async (_: ActionResult, data: FormData) => run(await customer(), myOffers, data, saveMyOffers);
+export const muteShopAction = async (_: ActionResult, data: FormData) => run(await customer(), messageMute, data, muteShop);
 export const heartAction = async (_: ActionResult, data: FormData) => run(await customer(), heart, data, setHeart);
 export const saveAddressAction = async (_: ActionResult, data: FormData) => run(await customer(), address, data, saveAddress);
 export const chooseAddressAction = async (_: ActionResult, data: FormData) => run(await customer(), addressRef, data, chooseAddress);
@@ -451,6 +457,9 @@ export const saveFreeAction = async (_: ActionResult, data: FormData) => run(awa
 export const savePricesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), agreedPrices, data, savePrices);
 export const switchFunctionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), functionSwitch, data, switchFunction);
 export const savePriceListAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), priceList, data, savePriceList);
+export const hideMessageAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), messageHide, data, hideMessage);
+export const messageBalanceAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), messageBalance, data, setBalance);
+export const messagePricesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), messagePrices, data, saveMessagePrices);
 export const saveKlopaAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), klopaCompany, data, saveKlopa);
 export const switchVatAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), vatSwitch, data, switchVat);
 export const prepareInvoicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceMonth, data, prepareInvoices);

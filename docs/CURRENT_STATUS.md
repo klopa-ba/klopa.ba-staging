@@ -2,7 +2,7 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Of phase 8 four parts are built: reviews and complaints, promo codes, loyalty, and reports. We have not heard yet how the owners found phases 3 to 7.
+**Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Of phase 8 five parts are built: reviews and complaints, promo codes, loyalty, reports, and messages to customers. We have not heard yet how the owners found phases 3 to 7.
 
 ## In short
 
@@ -48,6 +48,8 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | No test shop has "Akcije i kodovi", "Vjernost" or "Izvještaji" in its subscription | The invented codes and loyalty cards and the reports appear only after Admin adds the service, or approves the request of the owner | Owners, when they try it |
 | A dish on sale counts online and at the table | The prototype lets the shop choose one of them for each dish (B-PROMO-1) | If shops ask for it |
 | A loyalty card on paper goes to whoever opens a profile with that phone number | We cannot check numbers without SMS. The owner sees every change in the log and can block a card | With SMS, or if it becomes a problem |
+| A bought message cannot be returned by the shop | Admin changes the number by hand and adds a line with a minus to the draft of the invoice | If shops ask for it |
+| Messages of shops arrive only inside the app | Whoever does not open Klopa does not see them. Email and push messages need a service | With emails |
 | Reports read all orders of two periods each time | Fast enough for a few thousand orders. A big shop would need daily sums | When a report opens slowly |
 | Functions of phase 2 marked "partly" | Each needs something of a later phase, such as ratings, codes or the PIN. The note in [PROGRESS.md](PROGRESS.md) says what | With that phase |
 | "Translate automatically" only knows a list of about 180 names | Other names and all descriptions are written by hand. A translation service costs money and needs a key | If shops ask for it |
@@ -60,7 +62,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | Sign-in with Google was not tried with a real Google account (C-ACCOUNT-1) | It is built and tested with an imitated Google. The button is hidden until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md) | Owners, after the next upload |
 | With Google, real names and emails of testers are in the database | Everything else in staging is invented. Only the owners and invited testers should use it | Before real customers: privacy text and legal advice |
 | Customers cannot delete their account or change their email themselves | The law asks for a way to do it | Before real customers |
-| Guests get no email or SMS about a reservation or order | The answer is only in the app, so staff should call the guest about a refusal | Messages are phase 8 |
+| Guests get no email or SMS about a reservation or order | The answer is only in the app, so staff should call the guest about a refusal | With emails |
 | Sound works only while a page of the shop is open, and after one tap on it | Browsers do not allow more. A sleeping tablet hears nothing. The order board asks for news every 8 seconds, other pages every 30 | An app or push messages, if shops need it |
 | Nobody tried many shops with open boards on the free plan | Each open board asks about 450 times an hour. Enough for 5 shops, but watch the limits of Vercel | Before more shops |
 | Anybody can reserve with an invented phone number | We cannot check numbers without SMS. Limits, manual confirmation and the block list help | If it becomes a problem |
@@ -73,7 +75,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 ## Next steps
 
 1. The owners try the new pages online, on a real phone too, and say what is different from the prototype.
-2. **Phase 8, growth.** Reviews, complaints, promo codes, loyalty and reports are done. Next, one at a time: messages, marketing.
+2. **Phase 8, growth.** Reviews, complaints, promo codes, loyalty, reports and messages are done. Next, and last: marketing, which also brings Klopa's own alerts for favourites and the record of attempts to advertise past Klopa.
 3. Later: worker PINs (B-LOYALTY-7) for a shared tablet, so the activity shows the person.
 
 ## How to work

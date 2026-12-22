@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { localTime } from "@/core/hours";
-import { fill, translator, type Lang } from "@/i18n/texts";
+import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { readNews } from "@/server/overview";
 import { Seen } from "@/ui/AdminParts";
@@ -26,7 +26,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
                 <h2>{date.format(list[0].at)}</h2>
                 <ul>{list.map((n) => (
                   <li key={n.id} className={n.fresh ? "new" : ""}>
-                    <Link className="feed-main" href={n.href}><span className={`feed-ic ${n.tone}`}><Icon name={n.icon} /></span><span className="grow"><strong>{fill(t(n.title), { n: n.n ?? "" })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}<span className="feed-text">{n.text}</span></span><time className="num">{time.format(n.at)}</time></Link>
+                    <Link className="feed-main" href={n.href}><span className={`feed-ic ${n.tone}`}><Icon name={n.icon} /></span><span className="grow"><strong>{fill(t(n.title), { n: n.n ?? "" })}</strong>{n.fresh && <> <Pill tone="amber">{t("feed.new")}</Pill></>}<span className="feed-text">{n.text}{n.many && ` (${plural(lang, n.many.n, n.many.of)})`}</span></span><time className="num">{time.format(n.at)}</time></Link>
                   </li>
                 ))}</ul>
               </div>

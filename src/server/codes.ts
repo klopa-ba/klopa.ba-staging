@@ -20,6 +20,9 @@ const working = (tx: Tx, branch: string) => tx.selectFrom("promo_codes as c").se
   .where((e) => e.or([e("c.until", "is", null), e("c.until", ">=", sql<string>`${today()}::date`)])).where(sql<boolean>`private.has_function(c.branch_id, 'promotions')`)
   .where(sql<boolean>`(c.uses_limit is null or private.code_uses(c.branch_id, c.code) < c.uses_limit)`);
 
+/** Does this code work today? Also one that the page does not show. */
+export const codeWorks = async (tx: Tx, branch: string, code: string) => Boolean(await working(tx, branch).where("c.code", "=", code).executeTakeFirst());
+
 /** Who orders: an account, a phone number, or the device at a table. */
 export type Buyer = { customer?: string; phoneKey?: string; guestHash?: string };
 async function usedBefore(tx: Tx, branch: string, code: string, who: Buyer) {

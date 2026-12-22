@@ -50,7 +50,7 @@ export function Workspace(props: Props) {
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },
     ] },
     { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop?.daily && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.languages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
-    { title: "nav.growGroup", items: [shop?.promotions && { href: `${base}/promotions`, icon: "percent", text: "biz.promotions" }, shop?.loyalty && { href: `${base}/loyalty`, icon: "gift", text: "biz.loyalty" }, shop?.google && { href: `${base}/google`, icon: "star", text: "biz.google" }, shop?.reviews && { href: `${base}/reviews`, icon: "heart", text: "biz.reviews", n: shop.unanswered }] },
+    { title: "nav.growGroup", items: [shop?.promotions && { href: `${base}/promotions`, icon: "percent", text: "biz.promotions" }, shop?.loyalty && { href: `${base}/loyalty`, icon: "gift", text: "biz.loyalty" }, shop?.google && { href: `${base}/google`, icon: "star", text: "biz.google" }, shop?.reviews && { href: `${base}/reviews`, icon: "heart", text: "biz.reviews", n: shop.unanswered }, shop?.messages && { href: `${base}/messages`, icon: "send", text: "msg.title" }] },
     { title: "nav.firmGroup", items: [
       shop?.reports && { href: `${base}/reports`, icon: "chart", text: "biz.reports" },
       shop?.cash && { href: `${base}/cash`, icon: "cash", text: "nav.cash" },
@@ -62,7 +62,7 @@ export function Workspace(props: Props) {
   ] : [
     { items: [{ href: "/", icon: "grid", text: "adm.overview" }] },
     { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }, { href: "/invoices", icon: "receipt", text: "adm.invoices" }, { href: "/plans", icon: "percent", text: "adm.plans" }] },
-    { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }, { href: "/complaints", icon: "flag", text: "adm.complaints", n: props.complaints }] },
+    { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }, { href: "/complaints", icon: "flag", text: "adm.complaints", n: props.complaints }, { href: "/messages", icon: "send", text: "msg.title" }] },
     { title: "nav.systemGroup", items: [{ href: "/accounts", icon: "users", text: "accounts.title" }, { href: "/catalog", icon: "tags", text: "cat.title" }, { href: "/settings", icon: "gear", text: "plat.title" }, { href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "flag", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
   ];
 

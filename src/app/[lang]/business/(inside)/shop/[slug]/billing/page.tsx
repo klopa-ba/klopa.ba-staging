@@ -15,7 +15,7 @@ import { Pill, WorkTitle } from "@/ui/kit";
 
 export const instant = false; // private page: read fresh for each person
 
-const ICON: Record<string, IconName> = { languages: "globe", orders: "bike", tables: "qr", reservations: "calendar", loyalty: "gift", campaigns: "percent", reviews: "star", reports: "chart", google: "star", promotions: "percent", daily: "clock", cash: "cash" };
+const ICON: Record<string, IconName> = { languages: "globe", orders: "bike", tables: "qr", reservations: "calendar", loyalty: "gift", campaigns: "percent", reviews: "star", reports: "chart", google: "star", promotions: "percent", daily: "clock", cash: "cash", messages: "send" };
 
 /** What the shop pays, what it can ask for and its invoices. Only for the owner. */
 export default async function BillingPage(props: ShopProps) {

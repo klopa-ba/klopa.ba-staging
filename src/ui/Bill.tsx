@@ -17,7 +17,7 @@ const signed = (n: number) => (n < 0 ? `−${formatMoney(-n)}` : formatMoney(n))
 export function BillRows({ lang, lines, rate, sum, beside }: { lang: Lang; lines: BillLine[]; rate: number; sum?: { net: number; vat: number; total: number }; beside?: (line: BillLine, n: number) => ReactNode }) {
   const t = translator(lang), s = sum ?? totals(lines, rate), row = (name: string, value: number, look: string) => <div className={`bill-row ${look}`}><span>{name}</span><small /><b className="num">{signed(value)}</b></div>;
   const about = (l: BillLine) => {
-    if (l.kind === "manual") return "";
+    if (l.kind === "manual" || l.kind === "messages") return "";
     const dates = l.days === l.of ? "" : `${dateText(l.from)} – ${dateText(l.until)}, ${fill(t("bill.days"), { a: l.days, b: l.of })}`;
     const free = l.paid === l.days ? "" : l.paid ? fill(t("bill.partFree"), { n: plural(lang, l.days - l.paid, "days") }) : t("bill.free");
     return [dates, free].filter(Boolean).join(". ");
@@ -25,7 +25,7 @@ export function BillRows({ lang, lines, rate, sum, beside }: { lang: Lang; lines
   return (
     <div className="bill">
       {lines.map((l, n) => (
-        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}</span><small className="num">{l.kind !== "manual" && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
+        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : l.kind === "messages" ? `${t("msg.title")} (${plural(lang, l.count, "messages")})` : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}</span><small className="num">{"price" in l && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
       ))}
       {!lines.length && <p className="muted sm">{t("bill.empty")}</p>}
       {rate > 0 && <>{row(t("bill.net"), s.net, "sub")}{row(fill(t("bill.vat"), { n: rate }), s.vat, "sub")}</>}

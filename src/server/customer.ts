@@ -12,6 +12,7 @@ import { NotAllowed, Refused } from "./accounts";
 import { auth } from "./auth";
 import { allowed, visitorAddress } from "./limits";
 import { adoptCards } from "./loyalty";
+import { markMessagesRead } from "./messages";
 
 /* Sign-in and profile of a customer. Customers have no rights in the database, so every function here works only with the id
    of the person who is signed in (getCustomer in access.ts). Staff and Admin accounts cannot be opened this way. */
@@ -69,7 +70,11 @@ export const saveMyDetails = (me: string, d: z.output<typeof details>) =>
   }));
 export const saveMyPhoto = (me: string, d: { photo: string | null }) => systemDb().updateTable("customers").set({ photo: d.photo }).where("user_id", "=", me).execute();
 export const saveMyOffers = (me: string, d: { on: boolean }) => systemDb().updateTable("customers").set({ offers: d.on }).where("user_id", "=", me).execute();
-export const markMySeen = (me: string) => systemDb().updateTable("customers").set({ seen_at: new Date() }).where("user_id", "=", me).execute();
+/** Also counts the messages of shops as opened. */
+export async function markMySeen(me: string) {
+  await systemDb().updateTable("customers").set({ seen_at: new Date() }).where("user_id", "=", me).execute();
+  await markMessagesRead(me);
+}
 
 // ---------- Favourite shops ----------
 export async function setHeart(me: string, d: z.output<typeof heart>) {

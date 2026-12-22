@@ -17,6 +17,7 @@
 | `tests/delivery.test.ts` | Zones (inside, border, overlap, too far, two windows at once), prices, addresses of only the own account, ordering with fee and minimum and everything that is refused, all steps of the driver and what a driver cannot reach, failed delivery, delivery by phone, cash, the new filters |
 | `tests/billing-rules.test.ts` | Months, days, free periods, VAT, changes of a package, agreed prices, suspended shops and the file for Excel. All amounts are calculated by hand |
 | `tests/billing.test.ts` | The invoices of a month for all test shops against a manual calculation, numbers without gaps, a sent invoice cannot change, paid and late, requests of the owner, functions on and off, and who may see and change what |
+| `tests/reviews.test.ts` | One review for each completed order, replies, rating in search, complaints and their answers, the Google link and its reminder, private messages, and who may see and change what |
 | `tests/photo.test.ts` | Only small, real JPEG pictures without camera data are accepted |
 | `tests/find.test.ts` | Home search: each filter, filters together, the remembered town |
 | `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |

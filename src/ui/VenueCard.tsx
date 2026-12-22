@@ -7,7 +7,7 @@ import type { searchShops } from "@/server/shops";
 import { Heart } from "./Heart";
 import { Icon } from "./Icon";
 import type { Half } from "./SignIn";
-import { Cover, Pill, say, SERVICE_ICON, VenueLogo } from "./kit";
+import { Cover, Pill, say, SERVICE_ICON, Stars, VenueLogo } from "./kit";
 
 export type FoundShop = Awaited<ReturnType<typeof searchShops>>["shops"][number] & { until: string | null };
 /** Who looks at the cards: their favourites, or a guest. */
@@ -22,7 +22,7 @@ export function VenueCard({ lang, shop: s, viewer, far, free }: { lang: Lang; sh
       <Cover shop={s} size="small" />
       <div className="badges">{!s.until && <Pill tone="red">{t("venue.closed")}</Pill>}</div>
       <div className="body">
-        <div className="row"><VenueLogo shop={s} small /><div className="grow"><h3><Link href={`/shop/${s.slug}`}>{s.name}</Link></h3><small>{s.types[0] ? `${say(lang, s.types[0])}, ` : ""}{s.city}</small></div></div>
+        <div className="row"><VenueLogo shop={s} small /><div className="grow"><h3><Link href={`/shop/${s.slug}`}>{s.name}</Link></h3><small>{s.types[0] ? `${say(lang, s.types[0])}, ` : ""}{s.city}</small></div>{(takesOrders(s) || s.rating.n > 0) && <span className="sm"><Stars lang={lang} rating={s.rating} /></span>}</div>
         <div className="meta">{s.until && <span><Icon name="clock" />{t("hours.openNow")} {s.until}</span>}{takesOrders(s) && <span><Icon name="clock" />{fill(t("venue.about"), { n: r && !r.out ? r.minutes : s.prep_minutes })}</span>}{km !== null && <span><Icon name="pin" />{kmText(km)} km</span>}
           {r && (r.out ? <span><Icon name="bike" />{t("zone.notHere")}</span> : <><span><Icon name="bike" />{r.zone ? formatMoney(r.fee) : fill(t("venue.from"), { n: formatMoney(r.fee) })}</span><span>{fill(t("venue.min"), { n: formatMoney(r.min) })}</span></>)}
           {s.services.filter((k) => k !== "delivery").map((k) => <span key={k}><Icon name={SERVICE_ICON[k]} />{t(`service.${k as "menu"}`)}</span>)}</div>

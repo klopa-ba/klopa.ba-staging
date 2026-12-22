@@ -185,6 +185,19 @@ export interface ClosedDays {
   label: Generated<string>;
 }
 
+export interface Complaints {
+  id: Generated<string>;
+  order_id: string;
+  branch_id: string;
+  customer_id: string | null;
+  subject: string;
+  text: string;
+  at: GeneratedTimestamp;
+  status: Generated<string>;
+  resolution: Generated<string>;
+  answered_at: Timestamp | null;
+}
+
 export interface Credentials {
   id: string;
   account_id: string;
@@ -295,6 +308,15 @@ export interface Favourites {
   created_at: GeneratedTimestamp;
 }
 
+export interface Feedback {
+  id: Generated<string>;
+  branch_id: string;
+  at: GeneratedTimestamp;
+  text: string;
+  name: Generated<string>;
+  phone: Generated<string>;
+}
+
 export interface FloorPlans {
   branch_id: string;
   floors: unknown;
@@ -311,6 +333,12 @@ export interface FoodTypes {
   arts: string[];
   active: Generated<boolean>;
   position: Generated<number>;
+}
+
+export interface GoogleReviews {
+  branch_id: string;
+  link: Generated<string>;
+  remind: Generated<boolean>;
 }
 
 export interface Invoices {
@@ -541,6 +569,19 @@ export interface RateLimits {
   until: Timestamp;
 }
 
+export interface Reviews {
+  id: Generated<string>;
+  order_id: string;
+  branch_id: string;
+  customer_id: string | null;
+  name: string;
+  stars: number;
+  text: Generated<string>;
+  at: GeneratedTimestamp;
+  reply: Generated<string>;
+  replied_at: Timestamp | null;
+}
+
 export interface ServiceHistory {
   id: Generated<string>;
   branch_id: string;
@@ -580,6 +621,13 @@ export interface ShopBilling {
   branch_id: string;
   free_until: string | null;
   functions_off: Generated<string[]>;
+}
+
+export interface ShopCounts {
+  branch_id: string;
+  day: string;
+  what: string;
+  n: Generated<number>;
 }
 
 export interface ShopCrm {
@@ -692,6 +740,7 @@ export interface Database {
   cash_days: CashDays;
   cities: Cities;
   closed_days: ClosedDays;
+  complaints: Complaints;
   credentials: Credentials;
   cuisine_types: CuisineTypes;
   customer_addresses: CustomerAddresses;
@@ -701,8 +750,10 @@ export interface Database {
   dish_prices: DishPrices;
   dishes: Dishes;
   favourites: Favourites;
+  feedback: Feedback;
   floor_plans: FloorPlans;
   food_types: FoodTypes;
+  google_reviews: GoogleReviews;
   invoices: Invoices;
   memberships: Memberships;
   menu_categories: MenuCategories;
@@ -721,11 +772,13 @@ export interface Database {
   platform_admins: PlatformAdmins;
   platform_settings: PlatformSettings;
   rate_limits: RateLimits;
+  reviews: Reviews;
   service_history: ServiceHistory;
   service_prices: ServicePrices;
   service_requests: ServiceRequests;
   sessions: Sessions;
   shop_billing: ShopBilling;
+  shop_counts: ShopCounts;
   shop_crm: ShopCrm;
   shop_notes: ShopNotes;
   shop_seen: ShopSeen;

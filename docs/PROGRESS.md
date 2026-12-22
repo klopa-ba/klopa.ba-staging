@@ -7,14 +7,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | Phase | Done | Partly | Not started | All |
 |---|---|---|---|---|
 | 1 | 5 | 1 | 0 | 6 |
-| 2 | 44 | 14 | 0 | 58 |
+| 2 | 46 | 12 | 0 | 58 |
 | 3 | 25 | 3 | 0 | 28 |
 | 4 | 46 | 3 | 0 | 49 |
 | 5 | 18 | 5 | 0 | 23 |
 | 6 | 8 | 0 | 0 | 8 |
 | 7 | 16 | 1 | 0 | 17 |
-| 8 | 0 | 1 | 38 | 39 |
-| **All** | 162 | 28 | 38 | 228 |
+| 8 | 7 | 1 | 31 | 39 |
+| **All** | 171 | 26 | 31 | 228 |
 
 10 functions are not needed in staging and are not counted. Their note says why.
 
@@ -26,14 +26,14 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-HOME-2 | Search | 2 | Done | Done |  |
 | C-HOME-3 | Choose a town | 2 | Partly | Done | From a list and remembered. For a signed-in customer the town of the own address counts. Not from the visitor's address. |
 | C-HOME-4 | Business types and food rows | 2 | Done | Done |  |
-| C-HOME-5 | Quick filters and filter window | 2 | Partly | Done | Only the rating is missing, it comes with reviews (phase 8). The distance needs a saved address. |
+| C-HOME-5 | Quick filters and filter window | 2 | Done | Done | The distance needs a saved address. |
 | C-HOME-6 | Clear filters | 2 | Done | Done |  |
-| C-HOME-7 | Sorting | 2 | Partly | Done | Only best rated is missing, it comes with reviews (phase 8). |
+| C-HOME-7 | Sorting | 2 | Done | Done |  |
 | C-HOME-8 | Sliding rows | 8 | – | – |  |
 | C-HOME-9 | Banners | 8 | – | – |  |
 | C-HOME-10 | Favourite shop | 5 | Done | Done |  |
 | C-HOME-11 | Shop outside the marketplace | 2 | Done | Done |  |
-| C-SHOP-1 | Shop page | 2 | Partly | Partly | No rating, notice and reviews. |
+| C-SHOP-1 | Shop page | 2 | Partly | Partly | The notice of the shop is missing. |
 | C-SHOP-2 | Service links | 2 | Done | Done |  |
 | C-SHOP-3 | Menu only | 2 | Done | Done |  |
 | C-SHOP-4 | Search the menu | 2 | Done | Done |  |
@@ -44,7 +44,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-SHOP-9 | Share the shop | 2 | Done | Done |  |
 | C-SHOP-10 | Closed or paused | 2 | Done | Done |  |
 | C-SHOP-11 | Delivery zones | 6 | Done | Done |  |
-| C-SHOP-12 | Reviews | 8 | – | – |  |
+| C-SHOP-12 | Reviews | 8 | Done | Done |  |
 | C-SHOP-13 | Public promo codes | 8 | – | – |  |
 | C-DISH-1 | Dish window | 2 | Done | Done |  |
 | C-DISH-2 | Sizes and extras | 4 | Done | Done |  |
@@ -67,8 +67,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-ORDER-3 | Declined order | 5 | Done | Done |  |
 | C-ORDER-4 | My orders | 5 | Done | Done |  |
 | C-ORDER-5 | Order again | 5 | Done | Done |  |
-| C-ORDER-6 | Write a review | 8 | – | – |  |
-| C-ORDER-7 | Complaint | 8 | – | – |  |
+| C-ORDER-6 | Write a review | 8 | Done | Done |  |
+| C-ORDER-7 | Complaint | 8 | Done | Done |  |
 | C-TABLE-1 | Scan a table code | 4 | Done | Done |  |
 | C-TABLE-2 | Table session | 4 | Done | Done |  |
 | C-TABLE-3 | Call the waiter or ask for the bill | 4 | Done | Done |  |
@@ -90,8 +90,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-ACCOUNT-6 | Offers on or off | 8 | Partly | Done | The choice is saved. Shops do not send offers yet (phase 8). |
 | C-ACCOUNT-7 | Addresses | 6 | Done | Done |  |
 | C-LOYALTY-1 | Loyalty card | 8 | – | – |  |
-| C-LOYALTY-2 | Rate the shop | 8 | – | – |  |
-| C-LOYALTY-3 | Notifications | 5 | Partly | Done | Orders and reservations. Offers come with phase 8. |
+| C-LOYALTY-2 | Rate the shop | 8 | Done | Done |  |
+| C-LOYALTY-3 | Notifications | 5 | Partly | Done | Orders, reservations, replies to reviews and resolved complaints. Offers come with phase 8. |
 | C-LOYALTY-4 | Turn off one shop | 8 | – | – |  |
 | C-PARTNER-1 | Registration form | 2 | Done | Done |  |
 
@@ -99,7 +99,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 
 | No. | Function | Phase | Works | Looks | What is missing |
 |---|---|---|---|---|---|
-| B-HOME-1 | Home page | 4 | Partly | Partly | Shows orders and reservations of today, best-selling dishes, menu and hours. Revenue charts and ratings come with phase 8. |
+| B-HOME-1 | Home page | 4 | Partly | Partly | Shows orders and reservations of today, the rating, best-selling dishes, menu and hours. Revenue charts come with phase 8. |
 | B-HOME-2 | Choose the shop | 1 | Done | Done |  |
 | B-HOME-3 | Menu on a phone | 1 | Done | Done |  |
 | B-HOME-4 | Accept orders on or off | 4 | Done | Done |  |
@@ -197,8 +197,8 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-LOYALTY-5 | Activity log | 8 | – | – |  |
 | B-LOYALTY-6 | Warnings | 8 | – | – |  |
 | B-LOYALTY-7 | Workers and PINs | 1 | Partly | Partly | Real accounts with a password replace the list. The PIN for a shared tablet comes later. |
-| B-GROW-1 | Google review link | 8 | – | – |  |
-| B-GROW-2 | Reviews | 8 | – | – |  |
+| B-GROW-1 | Google review link | 8 | Done | Done | Works when the service “Google reviews” is in the subscription. Only the owner reads private messages. |
+| B-GROW-2 | Reviews | 8 | Done | Done | A reply is written once and cannot be changed. |
 | B-GROW-3 | Buy messages | 8 | – | – |  |
 | B-GROW-4 | Send a message | 8 | – | – |  |
 | B-GROW-5 | Ask for a paid place | 8 | – | – |  |
@@ -212,7 +212,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-SETTINGS-3 | Opening hours | 2 | Done | Done |  |
 | B-SETTINGS-4 | Holidays | 2 | Done | Done |  |
 | B-SETTINGS-5 | Waiting limits | 4 | Done | Done |  |
-| B-SETTINGS-6 | Notifications | 4 | Partly | Done | Orders, calls and reservations. Messages come with phase 8. |
+| B-SETTINGS-6 | Notifications | 4 | Partly | Done | Orders, calls, reservations, reviews and complaints. Messages come with phase 8. |
 
 ## Admin portal
 
@@ -220,7 +220,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 |---|---|---|---|---|---|
 | A-HOME-1 | Overview | 2 | Partly | Done | Turnover, Klopa's income and completed orders exist. The list of shops is by number of changes, not by turnover. Income from ads comes in phase 8. |
 | A-HOME-2 | All orders | 4 | Done | Done |  |
-| A-HOME-3 | Notifications | 2 | Partly | Done | Registrations, new shops and customers, requests for services and subscriptions, reminders. The other kinds come in phase 8. |
+| A-HOME-3 | Notifications | 2 | Partly | Done | Registrations, new shops and customers, requests, reminders, complaints and bad reviews. The other kinds come in phase 8. |
 | A-SHOPS-1 | List of shops | 2 | Done | Done |  |
 | A-SHOPS-2 | Add a shop | 2 | Done | Done |  |
 | A-SHOPS-3 | Approve, reject, suspend, activate | 2 | Done | Done |  |
@@ -235,7 +235,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-PACKAGE-2 | Free until a date | 7 | Done | Done |  |
 | A-PACKAGE-3 | Agreed prices | 7 | Done | Done |  |
 | A-PACKAGE-4 | Answer a request | 7 | Done | Done |  |
-| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages and cash. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
+| A-PACKAGE-5 | Switch functions on or off | 7 | Partly | Done | Daily offer, menu languages, cash and Google reviews. Orders, tables and reservations are changed in the shop services. The other functions come in phase 8. |
 | A-CRM-1 | Notes | 2 | Done | Done |  |
 | A-CRM-2 | Reminder | 2 | Done | Done |  |
 | A-INVOICES-1 | Invoices of a month | 7 | Done | Done |  |
@@ -246,7 +246,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | A-INVOICES-6 | Price list | 7 | Done | Done |  |
 | A-CUSTOMERS-1 | Customers | 3 | Done | Done |  |
 | A-CUSTOMERS-2 | Block or unblock | 3 | Done | Done |  |
-| A-CUSTOMERS-3 | Complaints | 8 | – | – |  |
+| A-CUSTOMERS-3 | Complaints | 8 | Done | Done |  |
 | A-MARKETING-1 | Overview | 8 | – | – |  |
 | A-MARKETING-2 | Requests | 8 | – | – |  |
 | A-MARKETING-3 | Positions | 8 | – | – |  |

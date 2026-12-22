@@ -28,6 +28,8 @@
 - Customers can also sign in with Google (`src/server/google.ts`). Google must confirm the email. The sign-in works once and only in the browser that started it, and returns only to our own pages. Accounts of staff and Admin, and accounts that are turned off, are refused.
 - **An account that has used Google cannot be opened with the code** while codes are on the screen. The first Google sign-in ends all other sessions of that account, because somebody else may have opened it with a code before. What was saved in the profile until then stays.
 - With Google, real names and emails come into the database. We save no picture and no Google tokens.
+- The link for Google reviews must lead to a real Google address (`googleLink` in `src/core/reviews.ts`), so a shop cannot send guests to another site.
+- Private messages of guests are protected by PostgreSQL: only the owner of the shop can read them, not Admin.
 - One phone number belongs to one customer. We cannot check the number without SMS.
 - Staff and customers stay signed in for 30 days, Admin for 12 hours.
 - Admin also needs a code from an authenticator app. Online, nothing opens before that is set up. On our own computers it can be skipped.

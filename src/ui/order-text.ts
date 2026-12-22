@@ -8,5 +8,7 @@ import { timeLabel } from "@/i18n/when";
 /** "K-1005", and for a call the table and what the guest wants. */
 export const orderTitle = (lang: Lang, o: { kind: string; number: number | null; table: string }) => (o.kind === "order" ? orderNo(o.number) : `${fill(translator(lang)("table.n"), { n: o.table })} · ${translator(lang)(`kind.${o.kind}` as TextKey)}`);
 export const orderGuest = (lang: Lang, o: { name: string }) => o.name || translator(lang)("order.guest");
+/** "22.12.2026." */
+export const dateText = (at: number) => `${localTime(new Date(at)).day.split("-").reverse().map(Number).join(".")}.`;
 /** "21.12.2026. 18:45", the same on the server and in every browser. */
-export const orderDate = (at: number) => `${localTime(new Date(at)).day.split("-").reverse().map(Number).join(".")}. ${timeLabel(at)}`;
+export const orderDate = (at: number) => `${dateText(at)} ${timeLabel(at)}`;

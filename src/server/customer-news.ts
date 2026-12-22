@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { sql } from "kysely";
 import { MIN } from "@/core/hours";
 import { orderNo } from "@/core/orders";
 import type { TextKey } from "@/i18n/texts";
@@ -11,9 +12,9 @@ import { myReservations } from "./guest-bookings";
 
 /* The bell of a customer: what happened with the orders and reservations in the last 30 days. It is read from the records themselves. */
 
-const DAYS = 30, SOON = 120 * MIN;
+const DAYS = 30, SOON = 120 * MIN, LATER = 60 * MIN;
 export type CustomerNews = { id: string; at: number; kind: "orders" | "offers"; icon: IconName; tone: Tone; title: TextKey; shop: string; href: string; fresh: boolean;
-  order?: string; reason?: string | null; reasonText?: string; booking?: { at: number; guests: number; reason: string | null } };
+  /** Written by a person: an answer of the shop or of Klopa. */ text?: string; textKey?: TextKey; order?: string; reason?: string | null; reasonText?: string; booking?: { at: number; guests: number; reason: string | null } };
 const ICON: Record<string, IconName> = { accepted: "receipt", ready: "bag", delivering: "bike", completed: "check", rejected: "x", noshow: "x" };
 
 export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
@@ -28,6 +29,15 @@ export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
     const bad = step === "rejected" || step === "noshow", title = step === "completed" ? (s.channel === "tables" ? "feed.done.dinein" : s.channel === "delivery" ? "feed.done.delivery" : "feed.done.pickup") : step === "ready" && s.channel === "tables" ? "track.now.readyTable" : `track.now.${step}` as TextKey;
     return [{ id: s.id, at: s.at.getTime(), kind: "orders", icon: ICON[step], tone: bad ? "red" : "green", title, shop: s.shop, order: orderNo(s.number), reason: step === "rejected" ? s.reason : null, reasonText: step === "rejected" ? s.reason_text : "", href: `/order/${s.order}`, fresh: s.at.getTime() > seen }];
   });
+  const replies = await systemDb().selectFrom("reviews as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "r.replied_at", "r.reply", "r.order_id", "b.name"]).where("r.customer_id", "=", me.id).where("r.replied_at", ">", from).execute();
+  const solved = await systemDb().selectFrom("complaints as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "c.answered_at", "c.resolution", "c.order_id", "b.name"]).where("c.customer_id", "=", me.id).where("c.answered_at", ">", from).execute();
+  // An hour after the order, if the shop wants it and has a Google link.
+  const ask = await systemDb().selectFrom("orders as o").innerJoin("branches as b", "b.id", "o.branch_id").innerJoin("google_reviews as g", "g.branch_id", "b.id").select(["o.id", "o.closed_at", "b.name", "b.slug"])
+    .where("o.customer_id", "=", me.id).where("o.kind", "=", "order").where("o.status", "=", "completed").where("o.closed_at", ">", from).where("o.closed_at", "<=", new Date(now - LATER)).where("b.status", "=", "active").where("g.remind", "=", true).where("g.link", "<>", "").where(sql<boolean>`private.has_function(b.id, 'google')`).execute();
+  const say = (id: string, at: number, icon: IconName, tone: Tone, title: TextKey, shop: string, href: string, more: Partial<CustomerNews>) => news.push({ id, at, kind: "orders", icon, tone, title, shop, href, fresh: at > seen, ...more });
+  for (const r of replies) say(`${r.id}v`, r.replied_at!.getTime(), "star", "amber", "feed.reply", r.name, `/order/${r.order_id}`, { text: r.reply });
+  for (const c of solved) say(`${c.id}c`, c.answered_at!.getTime(), "flag", "blue", "feed.complaintDone", c.name, `/order/${c.order_id}`, { text: c.resolution });
+  for (const o of ask) say(`${o.id}g`, o.closed_at!.getTime() + LATER, "star", "amber", "feed.rate", o.name, `/shop/${o.slug}/rate`, { textKey: "feed.rateText" });
   for (const b of await myReservations()) {
     const add = (id: string, at: number, title: TextKey, icon: IconName, tone: Tone) => { if (at > from.getTime() && at <= now) news.push({ id: b.id + id, at, kind: "orders", icon, tone, title, shop: b.shop.name, href: "/orders", fresh: at > seen, booking: { at: b.at, guests: b.guests, reason: b.reason } }); };
     if (b.answeredAt && b.yes) add("y", b.answeredAt, "feed.bookYes", "calendar", "green");

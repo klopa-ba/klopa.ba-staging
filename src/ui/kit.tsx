@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatMoney, type Label } from "@/core/menu";
+import { avgText, type ComplaintStatus, type Rating } from "@/core/reviews";
 import { translator, type Lang } from "@/i18n/texts";
 import { Art, Icon, type IconName } from "./Icon";
 import { Photo } from "./Photo";
@@ -50,6 +51,12 @@ export function LabelPills({ dish: d, lang }: { dish: Labelled; lang: Lang }) {
 export const Price = ({ dish: d, lang }: { dish: { price: number; old_price: number | null }; lang: Lang }) => (
   <>{formatMoney(d.price)}{d.old_price ? <> <s aria-label={`${translator(lang)("menu.was")} ${formatMoney(d.old_price)}`}>{formatMoney(d.old_price)}</s></> : null}</>
 );
+
+/** "★ 4,8 (12)", or that the shop is new. */
+export const Stars = ({ lang, rating: r }: { lang: Lang; rating: Rating }) => (r.n ? <span><span className="stars">★ {avgText(lang, r.avg)}</span> <span className="muted">({r.n})</span></span> : <span className="muted">{translator(lang)("venue.new")}</span>);
+export const StarRow = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${n}/5`}>{"★".repeat(n)}{"☆".repeat(5 - n)}</span>;
+
+export const COMPLAINT_TONE: Record<ComplaintStatus, Tone> = { open: "red", progress: "amber", resolved: "green" };
 
 export const SERVICE_ICON: Record<string, IconName> = { menu: "menu", reservations: "calendar", tables: "table", pickup: "bag", delivery: "bike" };
 export const STATUS_TONE: Record<string, Tone> = { active: "green", pending: "amber", suspended: "red", rejected: "" };

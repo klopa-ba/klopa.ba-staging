@@ -255,6 +255,23 @@ Who may do what: admin adds towns (INSERT, app_member); admin changes towns (UPD
 
 Who may do what: everybody reads closed days of active shops (SELECT, anon, authenticated); manager adds closed days (INSERT, app_member); manager deletes closed days (DELETE, app_member); staff read closed days (SELECT, app_member).
 
+## complaints
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `order_id` | uuid | no | UNIQUE (order_id); FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `customer_id` | uuid | yes | FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `subject` | text | no | CHECK ((subject = ANY (ARRAY['missing'::text, 'late'::text, 'wrong'::text, 'cash'::text, 'quality'::text, 'outside'::text]))) | "outside": the shop asked the customer to order without Klopa. The shop does not see this kind. |
+| `text` | text | no | CHECK (((length(text) >= 5) AND (length(text) <= 400))) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `status` | text | no | CHECK (((status = 'resolved'::text) = (answered_at IS NOT NULL))); CHECK (((status <> 'resolved'::text) OR (length(resolution) >= 3))); CHECK ((status = ANY (ARRAY['open'::text, 'progress'::text, 'resolved'::text]))) |  |
+| `resolution` | text | no | CHECK (((status <> 'resolved'::text) OR (length(resolution) >= 3))); CHECK ((length(resolution) <= 400)) |  |
+| `answered_at` | timestamp with time zone | yes | CHECK (((status = 'resolved'::text) = (answered_at IS NOT NULL))) |  |
+
+Who may do what: admin answers complaints (UPDATE, app_member); admin reads complaints, the shop most of them (SELECT, app_member).
+
 ## credentials
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -401,6 +418,19 @@ Who may do what: daily offer only when it is on (SELECT, anon, authenticated); e
 
 Who may do what: closed for everybody except the server.
 
+## feedback
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+| `text` | text | no | CHECK (((length(text) >= 5) AND (length(text) <= 400))) |  |
+| `name` | text | no | CHECK ((length(name) <= 60)) |  |
+| `phone` | text | no | CHECK ((length(phone) <= 20)) |  |
+
+Who may do what: only the owner reads messages (SELECT, app_member).
+
 ## floor_plans
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -426,6 +456,16 @@ Who may do what: manager adds the plan (INSERT, app_member); manager changes the
 | `position` | integer | no |  |  |
 
 Who may do what: admin adds food types (INSERT, app_member); admin changes food types (UPDATE, app_member); admin deletes food types (DELETE, app_member); everybody reads active food types (SELECT, anon, authenticated); members read food types (SELECT, app_member).
+
+## google_reviews
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `link` | text | no | CHECK (((link = ''::text) OR ((link ~~ 'https://%'::text) AND (length(link) <= 500)))) |  |
+| `remind` | boolean | no |  | One notification in the app, an hour after a completed order. |
+
+Who may do what: everybody opens the link of an active shop (SELECT, anon, authenticated); manager adds the link (INSERT, app_member); manager changes the link (UPDATE, app_member); manager reads the link (SELECT, app_member).
 
 ## invoices
 
@@ -801,7 +841,7 @@ Who may do what: own admin right (SELECT, app_member).
 | `no_show_limit` | integer | no | CHECK (((no_show_limit >= 1) AND (no_show_limit <= 20))) |  |
 | `approve_new` | boolean | no |  | False: a shop that Admin makes is active at once. |
 | `english` | boolean | no |  |  |
-| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text, 'distance'::text, 'free'::text, 'delivery'::text])) | Filters of the home page that guests do not see. |
+| `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text, 'distance'::text, 'free'::text, 'delivery'::text, 'rating'::text])) | Filters of the home page that guests do not see. |
 
 Who may do what: admin changes the rules (UPDATE, app_member); everybody reads the public switches (SELECT, anon, authenticated); members read the rules (SELECT, app_member).
 
@@ -814,6 +854,23 @@ Who may do what: admin changes the rules (UPDATE, app_member); everybody reads t
 | `until` | timestamp with time zone | no |  |  |
 
 Who may do what: closed for everybody except the server.
+
+## reviews
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `order_id` | uuid | no | UNIQUE (order_id); FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
+| `customer_id` | uuid | yes | FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `name` | text | no | CHECK (((length(name) >= 1) AND (length(name) <= 60))) | As guests see it: the first name and one letter, "Ana M.". A copy. |
+| `stars` | integer | no | CHECK (((stars >= 1) AND (stars <= 5))) |  |
+| `text` | text | no | CHECK ((length(text) <= 300)) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `reply` | text | no | CHECK (((reply = ''::text) = (replied_at IS NULL))); CHECK ((length(reply) <= 300)) | The answer of the shop. It is written once. |
+| `replied_at` | timestamp with time zone | yes | CHECK (((reply = ''::text) = (replied_at IS NULL))) |  |
+
+Who may do what: everybody reads reviews of active shops (SELECT, anon, authenticated); manager answers once (UPDATE, app_member); manager reads reviews (SELECT, app_member).
 
 ## service_history
 
@@ -872,9 +929,20 @@ Who may do what: closed for everybody except the server.
 |---|---|---|---|---|
 | `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `free_until` | date | yes |  | The last free day. Without a row there is no free period. |
-| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text])) | Functions that Admin switched off although they are paid. |
+| `functions_off` | text[] | no | CHECK ((functions_off <@ ARRAY['daily'::text, 'languages'::text, 'cash'::text, 'google'::text])) | Functions that Admin switched off although they are paid. |
 
 Who may do what: admin changes the free period (UPDATE, app_member); admin sets the free period (INSERT, app_member); owner and admin read the free period (SELECT, app_member).
+
+## shop_counts
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, day, what); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `day` | date | no | PRIMARY KEY (branch_id, day, what) |  |
+| `what` | text | no | PRIMARY KEY (branch_id, day, what); CHECK ((what = ANY (ARRAY['rate'::text, 'google'::text]))) |  |
+| `n` | integer | no | CHECK ((n >= 0)) |  |
+
+Who may do what: manager reads the numbers (SELECT, app_member).
 
 ## shop_crm
 

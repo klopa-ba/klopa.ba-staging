@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
 import { currentIn, freeFrom, lowestFee, lowestMin, zoneAt } from "@/core/delivery";
+import { takesOrders } from "@/core/find";
 import { formatMoney } from "@/core/menu";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
@@ -12,14 +13,16 @@ import { delivers, myAddresses } from "@/server/delivery";
 import { guestBox } from "@/server/guest-bookings";
 import { tableState } from "@/server/guest-orders";
 import { getGuestShop } from "@/server/guest-shop";
+import { readShopReviews } from "@/server/reviews";
 import { CopyLink } from "@/ui/CopyLink";
 import { LangPick } from "@/ui/LangPick";
 import { SiteFrame } from "@/ui/frames";
 import { BookBox } from "@/ui/GuestBookings";
 import { Heart } from "@/ui/Heart";
 import { Icon } from "@/ui/Icon";
-import { Cover, Pill, VenueLogo } from "@/ui/kit";
+import { Cover, Pill, StarRow, Stars, VenueLogo } from "@/ui/kit";
 import { MenuView } from "@/ui/MenuView";
+import { dateText } from "@/ui/order-text";
 import { TableBar } from "@/ui/TableBar";
 import { WayPicker, type Way } from "@/ui/WayPicker";
 import { ZoneTable } from "@/ui/Zones";
@@ -38,7 +41,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
   await connection();
   const t = translator(lang), shop = await getGuestShop((await params).slug, lang);
   if (!shop) notFound();
-  const [box, table, me] = await Promise.all([guestBox(shop.slug), tableState(shop.slug), getCustomer()]), hearts = await myFavourites(me?.ready ? me.id : undefined), pickup = shop.services.includes("pickup"), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
+  const [box, table, me] = await Promise.all([guestBox(shop.slug), tableState(shop.slug), getCustomer()]), [hearts, reviews] = await Promise.all([myFavourites(me?.ready ? me.id : undefined), readShopReviews(shop.id)]), pickup = shop.services.includes("pickup"), now = new Date(), { weekday, day } = localTime(now), until = openUntil(shop.hours, shop.closedDays.map((c) => c.day), now);
   // The address in the town of this shop decides what a delivery costs.
   const rides = delivers(shop.services, shop.area), online = !table && (pickup || rides), mine = await myAddresses(me?.ready ? me.id : undefined), here = currentIn(mine, shop.city_id), zone = rides ? zoneAt(shop.area, here?.at) : null, free = zone ? zone.free : freeFrom(shop.area);
   const ways: Way[] = [...(rides ? ["delivery" as const] : []), ...(pickup ? ["pickup" as const] : [])], off = ways.filter((w) => shop.paused.includes(w));
@@ -55,6 +58,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
             <div className="row wrap"><h1>{shop.name}</h1><Pill tone={until ? "green" : "red"}>{until ? `${t("hours.openNow")} ${until}` : t("venue.closed")}</Pill></div>
             <p>{lang === "en" ? shop.description_en || shop.description_bs : shop.description_bs}</p>
             <div className="meta">
+              {(takesOrders(shop) || reviews.rating.n > 0) && <Stars lang={lang} rating={reviews.rating} />}
               <span><Icon name="pin" />{shop.address}, {shop.city}</span>
               <span><Icon name="phone" /><a href={`tel:${phone}`}>{shop.phone}</a></span>
               {shop.hours.length > 0 && <span><Icon name="clock" />{today ? `${t("venue.today")} ${today.opens}–${today.closes}` : t("venue.closedToday")}</span>}
@@ -88,6 +92,16 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
             )}
           </section>
           {rides && <section className="panel" style={{ marginTop: 20 }}><h2 style={{ marginBottom: 12 }}>{t("venue.zones")}</h2><ZonesMap lang={lang} shop={{ name: shop.name, city: shop.city_id }} area={{ shop: shop.area.shop, rings: shop.area.rings }} pin={here?.at} /><ZoneTable lang={lang} area={shop.area} prep={shop.prep_minutes} mine={zone} /></section>}
+          {(takesOrders(shop) || reviews.rating.n > 0 || (reviews.google && reviews.link)) && (
+            <section className="panel" id={`profile-reviews-${shop.slug}`} style={{ marginTop: 20 }}>
+              <div className="panel-head"><h2>{t("biz.reviews")}</h2><Stars lang={lang} rating={reviews.rating} /></div>
+              {reviews.google && reviews.link && <p style={{ marginBottom: 10 }}><Link className="link" href={`/shop/${shop.slug}/rate`}>{t("rate.link")}</Link></p>}
+              {reviews.latest.map((r) => (
+                <div key={r.id} className="review"><div className="row between"><strong>{r.name}</strong><small>{dateText(r.at.getTime())}</small></div><div><StarRow n={r.stars} /></div>{r.text && <p>{r.text}</p>}{r.reply && <p className="reply"><strong>{shop.name}:</strong> {r.reply}</p>}</div>
+              ))}
+              {!reviews.latest.length && <p className="muted sm">{t("venue.noReviews")}</p>}
+            </section>
+          )}
         </div>
       </div>
     </SiteFrame>

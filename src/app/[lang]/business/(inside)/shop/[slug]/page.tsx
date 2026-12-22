@@ -6,6 +6,7 @@ import { openZones } from "@/core/delivery";
 import { takesOrders } from "@/core/find";
 import { formatMoney } from "@/core/menu";
 import { isOpen } from "@/core/orders";
+import { avgText } from "@/core/reviews";
 import { fill, plural, type TextKey } from "@/i18n/texts";
 import { pauseServiceAction } from "@/server/actions";
 import { bookingsAhead } from "@/server/bookings";
@@ -13,6 +14,7 @@ import { getArea } from "@/server/delivery";
 import { guestLink } from "@/server/manage-shops";
 import { getCover, getDaily, getHours, getMenu } from "@/server/menu";
 import { readToday } from "@/server/orders";
+import { readRating } from "@/server/reviews";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionButton } from "@/ui/ActionButton";
 import { Icon } from "@/ui/Icon";
@@ -28,7 +30,7 @@ export default async function ShopPage(props: ShopProps) {
   const { me, lang, t, shop, role, manages, base } = await openShop(props);
   // A driver works on one screen only.
   if (role === "driver" && shop.services.includes("delivery")) redirect(`${base}/driver`);
-  const [menu, daily, { hours, closedDays }, cover, area, link, ahead, sold] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), manages && shop.services.includes("delivery") ? getArea(me.id, shop.id) : null, guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && takesOrders(shop) ? readToday(me.id, shop.id) : null]);
+  const [menu, daily, { hours, closedDays }, cover, area, link, ahead, sold, rating] = await Promise.all([getMenu(me.id, shop.id), getDaily(me.id, shop.id), getHours(me.id, shop.id), getCover(me.id, shop.id), manages && shop.services.includes("delivery") ? getArea(me.id, shop.id) : null, guestLink(shop.slug), bookingsAhead(me.id, [shop.id]), canServe(role) && takesOrders(shop) ? readToday(me.id, shop.id) : null, manages && takesOrders(shop) ? readRating(me.id, shop.id) : null]);
   const now = localTime(new Date()), dishes = menu.flatMap((c) => c.dishes), today = daily.filter((d) => d.weekdays!.includes(now.weekday)), off = [...dishes, ...today].filter((d) => !d.available);
   const h = closedDays.some((c) => c.day === now.day) ? undefined : hours.find((x) => x.weekday === now.weekday);
   const steps: [TextKey, boolean, string][] = [["shop.menu", dishes.length > 0, "menu"], ["hours.title", hours.length > 0, "settings"], ["dash.description", Boolean(shop.description_bs), "settings"], ["photo.cover", Boolean(cover), "settings"], ...(area ? [["setup.zones", openZones(area).length > 0, "delivery"] as [TextKey, boolean, string]] : [])];
@@ -55,6 +57,7 @@ export default async function ShopPage(props: ShopProps) {
         {sold && number("biz.today", sold.orders, fill(t("biz.liveNow"), { n: open.length - calls }))}
         {sold && number("biz.value", formatMoney(sold.value), t("biz.valueNote"))}
         {sold && shop.services.includes("tables") && number("biz.calls", calls, t("board.waiting"))}
+        {rating && number("biz.rating", rating.n ? `${avgText(lang, rating.avg)} ★` : "–", plural(lang, rating.n, "reviews"))}
         {books && number("floor.todayBookings", coming.length, waiting ? fill(t("book.waitingN"), { n: waiting }) : plural(lang, coming.reduce((n, b) => n + b.guests, 0), "guests"))}
         {number("dash.dishes", dishes.length, plural(lang, menu.length, "categories"))}
         {number("dash.off", off.length, off.slice(0, 2).map((d) => say(lang, d)).join(", ") || "–")}

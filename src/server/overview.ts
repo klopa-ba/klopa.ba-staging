@@ -1,5 +1,6 @@
 import "server-only";
 import { sql, type RawBuilder } from "kysely";
+import { orderNo } from "@/core/orders";
 import type { TextKey } from "@/i18n/texts";
 import { asMember } from "@/db";
 import type { IconName } from "@/ui/Icon";
@@ -8,7 +9,7 @@ import type { Tone } from "@/ui/kit";
 export const NEWS_DAYS = 14;
 const TODAY = sql`(now() at time zone 'Europe/Sarajevo')::date`;
 
-export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; text: string; href: string };
+export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; /** For {n} in the title. */ n?: number; text: string; href: string };
 
 /** What happened in the last 14 days. It is read from the records themselves, so nothing is stored twice. Only "last seen" is saved. */
 export const readNews = (me: string) =>
@@ -21,6 +22,8 @@ export const readNews = (me: string) =>
     const reminders = await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text", morning.as("at")])
       .where(morning, ">", since).where(morning, "<=", sql<Date>`now()`).execute();
     const customers = await db.selectFrom("customers as c").innerJoin("users as u", "u.id", "c.user_id").select(["u.id", "u.name", "c.phone", "c.created_at"]).where("c.created_at", ">", since).execute();
+    const complaints = await db.selectFrom("complaints as c").innerJoin("orders as o", "o.id", "c.order_id").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "c.at", "c.text", "o.number", "b.name"]).where("c.at", ">", since).execute();
+    const bad = await db.selectFrom("reviews as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "r.at", "r.stars", "r.text", "b.name", "b.slug"]).where("r.at", ">", since).where("r.stars", "<", 3).execute();
     const seen = (await db.selectFrom("admin_seen").select("seen_at").where("user_id", "=", me).executeTakeFirst())?.seen_at ?? new Date(0);
     const news: News[] = [
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
@@ -28,6 +31,8 @@ export const readNews = (me: string) =>
       ...asked.map((s): News => ({ id: `${s.id}r`, at: s.at, icon: "tags", tone: "amber", title: "feed.request", text: s.name, href: `/shop/${s.slug}/services` })),
       ...plans.map((s): News => ({ id: s.id, at: s.at, icon: "tags", tone: "amber", title: "feed.planAsk", text: s.name, href: `/shop/${s.slug}/package` })),
       ...customers.map((c): News => ({ id: c.id, at: c.created_at, icon: "user", tone: "green", title: "feed.newCustomer", text: `${c.name}, ${c.phone}`, href: `/customers?q=${encodeURIComponent(c.phone)}` })),
+      ...complaints.map((c): News => ({ id: c.id, at: c.at, icon: "flag", tone: "red", title: "feed.complaint", text: `${c.name}, ${orderNo(c.number)}. ${c.text}`, href: "/complaints" })),
+      ...bad.map((r): News => ({ id: r.id, at: r.at, icon: "star", tone: "red", title: "feed.review", n: r.stars, text: [r.name, r.text].filter(Boolean).join(". "), href: `/as/${r.slug}/reviews` })),
       ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
     ];
     return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));
@@ -58,6 +63,7 @@ export const readOverview = (me: string, days: number) =>
       accounts: await one(sql`select count(distinct m.user_id) as n from memberships m join users u on u.id = m.user_id where not u.disabled`),
       open: await db.selectFrom("applications").select(["id", "name"]).where("status", "=", "new").orderBy("created_at").execute(),
       asked: await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name"]).orderBy("r.at").execute(),
+      complaints: await db.selectFrom("complaints as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "b.name"]).where("c.status", "=", "open").orderBy("c.at").execute(),
       reminders: await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text"]).where(sql<boolean>`c.remind_on <= ${TODAY}`).orderBy("c.remind_on").execute(),
     };
   });

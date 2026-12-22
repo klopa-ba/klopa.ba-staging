@@ -4,6 +4,21 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-22",
+    title: ["Recenzije i prijave problema", "Reviews and complaints"],
+    items: [
+      { area: "web", bs: "Kupac može ocijeniti završenu narudžbu s 1 do 5 zvjezdica i komentarom, jednom po narudžbi.", en: "Customers can rate a completed order with 1 to 5 stars and a comment, once for each order." },
+      { area: "web", bs: "Ocjene se vide na početnoj stranici i na stranici objekta, s odgovorima objekta. Može se filtrirati i poredati po ocjeni.", en: "Ratings are shown on the home page and on the page of the shop, with the replies of the shop. Shops can be filtered and sorted by rating." },
+      { area: "web", bs: "Uz narudžbu se može prijaviti problem, npr. da nedostaje jelo. Kupac tu vidi i odgovor Klope.", en: "A problem can be reported next to an order, for example a missing dish. The customer sees the answer of Klopa there." },
+      { area: "web", bs: "Nova stranica „Kako vam je bilo?”: recenzija na Googleu ili lična poruka vlasniku. Svaki gost vidi obje mogućnosti.", en: "New page “How was it?”: a review on Google or a private message to the owner. Every guest sees both options." },
+      { area: "business", bs: "Nova stranica „Recenzije”: vlasnik i menadžer čitaju ocjene i odgovaraju. Odgovor vide svi i ne može se promijeniti.", en: "New page “Reviews”: the owner and the manager read ratings and reply. Everybody sees the reply, and it cannot be changed." },
+      { area: "business", bs: "Nova stranica „Google recenzije”: link, QR kartica za štampu, podsjetnik gostu sat nakon narudžbe i broj posjeta. Mora biti u pretplati.", en: "New page “Google reviews”: the link, a QR card to print, a reminder for the guest an hour after the order, and the number of visits. It must be in the subscription." },
+      { area: "business", bs: "Lične poruke gostiju čita samo vlasnik, ni menadžer ni Klopa.", en: "Only the owner reads the private messages of guests, not the manager and not Klopa." },
+      { area: "admin", bs: "Nova stranica „Prijave problema”: Klopa čita prijave kupaca, mijenja status i upisuje rješenje koje kupac vidi.", en: "New page “Complaints”: Klopa reads the reports of customers, changes the status and writes the resolution that the customer sees." },
+      { area: "admin", bs: "Kad kupac prijavi da objekat traži narudžbu mimo Klope, to vidi samo Klopa, a ne i objekat.", en: "When a customer reports that a shop wants orders outside Klopa, only Klopa sees it, not the shop." },
+    ],
+  },
+  {
+    date: "2026-12-22",
     title: ["Paketi, besplatni mjeseci i računi Klope", "Packages, free months and invoices of Klopa"],
     items: [
       { area: "business", bs: "Nova stranica „Paket i računi” za vlasnika: šta objekat plaća, račun za ovaj mjesec, svi paketi i cijene, i računi koji se mogu štampati.", en: "New page “Plan and invoices” for the owner: what the shop pays, the bill for this month, all plans and prices, and invoices that can be printed." },

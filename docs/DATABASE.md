@@ -156,6 +156,18 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 
 **Invoices.** A draft has no number. Sending gives the next number of the year and freezes the invoice. After that only "paid" can change.
 
+## Reviews and complaints
+
+| Table | What it holds | Who sees it |
+|---|---|---|
+| `reviews` | Stars, comment and one reply for an order. One for each order | Everybody, but not the order or the customer. Owners, managers and Admin through their portals |
+| `complaints` | What a customer reported about an order, the status and the answer of Klopa | Admin. Owners and managers of the shop, except the kind `outside` |
+| `google_reviews` | The Google link of a shop, and whether guests get a reminder | Owners, managers, Admin. Visitors while the function is on |
+| `feedback` | Private messages of guests | Only the owner of the shop |
+| `shop_counts` | How often the page "How was it?" was opened and how many went on to Google, for each day | Owners, managers, Admin |
+
+Customers write reviews and complaints only through `src/server/reviews.ts`. No role in the database may add or delete them.
+
 ## Rules for everything we add
 
 1. Every row of a shop carries `branch_id`.

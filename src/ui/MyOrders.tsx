@@ -9,6 +9,7 @@ import { Extras } from "./CartView";
 import { FeeLines } from "./OrderParts";
 import { Pill, say, VenueLogo, type Tone } from "./kit";
 import { OrderAgain } from "./OrderAgain";
+import { ReviewButton } from "./Reviews";
 import { orderDate } from "./order-text";
 
 const TONE: Record<Status, Tone> = { new: "amber", accepted: "blue", preparing: "blue", ready: "green", delivering: "blue", completed: "green", rejected: "red", cancelled: "", noshow: "red" };
@@ -27,7 +28,7 @@ export function MyOrders({ lang, list }: { lang: Lang; list: MyOrder[] }) {
         <p className="sm muted">{o.items.map((i) => `${i.qty} × ${say(lang, i)}`).join(", ")}</p>
         <p className="sm"><strong className="num">{formatMoney(o.total)}</strong> <span className="muted">{whenLabel(lang, o.createdAt, today)}</span></p>
       </div>
-      <div className="row wrap">{!isOpen(o.status) && o.shop.active && <OrderAgain lang={lang} order={o.id} shop={o.shop} look="small" />}<Link className={`btn small ${isOpen(o.status) ? "" : "light"}`} href={`/order/${o.id}`}>{t(isOpen(o.status) ? "orders.track" : "orders.details")}</Link></div>
+      <div className="row wrap">{o.status === "completed" && !o.stars && <ReviewButton lang={lang} order={o.id} shop={o.shop.name} look="light small" />}{!isOpen(o.status) && o.shop.active && <OrderAgain lang={lang} order={o.id} shop={o.shop} look="small" />}<Link className={`btn small ${isOpen(o.status) ? "" : "light"}`} href={`/order/${o.id}`}>{t(isOpen(o.status) ? "orders.track" : "orders.details")}</Link></div>
     </article>
   );
   return (

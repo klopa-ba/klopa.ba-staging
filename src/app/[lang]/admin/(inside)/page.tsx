@@ -27,6 +27,7 @@ export default async function OverviewPage({ params, searchParams }: Props) {
     ...(bills.waiting ? [{ id: "wait", text: `${fill(t("inv.prepare"), { n: bills.waiting })}: ${monthName(lang, bills.month)}`, href: "/invoices" }] : []),
     ...(bills.drafts ? [{ id: "drafts", text: fill(t("inv.draftsHome"), { n: bills.drafts }), href: "/invoices" }] : []),
     ...bills.open.filter((i) => i.shown === "overdue").map((i) => ({ id: i.id, text: `${t("inv.status.overdue")}: ${i.no}, ${i.shop}`, href: `/invoices/${i.id}` })),
+    ...o.complaints.map((c) => ({ id: c.id, text: `${t("feed.complaint")}: ${c.name}`, href: "/complaints" })),
     ...o.reminders.map((s) => ({ id: `${s.id}m`, text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
   ];
   const group = (labels: string[]) => [...new Set(labels)].map((label) => ({ label, value: labels.filter((x) => x === label).length })).sort((a, b) => b.value - a.value);

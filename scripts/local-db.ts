@@ -59,6 +59,11 @@ export const seedBilling = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from subscription_lines where branch_id::text like '00000000-0000-4000-8000-%')")).rows.length;
   if (missing) await run(db, "seed-billing.sql");
 };
+/** Also for a database from phase 7, which has invented orders but no reviews. */
+export const seedReviews = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from reviews)")).rows.length;
+  if (missing) await run(db, "seed-reviews.sql");
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);
@@ -66,4 +71,5 @@ export async function seed(db: Db) {
   await seedOrders(db);
   await seedDelivery(db);
   await seedBilling(db);
+  await seedReviews(db);
 }

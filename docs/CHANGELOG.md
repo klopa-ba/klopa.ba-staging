@@ -2,6 +2,18 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 17. Reviews and complaints (2026-12-22)
+
+- **Guests:** Customers can rate a completed order with 1 to 5 stars and a comment, once for each order.
+- **Guests:** Ratings are shown on the home page and on the page of the shop, with the replies of the shop. Shops can be filtered and sorted by rating.
+- **Guests:** A problem can be reported next to an order, for example a missing dish. The customer sees the answer of Klopa there.
+- **Guests:** New page “How was it?”: a review on Google or a private message to the owner. Every guest sees both options.
+- **Business:** New page “Reviews”: the owner and the manager read ratings and reply. Everybody sees the reply, and it cannot be changed.
+- **Business:** New page “Google reviews”: the link, a QR card to print, a reminder for the guest an hour after the order, and the number of visits. It must be in the subscription.
+- **Business:** Only the owner reads the private messages of guests, not the manager and not Klopa.
+- **Admin:** New page “Complaints”: Klopa reads the reports of customers, changes the status and writes the resolution that the customer sees.
+- **Admin:** When a customer reports that a shop wants orders outside Klopa, only Klopa sees it, not the shop.
+
 ## 16. Packages, free months and invoices of Klopa (2026-12-22)
 
 - **Business:** New page “Plan and invoices” for the owner: what the shop pays, the bill for this month, all plans and prices, and invoices that can be printed.

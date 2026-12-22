@@ -3,7 +3,7 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { hosts } from "../src/config/portals";
 import { isOpenToAll } from "../src/core/test-access";
 import { password, username } from "../src/core/accounts";
-import { applyMigrations, seed, seedBilling, seedDelivery, seedOrders, seedTables, together, type Db } from "./local-db";
+import { applyMigrations, seed, seedBilling, seedDelivery, seedOrders, seedReviews, seedTables, together, type Db } from "./local-db";
 import { addAdmin, LOCAL_PASSWORD, seedStaff } from "./seed-accounts";
 
 type Settings = Record<string, string | undefined>;
@@ -105,6 +105,10 @@ export const prepareOnline = (db: Db, env: Settings) =>
     if (await isEmpty("subscription_lines where branch_id::text like '00000000-0000-4000-8000-%'")) {
       await seedBilling(db);
       lines.push("Added subscriptions of the test shops.");
+    }
+    if (await isEmpty("reviews")) {
+      await seedReviews(db);
+      lines.push("Added invented reviews of the test shops.");
     }
     if (await isEmpty("users")) {
       await seedStaff(db, randomBytes(32).toString("hex")); // nobody knows it

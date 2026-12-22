@@ -13,6 +13,7 @@ import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, onlineOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import { address, addressRef, driverName, failedDelivery, zoneMap, zonePrices } from "@/core/delivery-input";
 import type { Line } from "@/core/orders";
+import { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
@@ -39,6 +40,7 @@ import { allowed, visitorAddress } from "./limits";
 import { discardDraft, publishDraft, restoreMenu, startDraft } from "./menu-draft";
 import { acceptOrder, addOrderNote, assignDriver, collectCash, failDelivery, fixOrder, fixOutcome, missedOrder, moreTime, orderByStaff, rejectOrder, retryDelivery, saveLate, saveQrRules, saveScreens, saveSound, saveTimed, setAccepting, setWorkflow, stepOrder, uncollectCash } from "./orders";
 import { markSeen } from "./overview";
+import { answerComplaint, countVisit, replyToReview, saveGoogle, sendComplaint, sendFeedback, writeReview } from "./reviews";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { markShopSeen } from "./shop-news";
 import { saveRules, switchFilter, switchSetting } from "./settings";
@@ -106,6 +108,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   session_minutes: "error.numbers", call_pause: "error.numbers", order_pause: "error.numbers", remind_minutes: "error.numbers", escalate_minutes: "error.numbers", close_minutes: "error.limits",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
   prices: "error.price", free: "error.day", amount: "error.price", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
+  stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", resolution: "error.resolution",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 
@@ -335,7 +338,24 @@ export async function markShopSeenAction(branch: unknown): Promise<void> {
   if (me && id.success) await markShopSeen(me.id, id.data);
 }
 
+// Reviews, complaints and private messages
+export async function reviewAction(_: ActionResult, data: FormData) { const me = await customer(); return run(me, newReview, data, (_me, d) => writeReview(me!, d)); }
+export const complaintAction = async (_: ActionResult, data: FormData) => run(await customer(), newComplaint, data, sendComplaint);
+/** Everybody may write, also without an account. Many guests share the internet address of a shop. */
+export async function feedbackAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  if (!(await allowed(`feedback:${await visitorAddress()}`, 10)) || !(await allowed("feedback", 200))) return { error: "error.tooMany" };
+  return run({ id: "" }, newFeedback, data, (_me, d) => sendFeedback(d));
+}
+/** Without an answer: a visit that is not counted is no problem for the guest. */
+export async function countVisitAction(data: FormData): Promise<void> {
+  const visit = shopVisit.safeParse(Object.fromEntries(data));
+  if (visit.success && (await allowed(`visit:${await visitorAddress()}`, 60)) && (await allowed("visit", 3000))) await countVisit(visit.data);
+}
+export const replyAction = async (_: ActionResult, data: FormData) => run(await worker(), reviewReply, data, replyToReview);
+export const googleSetupAction = async (_: ActionResult, data: FormData) => run(await worker(), googleSetup, data, saveGoogle);
+
 // Klopa
+export const answerComplaintAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), complaintAnswer, data, answerComplaint);
 export const decideCustomerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), customerBlock, data, decideCustomer);
 export const rejectApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, rejectApplication);
 export const deleteApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, deleteApplication);

@@ -4,7 +4,7 @@ import { findShops, foodsOf, priceRange, readFind, sortShops, suits, withoutOff,
 const NOW = new Date("2026-12-21T12:00Z"); // Monday, 13:00 in Sarajevo
 const shop = (id: string, city: string, type: string, services: string[], opens: string): FindShop & { id: string } => ({
   id, name: `Objekat ${id}`, description_bs: "", description_en: "", city_id: city, city, types: [{ id: type, name_bs: "Ćevabdžinica", name_en: "Grill" }],
-  services, hours: [{ weekday: 1, opens, closes: "23:00" }], closedDays: [], cuisines: [], foods: [], halal: false, price: null, promo: false, prep_minutes: 20, ride: null, km: null,
+  services, hours: [{ weekday: 1, opens, closes: "23:00" }], closedDays: [], cuisines: [], foods: [], halal: false, price: null, promo: false, prep_minutes: 20, ride: null, km: null, rating: { avg: 0, n: 0 },
 });
 const SHOPS = [shop("A", "tuzla", "grill", ["menu"], "08:00"), shop("B", "mostar", "cafe", ["menu", "delivery"], "18:00")];
 const DISHES = [{ branch_id: "B", hit: true }, { branch_id: "B", hit: false }];
@@ -50,8 +50,10 @@ describe("home search", () => {
   });
   test("a vegan dish is also vegetarian, but not the other way round", () => expect([suits(["vegan"], "vegetarian"), suits(["vegetarian"], "vegan")]).toEqual([true, false]));
   test("open shops come first, then the quickest that take orders", () => {
-    const s = (id: string, until: string | null, prep_minutes: number, services = ["pickup"]) => ({ id, until, prep_minutes, services, ride: null, km: null }), list = [s("a", null, 5), s("b", "22:00", 30), s("c", "22:00", 5, ["menu"]), s("d", "22:00", 10)];
+    const s = (id: string, until: string | null, prep_minutes: number, services = ["pickup"], avg = 0) => ({ id, until, prep_minutes, services, ride: null, km: null, rating: { avg, n: 1 } }), list = [s("a", null, 5), s("b", "22:00", 30), s("c", "22:00", 5, ["menu"]), s("d", "22:00", 10)];
     expect([sortShops(list, "top"), sortShops(list, "fast")].map((x) => x.map((y) => y.id).join(""))).toEqual(["bcda", "dbca"]);
+    const rated = [s("a", null, 5, [], 5), s("b", "22:00", 5, [], 4.1), s("c", "22:00", 5), s("d", "22:00", 5, [], 4.8)];
+    expect([sortShops(rated, "top"), sortShops(rated, "rating")].map((x) => x.map((y) => y.id).join(""))).toEqual(["dbca", "dbca"]);
   });
   test("a filter that Admin switched off does not count", () => {
     const all = readFind({ open: "on", promo: "on", halal: "on", price: "1", prep: "10", cuisine: "asian", vegan: "on" });

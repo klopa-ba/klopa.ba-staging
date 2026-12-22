@@ -90,3 +90,9 @@ All from 21 December 2026.
 | Menu, orders, tables and reservations change only together with the services of the shop | The price and what works can never be different |
 | Functions of phase 8 are shown as "coming soon" and cannot be bought alone | The packages stay as in the prototype, and nobody pays for something that does not exist |
 | Managers and staff do not see prices or invoices | It is between Klopa and the owner |
+| One review for each completed order, only from the signed-in customer who ordered. Names are shown short ("Ana M.") | Only real guests rate, and their full names stay private |
+| A shop replies once and cannot change or delete a review | Everybody can trust what they read |
+| A complaint that a shop wants orders outside Klopa is seen only by Klopa | The shop could otherwise put pressure on the customer |
+| Private messages of guests are read only by the owner, not by managers or Klopa | The page promises exactly this |
+| Every guest sees both the Google link and the private message | Google does not allow sending only happy guests to a review |
+| Reviews on Klopa are free for all shops, the Google page is the paid service "Google recenzije" | As in the prototype |

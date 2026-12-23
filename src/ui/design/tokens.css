@@ -1,4 +1,4 @@
-/* The redesign (branch experiment/redesign). The files in this folder are loaded last and lie on top of the look from the prototype.
+/* The redesign. The files in this folder are loaded last and lie on top of the look from the prototype.
    Take their lines out of src/ui/look.ts and the old look is back. */
 :root {
   /* Warm neutrals. The brand colours (paprika, aubergine, herb, mustard) are the same as before. */

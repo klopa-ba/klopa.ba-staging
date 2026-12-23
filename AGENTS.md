@@ -28,6 +28,7 @@ The owners publish by themselves with GitHub Desktop. Do not commit or push unle
 | `src/ui` | Shared components and styles |
 | `src/i18n/texts.ts` | All texts, in Bosnian and English |
 | `src/ui/prototype` | Styles and drawings copied from the prototype with `npm run look`. Never change them here |
+| `src/ui/design` | The new look, on top of the copies. Change the look here, see [docs/DESIGN.md](docs/DESIGN.md) |
 | `src/config` | Name and addresses, and the list of progress. The name Klopa may change |
 | `supabase/migrations` | Changes of the database |
 

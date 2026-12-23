@@ -4,7 +4,7 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-23",
-    title: ["Novi izgled, prvi dio (proba)", "New look, first part (trial)"],
+    title: ["Novi izgled, prvi dio", "New look, first part"],
     items: [
       { area: "web", bs: "Početna stranica je preglednija: veći naslov i pretraga, mirnije kategorije i kartice objekata. Na tabletu crtež više ne prekriva dugme „Pronađi klopu”.", en: "The home page is clearer: a larger title and search, calmer categories and shop cards. On a tablet the drawing no longer covers the button “Find food”." },
       { area: "web", bs: "Strelice pored reda se vide samo kad ima još kartica.", en: "The arrows beside a row are shown only when there are more cards." },

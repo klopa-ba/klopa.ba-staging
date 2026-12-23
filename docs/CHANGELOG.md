@@ -2,7 +2,7 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
-## 23. New look, first part (trial) (2026-12-23)
+## 23. New look, first part (2026-12-23)
 
 - **Guests:** The home page is clearer: a larger title and search, calmer categories and shop cards. On a tablet the drawing no longer covers the button “Find food”.
 - **Guests:** The arrows beside a row are shown only when there are more cards.

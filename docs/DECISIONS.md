@@ -12,7 +12,7 @@ All from 21 December 2026.
 
 | Decision | Reason |
 |---|---|
-| **A fresher look is tried on the branch `experiment/redesign`** (23 December 2026). Same layout, colours, logo and functions, only in staging, with the font of the device. `main` keeps the look of the prototype | The owners want to compare both before they decide. All of it is in `src/ui/design`, so it is easy to remove |
+| **Staging has a fresher look than the prototype** (23 December 2026, first tried on the branch `experiment/redesign`, then joined with `main`). Same layout, colours, logo and functions, with the font of the device. Changes the rule "staging copies the look of the prototype" | The owners compared both and chose the new one. All of it is in `src/ui/design`, so it is easy to change or remove |
 | **Customers sign in with an email and a code, and the test site shows the code on the screen** | Same steps as in the prototype, and nothing to set up. Everybody who knows a test address can open it, so only invented data. Real emails before real customers |
 | **Customers can also sign in with Google**, for now only the owners and invited testers. Replaces "Google sign-in waits" | No new account to remember. Real emails and names come with it, so not everybody yet |
 | **Klopa only sends the order of a table to the staff.** No open table bill, no "paid" button. Guests pay at the cash register of the shop | Simpler, and the shop needs its fiscal cash register anyway |

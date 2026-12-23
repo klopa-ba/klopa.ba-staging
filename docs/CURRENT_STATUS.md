@@ -46,7 +46,6 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | What | Why it matters | When |
 |---|---|---|
 | **Invoices are only a test and no email is sent** | "Send" gives the number, freezes the invoice and shows it in the shop's portal. An accountant has to say what a real invoice needs here, such as the fiscal rules, VAT and numbering | Before the first real invoice |
-| In the calendar, the window of a guest who already sits does not close with its buttons | `check()` in `src/ui/prototype/floor.js` reads switched-off fields and stops with an error. The prototype has the same code, so correct it there and run `npm run look` | When the owners agree |
 | Payments are marked by hand | Klopa does not see its bank account | If there are many shops |
 | No test shop has "Akcije i kodovi", "Vjernost" or "Izvještaji" in its subscription | The invented codes and loyalty cards and the reports appear only after Admin adds the service, or approves the request of the owner | Owners, when they try it |
 | A dish on sale counts online and at the table | The prototype lets the shop choose one of them for each dish (B-PROMO-1) | If shops ask for it |

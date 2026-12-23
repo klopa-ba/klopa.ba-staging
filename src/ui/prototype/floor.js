@@ -1571,7 +1571,7 @@ FE.dialogs = {
       dateField.addEventListener('change',loadHours);
       loadHours();
     }
-    check();
+    if (!readOnly) check(); // switched-off fields cannot be read
     d.querySelectorAll('[data-x]').forEach(b => b.onclick = () => this.close());
     const del = d.querySelector('[data-del]');
     if (del) del.onclick = () => {

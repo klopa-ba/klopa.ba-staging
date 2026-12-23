@@ -8,6 +8,7 @@ Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run pr
 - **Business:** “Reservation rules” and “Blocked numbers” open with a click anywhere on the row.
 - **Business:** The floor plan and the calendar are calmer: the edges of fields are easier to see, and only the main button at the top is red. The colours of the tables are the same: green, yellow, red.
 - **Business:** Delivery zones have calmer colours, on the map and in the table. Customers see the same ones.
+- **Business:** Fixed: in the calendar, the window of a guest who is already seated closes again with “Close” and ×.
 
 ## 24. New look, second part: ordering (2026-12-23)
 

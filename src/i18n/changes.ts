@@ -10,6 +10,7 @@ export const CHANGES: { date: string; title: [string, string]; items: Change[] }
       { area: "business", bs: "„Pravila rezervacija” i „Blokirani brojevi” se otvaraju klikom na cijeli red.", en: "“Reservation rules” and “Blocked numbers” open with a click anywhere on the row." },
       { area: "business", bs: "Tlocrt i kalendar su mirniji: ivice polja se bolje vide, a crveno je samo glavno dugme na vrhu. Boje stolova su ostale iste: zeleno, žuto, crveno.", en: "The floor plan and the calendar are calmer: the edges of fields are easier to see, and only the main button at the top is red. The colours of the tables are the same: green, yellow, red." },
       { area: "business", bs: "Zone dostave imaju mirnije boje, na karti i u tabeli. Tako ih vide i kupci.", en: "Delivery zones have calmer colours, on the map and in the table. Customers see the same ones." },
+      { area: "business", bs: "Popravljeno: u kalendaru se prozor rezervacije gosta koji već sjedi ponovo zatvara dugmadima „Zatvori” i ×.", en: "Fixed: in the calendar, the window of a guest who is already seated closes again with “Close” and ×." },
     ],
   },
   {

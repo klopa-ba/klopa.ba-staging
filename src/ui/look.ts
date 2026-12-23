@@ -15,3 +15,9 @@ import "./prototype/changelog.css";
 import "./prototype/services.css";
 import "./prototype/floor.css";
 import "./styles.css";
+/* The redesign lies on top. Without these lines the old look is back. */
+import "./design/tokens.css";
+import "./design/parts.css";
+import "./design/frames.css";
+import "./design/home.css";
+import "./design/dashboard.css";

@@ -1,0 +1,31 @@
+/* What is around every page: the head of the guest website, and the menu and head of Business and Admin. */
+.site-nav { font-weight: 500; }
+.site-nav a { transition: color var(--quick), border-color var(--quick); }
+.site-nav a.active { font-weight: 600; }
+.tabbar { box-shadow: 0 -2px 12px #2a1a1f0d; }
+
+/* ---- Menu on the left ---- */
+.sidebar { padding: 20px 14px; gap: 20px; scrollbar-color: var(--line-strong) transparent; }
+.side-nav a { padding: 9px 12px; font-size: .9rem; font-weight: 500; transition: background var(--quick), color var(--quick); }
+.side-nav a:hover { background: var(--tint); }
+.side-nav a.active { background: var(--accent-soft); font-weight: 600; }
+.side-nav a.active .icon { color: var(--accent); }
+.nav-group { margin: 18px 12px 6px; font-weight: 600; color: var(--muted); }
+@media (max-width: 1020px) { .side-nav a { min-height: 44px; } }
+
+/* ---- Head and title of a page ---- */
+.work-head select { border-color: var(--line-strong); background-color: var(--paper); }
+.work-title h1 { font-size: var(--fs-title); }
+@media (min-width: 1021px) { .work-body { padding: 28px 32px 48px; } .work-head { padding-inline: 32px; } .rail .work-body { padding-inline: 24px; } }
+@media (max-width: 1020px) { .work-head { gap: var(--s2); padding-inline: var(--s4); } .work-head select { max-width: 160px; } .head-tools { gap: var(--s2); } }
+/* On a phone the head has two rows: the shop and the account above, taking orders and a new order below. */
+@media (max-width: 760px) {
+  .work-title h1 { font-size: 1.5rem; }
+  .work-title { margin-bottom: var(--s4); }
+  .work-head { gap: var(--s2); padding: 8px var(--s3); }
+  .work-head > :is(select, strong) { flex: 1 1 60px; min-width: 0; max-width: none; }
+  .head-tools { display: contents; }
+  .work-head > :is(.toggle, .pill) { order: 2; margin-right: auto; }
+  .work-head > .btn { order: 3; }
+  .work-head .lang-switch button { padding-inline: 7px; }
+}

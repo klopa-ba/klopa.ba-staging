@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 23. New look, first part (trial) (2026-12-23)
+
+- **Guests:** The home page is clearer: a larger title and search, calmer categories and shop cards. On a tablet the drawing no longer covers the button “Find food”.
+- **Guests:** The arrows beside a row are shown only when there are more cards.
+- **Business:** On the overview of a shop the title comes first, the numbers are larger, and the figures about the menu have their own row. Only the main button is red.
+- **Business:** On a phone the head takes two rows instead of three, and on a tablet one.
+- **Admin:** Buttons, fields, cards, tables and windows look the same in all three portals. The edges of fields are easier to see. The functions are the same as before.
+
 ## 22. Marketing and the home page (2026-12-22)
 
 - **Guests:** Banners are at the top of the home page, and below them sliding rows: featured brands, featured shops, free delivery and deals. Paid places are marked “Promoted”.

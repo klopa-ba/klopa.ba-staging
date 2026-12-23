@@ -1,0 +1,45 @@
+/* Home page of the marketplace: search, categories, filters, shops. */
+.hero h1 { font-weight: 700; letter-spacing: -.03em; }
+.hero :is(h1, p) { position: relative; z-index: 1; }
+.hero p { color: #fff; }
+/* The search always lies above the plate. */
+.search { z-index: 1; box-shadow: 0 8px 24px #2a1a1f33; }
+.search:has(:focus-visible) { box-shadow: 0 8px 24px #2a1a1f33, 0 0 0 2px var(--ink); }
+.search :is(input, select):focus-visible { outline: 0; }
+@media (min-width: 700px) {
+  .hero { padding: 40px; }
+  .hero h1 { font-size: clamp(2.2rem, 4.4vw, 3.1rem); }
+  .hero p { font-size: 1.06rem; margin: 10px 0 22px; }
+  .search { max-width: 700px; padding: 7px; }
+}
+@media (min-width: 700px) and (max-width: 1000px) { .hero-art { opacity: 1; width: 280px; height: 280px; right: -56px; } }
+@media (min-width: 1001px) { .hero { padding: 46px 48px; } .hero p { max-width: none; } }
+
+.type-pill { font-weight: 500; border-color: var(--line-strong); }
+.type-pill:hover { border-color: var(--control); }
+.type-pill.active { font-weight: 600; }
+.food-tile { font-weight: 500; }
+.food-tile i { border-radius: 20px; box-shadow: var(--shadow-card); transition: border-color var(--quick), box-shadow var(--quick); }
+.food-tile:hover i { border-color: var(--line-strong); box-shadow: var(--shadow); }
+.food-tile.active { font-weight: 600; }
+.food-tile.active i { box-shadow: inset 0 0 0 1px var(--accent); }
+.filters select { border-color: var(--line-strong); background-color: var(--paper); font-weight: 500; }
+/* The row fades out at the right edge, so you see that it goes on. */
+.filters { padding-right: 32px; mask-image: linear-gradient(to left, transparent, #000 32px); }
+
+.filters:has(+ .town-lead) { margin-bottom: var(--s2); }
+.filters + .town-lead { margin-top: 0; }
+
+.section { margin: 36px 0; }
+/* No arrows where every card of the row is already on the screen. */
+@media (min-width: 700px) { .ad-row:not(:has(.slides > :nth-child(3))) .slide-arrows { display: none; } }
+@media (min-width: 961px) { .ad-row:not(:has(.slides > :nth-child(4))) .slide-arrows { display: none; } }
+@media (min-width: 1240px) { .ad-row:not(:has(.slides > :nth-child(5))) .slide-arrows { display: none; } }
+
+.venue-grid { gap: 20px; }
+.venue-card .cover { height: 144px; }
+.venue-card .body { padding: 16px 18px 18px; gap: 8px; }
+.venue-card h3 { font-size: 1.08rem; }
+.venue-card:hover, .slide:hover, .pick:hover { box-shadow: var(--shadow); border-color: var(--line-strong); }
+.slide .cover { height: 96px; }
+.slide-body { padding: 12px 14px 14px; }

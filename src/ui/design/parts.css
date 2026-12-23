@@ -1,0 +1,123 @@
+/* Shared parts of all three portals: buttons, chips, fields, cards, tables, windows. */
+
+/* ---- Focus: dark on light, mustard on dark ---- */
+:focus-visible, .toggle input:focus-visible + i, .star-input input:focus-visible + label, .pos-card:has(input:focus-visible), .time-slots .chip:has(input:focus-visible),
+.address-kinds .chip:has(input:focus-visible), .dish-search:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+:is(.demo-bar, .track-head, .stamp-card) :focus-visible { outline-color: var(--mustard); }
+
+/* ---- Buttons ---- */
+.btn { --fill: var(--accent); --fill-over: var(--accent-dark); background: var(--fill); font-weight: 600; box-shadow: 0 1px 2px #2a1a1f26; transition: background var(--quick), box-shadow var(--quick), transform var(--quick); }
+.btn.light { --fill: var(--paper); --fill-over: var(--tint); box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px #2a1a1f0a; }
+.btn.ink { --fill: var(--ink); --fill-over: #46303a; }
+.btn.green { --fill: var(--herb); --fill-over: #215a3e; }
+.btn.danger { --fill: var(--danger-soft); --fill-over: #f6d0cc; box-shadow: none; }
+.btn:hover, .btn.light:hover, .btn.ink:hover, .btn.green:hover, .btn.danger:hover { background: var(--fill-over); }
+.btn:disabled, .btn.btn:disabled:hover { background: var(--fill); box-shadow: none; }
+.btn.light:disabled { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn.small { font-weight: 600; }
+.icon-btn { box-shadow: inset 0 0 0 1px var(--line-strong); transition: background var(--quick), color var(--quick), transform var(--quick); }
+.icon-btn:hover { background: var(--tint); }
+.icon-btn:disabled:hover { background: var(--paper); }
+:is(.btn, .icon-btn, .chip, .type-pill, .food-tile):active:not(:disabled) { transform: scale(.975); }
+.link { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); transition: text-decoration-color var(--quick); }
+.link:hover { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
+
+/* ---- Labels ---- */
+.pill, .channel { border-radius: var(--r-full); padding: 3px 10px; font-weight: 600; }
+.stars { color: var(--star); }
+/* What belongs to a table in the shop is blue everywhere, now one calm blue. */
+.channel.dinein, .pill.place.venue, .offer.inside { background: var(--sky-soft); color: var(--sky-ink); }
+.in-venue { color: var(--sky-ink); }
+.table-bar { background: var(--sky-soft); color: var(--sky-ink); }
+.table-bar strong { color: #1f3a58; }
+.table-no { background: var(--sky-ink); }
+.table-no small { color: #dbe6f2; }
+
+/* ---- Chips and tabs ---- */
+.chip { font-weight: 500; box-shadow: inset 0 0 0 1px var(--line-strong); transition: background var(--quick), color var(--quick), box-shadow var(--quick), transform var(--quick); }
+.chip:hover { background: var(--tint); }
+.chip.active, .chip.active:hover { background: var(--ink); color: #fff; font-weight: 600; box-shadow: none; }
+.segment { background: var(--trough); border-radius: 12px; }
+.segment button { border-radius: 9px; font-weight: 550; transition: background var(--quick), color var(--quick); }
+.segment button:hover:not(.active) { color: var(--ink); background: #ffffff80; }
+.segment button.active { font-weight: 600; box-shadow: 0 1px 3px #2a1a1f24; }
+
+/* ---- Cards ---- */
+.panel { --side: 24px; padding: 22px var(--side); box-shadow: var(--shadow-card); }
+.panel-head { min-height: 28px; }
+.empty { border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+.notice { border-radius: 12px; }
+.plan, .invoice, .table-wrap, .pick, .slide, .menu-item, .venue-card, .kpi { box-shadow: var(--shadow-card); }
+.pick, .slide, .menu-item, .venue-card { transition: box-shadow var(--quick), border-color var(--quick); }
+.list-line, .cat-line, .menu-row, .entry-line, td { border-bottom-color: var(--line); }
+
+/* ---- Figures: the number is the first thing you see. A last row that is not full stretches, so there is no hole. ---- */
+.kpis { --cols: 4; --gap: var(--s4); display: flex; flex-wrap: wrap; gap: var(--gap); margin-bottom: 20px; }
+@media (min-width: 761px) {
+  .kpis:is(:has(> :nth-child(5):last-child), :has(> :nth-child(9):last-child), :has(> :nth-child(10):last-child)) { --cols: 5; }
+  .kpis:is(:has(> :nth-child(3):last-child), :has(> :nth-child(6):last-child)) { --cols: 3; }
+}
+.kpi { flex: 1 1 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 1px); min-width: 0; padding: 18px 20px; gap: 5px; container-type: inline-size; }
+.kpi > :is(span, small):first-child { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+.kpi > :is(b, strong) { font: 700 clamp(1.25rem, 16cqi, var(--fs-number))/1.2 var(--font-head); letter-spacing: -.025em; color: var(--ink); }
+@media (min-width: 761px) and (max-width: 1020px) { .kpis:is(:has(> :nth-child(5):last-child), :has(> :nth-child(9):last-child)) { --cols: 3; } }
+
+/* ---- Fields ---- */
+.input, .field input:not([type=checkbox], [type=radio], [type=file]), .field select, .field textarea, .dish-search { border-color: var(--control); transition: border-color var(--quick); }
+:is(.input, .field input, .field select, .field textarea):hover:not(:disabled) { border-color: var(--ink); }
+:is(.input, .field input, .field select, .field textarea):focus-visible { border-color: var(--ink); outline-width: 2px; outline-offset: 0; }
+:is(.input, .field input, .field select, .field textarea):is(:user-invalid, [aria-invalid="true"]) { border-color: var(--danger); background-color: #fffafa; }
+:is(.input, .field input, .field select, .field textarea):disabled { background-color: var(--trough); border-color: var(--line-strong); color: var(--muted); cursor: not-allowed; }
+::placeholder { color: var(--muted); opacity: .85; }
+.filter-bar .input { min-height: 44px; } .filter-bar select.input { padding-right: 36px; }
+.check { min-height: 36px; }
+.toggle i { background: var(--off); }
+.stepper { background: var(--trough); }
+.radio-card, .mix-option { transition: border-color var(--quick), background var(--quick); }
+.radio-card:hover:not(:has(:checked, :disabled)) { border-color: var(--control); }
+/* One arrow for every list to choose from, instead of the one of the browser. */
+select:not([multiple], .fe-root *) { appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b5d61' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); text-overflow: ellipsis; }
+/* Choosing a photo: the button looks like our light button. */
+input[type=file] { font-size: var(--fs-sm); color: var(--muted); }
+input[type=file]::file-selector-button { font: 600 var(--fs-sm)/1.2 var(--font); color: var(--ink); min-height: 40px; margin-right: 12px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--paper); cursor: pointer; transition: background var(--quick); }
+input[type=file]::file-selector-button:hover { background: var(--tint); }
+
+/* ---- Tables ---- */
+.table-wrap { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+th { padding: 13px 16px; font-size: .78rem; background: var(--tint-2); }
+td { padding: 13px 16px; }
+.table-wrap tbody tr { transition: background var(--quick); }
+.table-wrap tbody tr:hover { background: var(--tint-2); }
+.panel .table-wrap { margin: 0 calc(var(--side) * -1); padding: 0 calc(var(--side) - 16px); box-shadow: none; }
+.panel th { background: none; }
+
+/* ---- Bars ---- */
+.hbar .track { height: 10px; border-radius: var(--r-full); }
+.hbar .track i { border-radius: var(--r-full); }
+
+/* ---- Windows and messages ---- */
+dialog[open] { animation: come .18s ease-out; }
+dialog[open]::backdrop { animation: show .18s ease-out; }
+@keyframes come { from { opacity: 0; translate: 0 10px; } }
+@keyframes show { from { opacity: 0; } }
+.modal-head { padding: 22px 24px 14px; }
+.modal-body { padding: 4px 24px 20px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+#toast { border-radius: 12px; }
+
+@media (max-width: 760px) {
+  .panel { --side: 18px; padding-block: 18px; }
+  .kpis { --cols: 2; --gap: var(--s3); }
+  .kpi { padding: 14px 16px; }
+  /* Tabs that do not fit slide sideways, so the page itself never does. */
+  .segment { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .segment:not(.lang-switch) button { padding-inline: 10px; }
+  .segment button:focus-visible { outline-offset: -2px; }
+  .modal-head { padding: 18px 16px 10px; }
+  .modal-body { padding: 4px 16px 16px; }
+}
+/* With a finger everything is at least 44 px high. */
+@media (pointer: coarse) {
+  .btn.small, .chip, .segment:not(.lang-switch) button, .filters select { min-height: 44px; }
+  .check { min-height: 44px; }
+}

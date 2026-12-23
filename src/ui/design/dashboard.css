@@ -1,0 +1,9 @@
+/* The first page of a shop. */
+.shop-card { padding-block: 18px; margin-bottom: 20px; }
+.shop-card h2 { font-size: 1.15rem; }
+.grid-2 { gap: 20px; margin-bottom: 20px; }
+.grid-2 > .stack { gap: 20px; }
+/* Figures about the menu are quieter than the figures about today. */
+.kpis.quiet .kpi { padding-block: 14px; }
+.kpis.quiet .kpi > strong { font-size: 1.25rem; }
+@media (max-width: 760px) { .shop-card > .row.wrap { width: 100%; } .shop-card > .row.wrap .btn { flex: 1 1 auto; } }

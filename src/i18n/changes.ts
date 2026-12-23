@@ -3,6 +3,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
+    date: "2026-12-23",
+    title: ["Novi izgled, prvi dio (proba)", "New look, first part (trial)"],
+    items: [
+      { area: "web", bs: "Početna stranica je preglednija: veći naslov i pretraga, mirnije kategorije i kartice objekata. Na tabletu crtež više ne prekriva dugme „Pronađi klopu”.", en: "The home page is clearer: a larger title and search, calmer categories and shop cards. On a tablet the drawing no longer covers the button “Find food”." },
+      { area: "web", bs: "Strelice pored reda se vide samo kad ima još kartica.", en: "The arrows beside a row are shown only when there are more cards." },
+      { area: "business", bs: "Na pregledu objekta naslov je prvi, brojevi su veći, a podaci o meniju su u svom redu. Samo glavno dugme je crveno.", en: "On the overview of a shop the title comes first, the numbers are larger, and the figures about the menu have their own row. Only the main button is red." },
+      { area: "business", bs: "Na telefonu zaglavlje zauzima dva reda umjesto tri, a na tabletu jedan.", en: "On a phone the head takes two rows instead of three, and on a tablet one." },
+      { area: "admin", bs: "Dugmad, polja, kartice, tabele i prozori izgledaju isto u sva tri portala. Ivice polja se bolje vide. Funkcije su iste kao prije.", en: "Buttons, fields, cards, tables and windows look the same in all three portals. The edges of fields are easier to see. The functions are the same as before." },
+    ],
+  },
+  {
     date: "2026-12-22",
     title: ["Marketing i početna stranica", "Marketing and the home page"],
     items: [

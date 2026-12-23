@@ -4,6 +4,8 @@ Start here when you continue this project, as a person or as an AI agent. It say
 
 **Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
 
+**On the branch `experiment/redesign`** a fresher look is being tried since 23 December 2026. The first part is done: shared parts, home page and overview of a shop. The owners look at it before the rest continues. See [DESIGN.md](DESIGN.md).
+
 ## In short
 
 Klopa is a platform for restaurants in Bosnia and Herzegovina: digital menu, reservations, orders from the table, pickup and delivery. There are two folders beside each other:

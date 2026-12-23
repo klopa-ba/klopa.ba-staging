@@ -1,0 +1,105 @@
+/* Everything a guest passes on the way to an order: page of a shop, dish, cart, table, tracking. */
+
+/* ---- Page of a shop: one width from top to bottom, and the menu comes sooner ---- */
+.venue-hero .cover { height: 150px; border-radius: 20px; }
+.venue-top { margin-bottom: var(--s4); padding: 0 var(--s2); }
+.venue-top .venue-logo { box-shadow: var(--shadow-card); }
+.venue-top h1 { letter-spacing: -.025em; }
+.venue-top p:not(.notice) { max-width: 65ch; }
+.venue-top .meta { gap: 6px 16px; }
+.mix-catalog { max-width: none; }
+.mix-service { margin-top: 0; justify-content: flex-start; }
+.mix-service .segment { flex: 1; max-width: 400px; }
+.mix-service .segment button { flex: 1; justify-content: center; }
+.book-box { padding-block: 16px; }
+.book-box h2 { font-size: 1.02rem; }
+.offer { border-radius: 12px; }
+.offer.code { border-width: 1px; }
+
+.dish-search { border-radius: 12px; }
+.daily-box { border-color: var(--line); border-top: 3px solid var(--mustard); }
+.picks { grid-auto-columns: minmax(180px, 220px); padding: 2px 2px 8px; margin: 0 -2px; scrollbar-color: var(--line-strong) transparent; }
+.pick-art { height: 120px; }
+.cat-nav { padding-block: 12px; }
+.menu-section h2 { font-size: 1.3rem; letter-spacing: -.02em; }
+.menu-list { gap: 14px; }
+.menu-item { padding: 14px; gap: 14px; }
+.menu-item:hover:not(:disabled) { border-color: var(--line-strong); box-shadow: var(--shadow); }
+.menu-item .thumb { width: 92px; height: 92px; border-radius: 12px; }
+.menu-item .price, .pick .price { font-size: 1.02rem; }
+.menu-item:disabled { background: var(--tint-2); box-shadow: none; }
+.menu-item:disabled .thumb { filter: grayscale(.8); opacity: .6; }
+.plus { width: 36px; height: 36px; transition: background var(--quick), color var(--quick); }
+.menu-item:hover .plus { background: var(--accent); color: #fff; }
+.hours-list { max-width: 460px; gap: 8px; }
+
+/* ---- One dish ---- */
+.item-art { border-radius: 14px; }
+.item-art ~ .price { font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.2; color: var(--ink); }
+/* Allergens are a fact about the dish, not a message. */
+.item-art ~ .notice { background: var(--trough); color: var(--text); }
+.option-group { padding: 0; }
+.option-group legend { padding: 0; margin-bottom: 6px; }
+.option { min-height: 44px; margin: 0 -10px; padding: 9px 10px; border: 0; border-radius: var(--r-sm); transition: background var(--quick); }
+.option:hover { background: var(--tint); }
+.option:has(:checked) { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.option:has(:checked) .muted { color: var(--ink); }
+.option:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.leave-out .chip:has(input:checked) { box-shadow: inset 0 0 0 1px var(--danger); }
+.cart-bar { border-radius: 14px; }
+
+/* ---- Cart ---- */
+.cart-line h3 { font-size: 1.02rem; }
+.cart-line .thumb { width: 72px; height: 72px; }
+.cart-line:first-child { padding-top: 0; }
+.two-col .receipt { filter: drop-shadow(0 1px 2px #2a1a1f14) drop-shadow(0 4px 12px #2a1a1f14); }
+.two-col .receipt .num { font-family: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.two-col .receipt-line { color: var(--text); padding: 5px 0; }
+.two-col .receipt-total .num { font: 700 1.45rem/1.2 var(--font-head); letter-spacing: -.02em; }
+.two-col aside > .btn.block { min-height: 52px; font-size: 1.02rem; }
+.radio-card { border-color: var(--line-strong); border-radius: 12px; padding: 14px 16px; }
+.min-track { background: var(--trough); border-radius: var(--r-full); }
+.min-track i { border-radius: var(--r-full); }
+
+/* No address yet: an empty place to fill, not a message. */
+.two-col .panel > .notice.stack { padding: 16px 18px; background: var(--tint-2); border: 1px dashed var(--line-strong); color: var(--text); }
+.two-col .panel > .notice.stack > div { margin-top: 6px; }
+.star-input label { color: var(--line-strong); }
+
+/* ---- At a table ---- */
+.table-bar { padding: 16px 18px; }
+.table-bar .link { color: inherit; }
+/* Somebody who already sits at a table came for the menu: booking another table stays, but quietly. */
+.page:has(> .table-bar) > .book-box > .btn { --fill: var(--paper); --fill-over: var(--tint); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.stamp-card { border-radius: var(--r-md); padding: 20px 22px; box-shadow: var(--shadow-card); }
+
+/* ---- Tracking and my orders ---- */
+.track-head { padding: 28px; }
+.track-head .eta { font-size: 2.8rem; }
+.timeline .dot { background: var(--trough); }
+.timeline .now .dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.timeline .now { color: var(--accent-dark); }
+.timeline li:last-child { padding-bottom: 0; }
+.order-card { transition: box-shadow var(--quick), border-color var(--quick); }
+.order-card:hover { box-shadow: var(--shadow); }
+.order-card h3 a:hover { text-decoration: underline; }
+
+@media (min-width: 700px) {
+  .venue-hero .cover { height: 210px; }
+  .venue-top h1 { font-size: 2.1rem; }
+}
+@media (max-width: 760px) {
+  /* The shortcuts are one row that slides, not three rows. */
+  .profile-nav.wrap { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--s4) * -1); padding: 3px var(--s4); }
+  .profile-nav .btn { flex: none; }
+  .mix-service .segment { max-width: none; }
+  .page:has(> .table-bar) .venue-hero .cover { height: 96px; }
+  .book-box { flex-wrap: wrap; }
+  .book-box > .btn { width: 100%; }
+  .picks { grid-auto-columns: 168px; scrollbar-width: none; }
+  .cart-line { gap: 12px; }
+  .cart-line .thumb { width: 60px; height: 60px; }
+  .track-head { padding: 22px 20px; }
+  .order-card > .row:last-child { width: 100%; }
+  .order-card > .row:last-child .btn { flex: 1; min-height: 44px; }
+}

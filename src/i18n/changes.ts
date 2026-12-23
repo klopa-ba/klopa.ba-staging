@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-23",
+    title: ["Novi izgled, drugi dio: naručivanje", "New look, second part: ordering"],
+    items: [
+      { area: "web", bs: "Stranica objekta ima istu širinu od vrha do dna, pa na računaru stanu tri jela u red. Meni počinje ranije.", en: "The page of a shop has one width from top to bottom, so three dishes fit in a row on a computer. The menu starts sooner." },
+      { area: "web", bs: "Na telefonu su prečice (Rezervacije, Meni, Radno vrijeme) jedan red koji se pomjera, umjesto tri reda.", en: "On a phone the shortcuts (Reservations, Menu, Opening hours) are one sliding row instead of three rows." },
+      { area: "web", bs: "U prozoru jela cijena je veća, izabrana veličina i dodaci su obojeni, a na red je lakše kliknuti.", en: "In the window of a dish the price is larger, the chosen size and extras are coloured, and a row is easier to tap." },
+      { area: "web", bs: "Korpa i praćenje narudžbe: jasniji račun, veći ukupan iznos i veće vrijeme.", en: "Cart and order tracking: a clearer receipt, a larger total and a larger time." },
+      { area: "web", bs: "Kad gost skenira kod na stolu, slika objekta je na telefonu niža, a dugme za rezervaciju nije više crveno. Funkcije su iste kao prije.", en: "When a guest scans the code on a table, the picture of the shop is lower on a phone and the reservation button is no longer red. The functions are the same as before." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: ["Novi izgled, prvi dio", "New look, first part"],
     items: [
       { area: "web", bs: "Početna stranica je preglednija: veći naslov i pretraga, mirnije kategorije i kartice objekata. Na tabletu crtež više ne prekriva dugme „Pronađi klopu”.", en: "The home page is clearer: a larger title and search, calmer categories and shop cards. On a tablet the drawing no longer covers the button “Find food”." },

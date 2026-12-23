@@ -2,9 +2,9 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 22 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
+**Last update: 23 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
 
-**The redesign:** since 23 December 2026 a fresher look lies on top of the look of the prototype. The first part is done: shared parts, home page and overview of a shop. The other pages follow, one part at a time, after the owners have looked. See [DESIGN.md](DESIGN.md).
+**The redesign:** since 23 December 2026 a fresher look lies on top of the look of the prototype. Two parts are done: shared parts, home page and overview of a shop, then ordering and QR (on the branch `redesign/ordering` until the owners join it with `main`). The other pages follow, one part at a time, after the owners have looked. See [DESIGN.md](DESIGN.md).
 
 ## In short
 

@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 24. New look, second part: ordering (2026-12-23)
+
+- **Guests:** The page of a shop has one width from top to bottom, so three dishes fit in a row on a computer. The menu starts sooner.
+- **Guests:** On a phone the shortcuts (Reservations, Menu, Opening hours) are one sliding row instead of three rows.
+- **Guests:** In the window of a dish the price is larger, the chosen size and extras are coloured, and a row is easier to tap.
+- **Guests:** Cart and order tracking: a clearer receipt, a larger total and a larger time.
+- **Guests:** When a guest scans the code on a table, the picture of the shop is lower on a phone and the reservation button is no longer red. The functions are the same as before.
+
 ## 23. New look, first part (2026-12-23)
 
 - **Guests:** The home page is clearer: a larger title and search, calmer categories and shop cards. On a tablet the drawing no longer covers the button “Find food”.

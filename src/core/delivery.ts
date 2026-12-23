@@ -13,7 +13,7 @@ export type Rings = Partial<Record<ZoneNo, Point[]>>;
 /** Everything about the delivery of a shop. `radius` is the greatest distance that Klopa allows, in km. */
 export type Area = { shop: Point | null; rings: Rings; zones: Zone[]; radius: number };
 
-export const ZONE_COLORS: Record<ZoneNo, string> = { 1: "#79478a", 2: "#087d71", 3: "#aa5d18" };
+export const ZONE_COLORS: Record<ZoneNo, string> = { 1: "#7b5f8c", 2: "#3a786f", 3: "#a0643a" };
 /** Where the map opens before a shop has marked its own place. */
 const CENTERS: Record<string, Point> = { sarajevo: [43.849, 18.356], tuzla: [44.538, 18.667], zenica: [44.202, 17.904], banjaluka: [44.779, 17.206], mostar: [43.343, 17.808] };
 export const centerOf = (city: string | undefined, shop?: Point | null): { at: Point; zoom: number } => {

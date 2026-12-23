@@ -2,6 +2,13 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 25. New look, third part: reservations (2026-12-23)
+
+- **Business:** In the list of reservations the time, guest, table, status and buttons are always in the same place. On a phone the buttons use the full width.
+- **Business:** “Reservation rules” and “Blocked numbers” open with a click anywhere on the row.
+- **Business:** The floor plan and the calendar are calmer: the edges of fields are easier to see, and only the main button at the top is red. The colours of the tables are the same: green, yellow, red.
+- **Business:** Delivery zones have calmer colours, on the map and in the table. Customers see the same ones.
+
 ## 24. New look, second part: ordering (2026-12-23)
 
 - **Guests:** The page of a shop has one width from top to bottom, so three dishes fit in a row on a computer. The menu starts sooner.

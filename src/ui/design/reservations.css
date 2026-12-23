@@ -1,0 +1,85 @@
+/* Reservations: the list, the window for a booking, the floor plan, and the zones of delivery. */
+
+/* ---- List: every row has the same columns ---- */
+.reservation-workspace .filter-bar { margin-bottom: var(--s4); }
+.book-list h3 { margin: 20px 0 6px; font-weight: 600; }
+.book-list h2 + div > h3 { margin-top: 12px; }
+.book-list > div:first-child > h3 { margin-top: 0; }
+.book-row { padding: 14px 0; gap: 10px 16px; border-top-color: var(--line); }
+.book-time { font-size: 1.25rem; letter-spacing: -.02em; }
+.book-time small { font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.book-size { font-weight: 500; color: var(--muted); }
+.book-list .mod.say { display: inline-block; margin-top: 6px; padding: 4px 10px; background: var(--mustard-soft); color: var(--mustard-ink); font-weight: 500; }
+@media (min-width: 1100px) {
+  .book-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 150px 130px 250px; align-items: center; }
+  .book-row > .pill, .book-row > .stack > .btn { justify-self: start; }
+  .book-row > .row { justify-content: flex-end; }
+}
+@media (min-width: 761px) and (pointer: fine) { .book-list .btn.small { min-height: 38px; } }
+
+.reservation-workspace > .book-list { margin-bottom: var(--s4); }
+.book-list > div:last-child > .book-row:last-child { padding-bottom: 0; }
+
+@media (max-width: 600px) {
+  .book-row { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: start; }
+  .book-row > .pill { grid-column: 2; grid-row: 2; justify-self: start; }
+  .book-row > .stack { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .book-row > .row { grid-column: 1 / -1; }
+  .book-row > .row:empty { display: none; }
+  .book-row > .row .btn { flex: 1; }
+}
+
+/* ---- The window: times, tables, plan ---- */
+.time-slots { max-height: 250px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.time-slots .chip:has(input:checked) { font-weight: 600; }
+.time-slots .full { box-shadow: none; background: var(--tint-2); }
+.reservation-seating .mix-option { background: var(--paper); border-color: var(--line-strong); font-weight: 500; }
+.reservation-seating .mix-option:hover:not(:has(:checked)) { border-color: var(--control); }
+.reservation-seating .mix-option:has(:checked) { color: var(--herb-ink); background: var(--herb-soft); border-color: var(--herb); }
+
+/* ---- Floor plan. The colours of the tables stay: green free, yellow reserved, red occupied. ---- */
+.fe-root { --line-2: var(--line-strong); }
+.klopa-floor-frame { border-radius: var(--r-md); }
+.klopa-floor-frame.floor-workspace { box-shadow: var(--shadow-card); }
+.fe-root .fe-btn { border-radius: var(--r-sm); font-weight: 600; transition: background var(--quick), border-color var(--quick); }
+.fe-root .fe-btn:not(.primary, .soft, .danger):hover:not(:disabled) { background: var(--tint); border-color: var(--line-strong); }
+.fe-root .fe-btn.danger:hover { background: var(--danger-soft); border-color: transparent; }
+.fe-root .fe-btn.soft { border-color: transparent; color: var(--accent-dark); }
+.fe-root[data-mode=edit] #fe-settingsBtn { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; }
+/* The red button for a new reservation is already at the top of the page. */
+.fe-root .fe-panel .fe-btn.primary[data-act=new] { background: var(--paper); border-color: var(--line-strong); color: var(--ink); }
+.fe-root .seg { background: var(--trough); }
+.fe-root .floor-tabs button { font-weight: 500; transition: background var(--quick); }
+.fe-root .floor-tabs button:not(.on):hover { background: var(--tint); }
+.fe-root .floor-tabs button.on { background: var(--ink); border-color: var(--ink); font-weight: 600; }
+.fe-root .tool:hover { background: var(--tint); }
+.fe-root .tool.on { color: var(--accent-dark); }
+.fe-root .tools { scrollbar-color: var(--line-strong) transparent; }
+.fe-root .view-ctl { box-shadow: var(--shadow-card); }
+.fe-root :is(.fe-panel, .dlg-body, .fe-settings-list) h4 { font: 600 var(--fs-sm)/1.3 var(--font); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.fe-root .tl-group-name { font-weight: 600; text-transform: none; letter-spacing: 0; }
+.fe-root .stat b { font: 700 1.5rem/1.2 var(--font-head); letter-spacing: -.02em; }
+.fe-root .res-card { border-left-width: 3px; }
+.fe-root .res-note { background: var(--mustard-soft); color: var(--mustard-ink); }
+.fe-root .fe-field > span { font-size: var(--fs-sm); color: var(--ink); }
+.fe-root :is(.fe-field input:not([type=checkbox]), .fe-field select, .fe-field textarea, .date-ctl input) { border-color: var(--control); border-radius: var(--r-sm); min-height: 40px; }
+.fe-root :is(.fe-field input, .fe-field select, .fe-field textarea, .date-ctl input):focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--ink); }
+.fe-root .fe-field :is(input, select, textarea):disabled { background: var(--trough); border-color: var(--line-strong); color: var(--text); opacity: 1; }
+.fe-root .date-ctl input { min-height: 36px; }
+.fe-root .tl-bar { box-shadow: none; }
+.fe-root .warn-box { background: var(--mustard-soft); border-color: transparent; color: var(--mustard-ink); }
+.fe-root dialog { border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+.fe-root :is(.dlg-head, .dlg-foot) { padding: 16px 22px; }
+.fe-root .dlg-body { padding: 8px 22px 18px; }
+/* The day and the settings share one row. */
+@media (max-width: 820px) { .fe-root[data-embed=workspace] .date-ctl { order: 0; flex: 1; width: auto; }
+  .fe-root .panel-wrap { border-radius: 20px 20px 0 0; box-shadow: 0 -4px 20px #2a1a1f1f; } }
+@media (pointer: coarse) { .fe-root :is(.fe-btn, .floor-tabs button, .tchip):not(.view-ctl *) { min-height: 44px; } .fe-root .fe-btn.icon { min-width: 44px; } }
+
+/* ---- Zones of delivery ---- */
+.zone-key { width: 24px; height: 24px; }
+.zone-table :is(th, td) { padding: 11px 8px; }
+.ride-facts { border-radius: 12px; }
+.zone-price { padding-top: 16px; }
+.zone-tool { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.mix-catalog .zone-table { max-width: 640px; }

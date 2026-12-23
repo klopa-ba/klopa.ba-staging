@@ -4,6 +4,16 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-23",
+    title: ["Novi izgled, treći dio: rezervacije", "New look, third part: reservations"],
+    items: [
+      { area: "business", bs: "U listi rezervacija vrijeme, gost, sto, status i dugmad stoje uvijek na istom mjestu. Na telefonu su dugmad preko cijele širine.", en: "In the list of reservations the time, guest, table, status and buttons are always in the same place. On a phone the buttons use the full width." },
+      { area: "business", bs: "„Pravila rezervacija” i „Blokirani brojevi” se otvaraju klikom na cijeli red.", en: "“Reservation rules” and “Blocked numbers” open with a click anywhere on the row." },
+      { area: "business", bs: "Tlocrt i kalendar su mirniji: ivice polja se bolje vide, a crveno je samo glavno dugme na vrhu. Boje stolova su ostale iste: zeleno, žuto, crveno.", en: "The floor plan and the calendar are calmer: the edges of fields are easier to see, and only the main button at the top is red. The colours of the tables are the same: green, yellow, red." },
+      { area: "business", bs: "Zone dostave imaju mirnije boje, na karti i u tabeli. Tako ih vide i kupci.", en: "Delivery zones have calmer colours, on the map and in the table. Customers see the same ones." },
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: ["Novi izgled, drugi dio: naručivanje", "New look, second part: ordering"],
     items: [
       { area: "web", bs: "Stranica objekta ima istu širinu od vrha do dna, pa na računaru stanu tri jela u red. Meni počinje ranije.", en: "The page of a shop has one width from top to bottom, so three dishes fit in a row on a computer. The menu starts sooner." },

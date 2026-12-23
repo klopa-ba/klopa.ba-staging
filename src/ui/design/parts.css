@@ -51,6 +51,17 @@
 .pick, .slide, .menu-item, .venue-card { transition: box-shadow var(--quick), border-color var(--quick); }
 .list-line, .cat-line, .menu-row, .entry-line, td { border-bottom-color: var(--line); }
 
+/* A card that opens: the whole line is the button, with one arrow at the right. */
+details.panel { padding: 0; }
+details.panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px var(--side); font-weight: 600; color: var(--ink); cursor: pointer; list-style: none; border-radius: var(--r-md); transition: background var(--quick); }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary:hover { background: var(--tint-2); }
+details.panel > summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--quick); }
+details.panel[open] > summary::after { rotate: 225deg; margin-top: 4px; }
+details.panel > :not(summary, .table-wrap) { margin-inline: var(--side); }
+details.panel > :last-child:not(summary, .panel) { margin-bottom: 22px; }
+details.panel > .panel { margin-block: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+
 /* ---- Figures: the number is the first thing you see. A last row that is not full stretches, so there is no hole. ---- */
 .kpis { --cols: 4; --gap: var(--s4); display: flex; flex-wrap: wrap; gap: var(--gap); margin-bottom: 20px; }
 @media (min-width: 761px) {

@@ -124,3 +124,4 @@ All from 21 December 2026.
 | Admin opens "Messages" as a tab of marketing | As in the prototype, but with its own web address, because it existed before |
 | The light bulb for change suggestions is open to everybody on staging, without a sign-in | The owners want to write quickly from every side. Only Admin reads the list, and a switch hides the light bulb |
 | Change suggestions keep no pictures | Automatic ones are often wrong and fill the free database. The place, the address and the element are saved |
+| The page "Kasa" (Cash) is called "Stanje" (Balance). Only the name changed; the address `/cash` and the calculation stay | The owners compare it with the main till of the shop, so it must not look like that till |

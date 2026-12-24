@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Izmjene sa sastanka, prvi korak", "Changes from the meeting, first step"],
+    items: [
+      { area: "admin", bs: "Popravljeno u Kupcima i drugim listama: izabrani filter se više ne vraća sam na „Svi” ako u isto vrijeme kucate u pretragu, a upisana pretraga se ne gubi.", en: "Fixed in Customers and other lists: the chosen filter no longer jumps back to “All” when you type a search at the same time, and the typed search is not lost." },
+      { area: "admin", bs: "Popravljeno: kupca nađete i kad broj upišete kao +387 61… ili 00387 61…", en: "Fixed: you also find a customer when you type the number as +387 61… or 00387 61…" },
+      { area: "admin", bs: "Na stranici objekta sada piše „Uredi objekat” umjesto „Uredi umjesto objekta”.", en: "The page of a shop now says “Edit shop” instead of “Edit for the shop”." },
+      { area: "business", bs: "„Kasa” se sada zove „Stanje”. Obračun je isti, a stranica jasnije kaže da pokazuje samo novac evidentiran kroz Klopu.", en: "“Cash” is now called “Balance”. The calculation is the same, and the page says more clearly that it shows only money recorded through Klopa." },
+      { area: "business", bs: "Popravljeno: kartice vjernosti nađete i po broju upisanom s +387, a u izvještajima se izabrani period i vrsta narudžbe više ne poništavaju.", en: "Fixed: you also find loyalty cards by a number typed with +387, and in the reports the chosen period and order type no longer undo each other." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Prijedlozi izmjena", "Change suggestions"],
     items: [
       { area: "web", bs: "Na svakoj stranici je žuta sijalica. Kliknite je, izaberite element, dio stranice ili cijelu stranicu i napišite šta treba promijeniti.", en: "Every page has a yellow light bulb. Click it, choose an element, a section or the whole page, and write what should change." },

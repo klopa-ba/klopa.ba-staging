@@ -11,7 +11,6 @@ import { Empty, WorkTitle } from "@/ui/kit";
 import { SaveCsv } from "@/ui/PlanForms";
 import { channelText, longDay, ReportBody, reportRows } from "@/ui/Reports";
 import { SearchForm } from "@/ui/SearchForm";
-import { Segment } from "@/ui/Segment";
 
 export const instant = false; // private page: read fresh for each person
 
@@ -27,9 +26,7 @@ export default async function ReportsPage(props: ShopProps) {
   return (
     <>
       <WorkTitle title={t("biz.reports")} sub={`${range} ${fill(t(days === 1 ? "rep.compareDay" : "rep.compare"), { n: days })}`} />
-      <SearchForm path={path}>
-        <Segment label={t("loy.period")} chosen={String(days)} options={REPORT_DAYS.map((d) => ({ id: String(d), text: t(`rep.days${d}`), href: `${path}?${new URLSearchParams({ days: String(d), ...(only ? { type: only } : {}) })}` }))} />
-        <input type="hidden" name="days" value={days} />
+      <SearchForm path={path} views={{ name: "days", label: t("loy.period"), chosen: String(days), place: "first", options: REPORT_DAYS.map((d) => ({ id: String(d), text: t(`rep.days${d}`) })) }}>
         <select className="input" name="type" aria-label={t("order.type")} defaultValue={only}><option value="">{t("rep.allChannels")}</option>{CHANNELS.map((c) => <option key={c} value={c}>{channelText(lang, c)}</option>)}</select>
         {r.now.n > 0 && <span style={{ marginLeft: "auto" }}><SaveCsv lang={lang} name={`klopa-${shop.slug}-${from}-${dayPlus(to, -1)}.csv`} rows={reportRows(lang, r)} /></span>}
       </SearchForm>

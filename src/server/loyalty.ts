@@ -4,7 +4,7 @@ import { sql } from "kysely";
 import QRCode from "qrcode";
 import type { z } from "zod";
 import type { Role } from "@/core/accounts";
-import { phoneKey } from "@/core/bookings";
+import { hasNumber, phoneKey } from "@/core/bookings";
 import type { Place } from "@/core/codes";
 import { localTime, MIN, moment, openUntil } from "@/core/hours";
 import {
@@ -202,7 +202,7 @@ export const readCards = (me: string, branch: string, f: { q: string; only: Card
   reading(me, branch, false, async (tx) => {
     const all = await cards(tx).where("c.branch_id", "=", branch).execute(), goal = (await rulesOf(tx, branch))?.goal ?? 8, q = plain(f.q.trim()), digits = f.q.replace(/\D/g, "");
     const fits: Record<CardFilter, (c: Card) => boolean> = { all: (c) => c.status !== "removed", ready: (c) => isFull(c, goal), print: (c) => c.status !== "removed" && !c.customer_id, blocked: (c) => c.status === "blocked", removed: (c) => c.status === "removed" };
-    const found = all.filter(fits[f.only]).filter((c) => !q || plain(c.name).includes(q) || (digits.length > 2 && [c.no, ...c.old, c.phone_key].some((x) => x.includes(digits)))).sort((a, b) => b.stamps - a.stamps || b.visits - a.visits || a.no.localeCompare(b.no));
+    const found = all.filter(fits[f.only]).filter((c) => !q || plain(c.name).includes(q) || (digits.length > 2 && ([c.no, ...c.old].some((x) => x.includes(digits)) || hasNumber(c.phone_key, f.q)))).sort((a, b) => b.stamps - a.stamps || b.visits - a.visits || a.no.localeCompare(b.no));
     const live = all.filter(fits.all), back = live.filter((c) => c.visits > 1).length, sum = (key: "redeemed" | "saved") => all.reduce((n, c) => n + c[key], 0);
     return { goal, list: found.slice(0, f.size).map(view), more: Math.max(0, found.length - f.size), counts: Object.fromEntries(Object.entries(fits).map(([k, fit]) => [k, all.filter(fit).length])) as Record<CardFilter, number>, members: live.length, back, used: sum("redeemed"), saved: sum("saved") };
   });

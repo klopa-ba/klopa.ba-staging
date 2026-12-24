@@ -107,6 +107,12 @@ export function phoneKey(phone: string): string {
   return abroad.startsWith("387") ? `0${abroad.slice(3).replace(/^0/, "")}` : `00${abroad}`;
 }
 
+/** Is this number, or a part of it, in the text that somebody searches for? */
+export function hasNumber(phone: string, text: string): boolean {
+  const digits = text.replace(/\D/g, "");
+  return digits !== "" && (phoneKey(phone).includes(phoneKey(text)) || phone.replace(/\D/g, "").includes(digits));
+}
+
 // ---------- What the forms send ----------
 export const PHONE = /^\+?[0-9][0-9 /-]{5,18}$/;
 const phone = z.string().trim().regex(PHONE), number = (list: readonly number[]) => z.coerce.number().refine((x) => list.includes(x));

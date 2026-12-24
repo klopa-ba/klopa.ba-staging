@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 30. Changes from the meeting, first step (2026-12-24)
+
+- **Admin:** Fixed in Customers and other lists: the chosen filter no longer jumps back to “All” when you type a search at the same time, and the typed search is not lost.
+- **Admin:** Fixed: you also find a customer when you type the number as +387 61… or 00387 61…
+- **Admin:** The page of a shop now says “Edit shop” instead of “Edit for the shop”.
+- **Business:** “Cash” is now called “Balance”. The calculation is the same, and the page says more clearly that it shows only money recorded through Klopa.
+- **Business:** Fixed: you also find loyalty cards by a number typed with +387, and in the reports the chosen period and order type no longer undo each other.
+
 ## 29. Change suggestions (2026-12-24)
 
 - **Guests:** Every page has a yellow light bulb. Click it, choose an element, a section or the whole page, and write what should change.

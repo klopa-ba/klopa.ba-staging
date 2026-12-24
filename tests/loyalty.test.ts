@@ -266,6 +266,8 @@ describe("pages", () => {
     expect(all).toMatchObject({ members: 3, back: 3, goal: 8, counts: { all: 3, print: 3, ready: 0 } });
     expect(all.list[0]).toMatchObject({ name: "Adnan K.", phone: "061 ••• 310", stamps: 5 });
     expect((await loyalty.readCards(me.konobar, ROMA, { q: "senada", only: "all", size: 25 })).list.map((c) => c.id)).toEqual([SENADA]);
+    const phone = all.list.length && (await db.query<{ k: string }>("select phone_key as k from loyalty_cards where id = $1", [ADNAN])).rows[0].k;
+    expect((await loyalty.readCards(me.konobar, ROMA, { q: `+387 ${String(phone).slice(1)}`, only: "all", size: 25 })).list.map((c) => c.id)).toEqual([ADNAN]);
     expect((await loyalty.readCards(me.konobar, ROMA, { q: "KL-4821", only: "print", size: 25 })).list.map((c) => c.id)).toEqual([ADNAN]);
     expect(await loyalty.readCard(me.konobar, ROMA, id(9005))).toBeNull();
     expect((await loyalty.readCard(me.konobar, ROMA, SENADA))!.log.map((l) => l.what)).toEqual(["manual", "manual", "manual", "new"]);

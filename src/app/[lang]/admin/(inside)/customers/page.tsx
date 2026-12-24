@@ -1,3 +1,4 @@
+import { hasNumber } from "@/core/bookings";
 import { formatMoney, plain } from "@/core/menu";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
@@ -6,7 +7,6 @@ import { readCustomers } from "@/server/customers";
 import { ActionButton } from "@/ui/ActionButton";
 import { Empty, Pill, WorkTitle } from "@/ui/kit";
 import { SearchForm } from "@/ui/SearchForm";
-import { Segment } from "@/ui/Segment";
 
 export const instant = false; // private page: read fresh for each person
 type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<{ q?: string | string[]; only?: string | string[] }> };
@@ -15,15 +15,12 @@ const VIEWS = ["all", "reported", "risky", "blocked"] as const;
 /** Customers with a profile and everybody who reserved or ordered by phone, by phone number. Klopa blocks a number in all shops, a shop only in its own. */
 export default async function CustomersPage({ params, searchParams }: Props) {
   const me = await requireAdmin(), { lang } = await params, t = translator(lang), query = await searchParams, q = typeof query.q === "string" ? query.q.trim() : "", only = VIEWS.find((v) => v === query.only) ?? "all";
-  const { limit, list } = await readCustomers(me.id), wanted = plain(q), digits = q.replace(/\D/g, "");
-  const found = list.filter((c) => (only === "all" || c[only]) && (!q || plain(c.name).includes(wanted) || (digits !== "" && (c.key.includes(digits) || c.phone.replace(/\D/g, "").includes(digits)))));
-  const link = (v: string) => `/customers?${new URLSearchParams({ ...(q ? { q } : {}), ...(v === "all" ? {} : { only: v }) })}`;
+  const { limit, list } = await readCustomers(me.id), wanted = plain(q);
+  const found = list.filter((c) => (only === "all" || c[only]) && (!q || plain(c.name).includes(wanted) || hasNumber(c.key, q) || hasNumber(c.phone, q)));
   return (
     <>
       <WorkTitle title={t("cust.title")} sub={fill(t("cust.sub"), { n: limit })} />
-      <div className="filter-bar"><Segment label={t("cust.title")} chosen={only} options={VIEWS.map((v) => ({ id: v, text: `${t(`cust.${v}`)}${v === "reported" ? ` (${list.filter((c) => c.reported).length})` : ""}`, href: link(v) }))} /></div>
-      <SearchForm path="/customers">
-        <input type="hidden" name="only" value={only === "all" ? "" : only} />
+      <SearchForm path="/customers" views={{ name: "only", label: t("cust.title"), chosen: only, usual: "all", options: VIEWS.map((v) => ({ id: v, text: `${t(`cust.${v}`)}${v === "reported" ? ` (${list.filter((c) => c.reported).length})` : ""}` })) }}>
         <input className="input grow" type="search" name="q" defaultValue={q} placeholder={t("cust.search")} aria-label={t("cust.search")} />
       </SearchForm>
       {!found.length ? <Empty title={t("cust.none")} text="" /> : (

@@ -199,16 +199,15 @@ const MoveAd = ({ lang, id, to, label, about, sign }: { lang: Lang; id: string; 
 const FILTERS: Record<string, (c: AdCampaign) => boolean> = { live: (c) => !["ended", "stopped"].includes(c.state!), active: (c) => c.state === "active", scheduled: (c) => c.state === "scheduled", paused: (c) => c.state === "paused", over: (c) => ["ended", "stopped"].includes(c.state!), all: () => true };
 function Campaigns({ lang, m, q, kind, city, status, view, today }: Part & { q: string; kind: string; city: string; status: string; view: string; today: string }) {
   const t = translator(lang), wanted = plain(q), base = m.campaigns.filter((c) => c.campaign && (!kind || c.kind === kind) && (!city || c.town === city) && (!q || plain(c.shop).includes(wanted))), chosen = Object.hasOwn(FILTERS, status) ? status : "live", plan = view === "plan";
-  const list = base.filter(FILTERS[chosen]).sort((a, b) => (FILTERS.live(a) ? a.end! - b.end! : b.end! - a.end!)), link = (v: string) => `/marketing?${new URLSearchParams({ tab: "campaigns", ...(q ? { q } : {}), ...(kind ? { kind } : {}), ...(city ? { city } : {}), ...(chosen === "live" ? {} : { status: chosen }), ...(v ? { view: v } : {}) })}`;
+  const list = base.filter(FILTERS[chosen]).sort((a, b) => (FILTERS.live(a) ? a.end! - b.end! : b.end! - a.end!));
   return (
     <>
-      <SearchForm path="/marketing">
-        <input type="hidden" name="tab" value="campaigns" />{plan && <input type="hidden" name="view" value="plan" />}
+      <SearchForm path="/marketing" views={{ name: "view", label: t("camp.plan"), chosen: plan ? "plan" : "list", usual: "list", place: "last", options: [{ id: "list", text: t("camp.list"), icon: "grid" }, { id: "plan", text: t("camp.plan"), icon: "calendar" }] }}>
+        <input type="hidden" name="tab" value="campaigns" />{plan && <input type="hidden" name="status" value={chosen === "live" ? "" : chosen} />}
         <input className="input grow" type="search" name="q" defaultValue={q} maxLength={80} placeholder={t("mk.search")} aria-label={t("mk.search")} />
         <select className="input" name="kind" aria-label={t("mk.place")} defaultValue={kind}><option value="">{t("mk.allPlaces")}</option>{AD_KINDS.map((k) => <option key={k} value={k}>{t(`mk.${k}`)}</option>)}</select>
         <select className="input" name="city" aria-label={t("admin.city")} defaultValue={city}><option value="">{t("home.allTowns")}</option>{m.towns.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         {!plan && <select className="input" name="status" aria-label={t("admin.filter")} defaultValue={chosen}>{(["live", "active", "scheduled", "paused", "over", "all"] as const).map((k) => <option key={k} value={k}>{t(`camp.only.${k}`)} ({base.filter(FILTERS[k]).length})</option>)}</select>}
-        <Segment label={t("camp.plan")} chosen={plan ? "plan" : "list"} options={[{ id: "list", text: t("camp.list"), icon: "grid", href: link("") }, { id: "plan", text: t("camp.plan"), icon: "calendar", href: link("plan") }]} />
       </SearchForm>
       {plan ? <Plan lang={lang} m={m} list={base.filter((c) => c.state !== "stopped")} kind={kind} today={today} /> : !list.length ? <section className="panel"><Nothing text={t("camp.none")} /></section> : (
         <div className="table-wrap"><table>

@@ -102,6 +102,8 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 ## Traps
 
+- Buttons that filter the same list as a `SearchForm` belong in its `views`. A `Segment` beside the form writes its own address, and on a slow connection the later address undoes the other choice.
+- Phone numbers are searched with `hasNumber` and compared with `phoneKey`, so +387 61 and 061 are the same.
 - The light bulb (`src/ui/Suggest.tsx`) moves into the open window, because everything outside of a `dialog` cannot be pressed. While somebody chooses, a clear shield catches every press. `src/ui/grab.ts` describes the element and never reads what was typed into a field.
 - Everything that gives or changes a place on the home page goes through `lock` in `src/server/marketing.ts`, and the rules about positions are in `src/core/marketing.ts`. The browser and the server use the same ones. A shop never learns the names of others.
 - Texts of a shop go through `checkTexts` in `src/server/guard.ts` **before** the step that saves them, because a refused step is undone and the attempt would be lost.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { savedSecrets, withSecret } from "@/core/booking-links";
-import { DEFAULT_RULES, fits, freeTables, isAhead, mostGuests, occupied, phoneKey, pickTable, problem, shownStatus, slots, suggestTables, tablesFit, type BookShop, type Busy, type Times } from "@/core/bookings";
+import { DEFAULT_RULES, fits, freeTables, isAhead, mostGuests, occupied, hasNumber, phoneKey, pickTable, problem, shownStatus, slots, suggestTables, tablesFit, type BookShop, type Busy, type Times } from "@/core/bookings";
 import { floorDay, floorPlan, importPlan, type Floor } from "@/core/floor";
 import { dayPlus, localTime, MIN, minuteOf, moment } from "@/core/hours";
 import { dayLabel, whenLabel } from "@/i18n/when";
@@ -82,6 +82,12 @@ test("one phone number, however it is written", () => {
   for (const x of ["061 234 567", "061/234-567", "+387 61 234 567", "0038761234567", "+387 061 234 567"]) expect(phoneKey(x)).toBe("061234567");
   expect(phoneKey("+49 151 2345")).toBe("00491512345");
   expect(phoneKey("")).toBe("");
+});
+
+test("a search finds a number, however it is written", () => {
+  for (const x of ["061 234 567", "+387 61 234 567", "0038761234567", "+387 61", "61/234", "234-567", "Ana 061 234 567"]) expect(hasNumber("061234567", x), x).toBe(true);
+  expect(hasNumber("+387 61 234 567", "061 234")).toBe(true);
+  for (const x of ["", "Ana", "+", "062", "+387 62 234 567"]) expect(hasNumber("061234567", x), x).toBe(false);
 });
 
 test("the device keeps the newest 20 links, and nothing that is not a link", () => {

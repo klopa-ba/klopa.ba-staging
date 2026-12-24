@@ -2,6 +2,15 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 34. Several shops together (2026-12-24)
+
+- **Business:** The page “My shops” now adds up the numbers of all your shops. Choose all, one or any combination.
+- **Business:** You see the value of completed orders, the number of orders by type, deliveries and confirmed payments, for today and for the chosen period, in total and by shop.
+- **Business:** Only orders entered in Klopa count. For earlier days a shop needs the service “Reports”, as before.
+- **Admin:** On the page “Shops”, the new view “By company” shows every company with its owners and all of its shops. It can be searched.
+- **Admin:** Every company has its own page, and one click on the page of a shop leads to its company.
+- **Admin:** Two companies with the same name are not joined, but get a warning. Other companies of the same owner are shown separately.
+
 ## 33. Contacts with a shop (2026-12-24)
 
 - **Admin:** On the page of a shop, the tab “Notes and history” is now called “Contacts and history”. There you write down who contacted Klopa, how, when and what they asked.

@@ -4,17 +4,21 @@ import { roleIn } from "@/core/accounts";
 import { plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireMember } from "@/server/access";
 import { listMyShops } from "@/server/my-shops";
+import { readTogether } from "@/server/together";
 import { Pill, STATUS_TONE, VenueLogo, WorkTitle } from "@/ui/kit";
+import { TogetherView } from "@/ui/TogetherView";
 
 export const instant = false; // private page: read fresh for each person
 
-/** All shops of this person in one place. A person with one shop goes straight into it. */
-export default async function BusinessPage({ params }: { params: Promise<{ lang: Lang }> }) {
+/** All shops of this person in one place, with their numbers together for the owner and the manager. A person with one shop goes straight into it. */
+export default async function BusinessPage({ params, searchParams }: { params: Promise<{ lang: Lang }>; searchParams: Promise<{ shops?: string; days?: string }> }) {
   const me = await requireMember(), { lang } = await params, t = translator(lang), shops = await listMyShops(me.id);
   if (shops.length === 1) redirect(`/shop/${shops[0].slug}`);
+  const together = await readTogether(me.id, await searchParams);
   return (
     <>
       <WorkTitle title={t("shops.mine")} sub={`${plural(lang, shops.length, "shops")}. ${t("shops.mineText")}`} />
+      {together && <TogetherView lang={lang} d={together} />}
       <section className="panel">
         {shops.map((s) => {
           const role = roleIn(me.roles, s);

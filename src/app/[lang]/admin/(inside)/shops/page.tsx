@@ -12,6 +12,7 @@ import { readOpen } from "@/server/invoices";
 import { listMyShops } from "@/server/my-shops";
 import { ApplicationLine } from "@/ui/ApplicationLine";
 import { askText, freeText, monthName, packageName, planShort } from "@/ui/billing-text";
+import { ShopsView } from "@/ui/CompanyParts";
 import { Icon } from "@/ui/Icon";
 import { Count, Empty, Pill, STATUS_TONE, VenueLogo, WorkTitle } from "@/ui/kit";
 import { SearchForm } from "@/ui/SearchForm";
@@ -32,7 +33,7 @@ export default async function ShopsPage({ params, searchParams }: Props) {
   const pick = (name: string, label: TextKey, options: [string, string][]) => <select className="input" name={name} aria-label={t(label)} defaultValue={one(name)}><option value="">{t(label)}</option>{options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>;
   return (
     <>
-      <WorkTitle title={t("shops.objects")} sub={plural(lang, all.filter((s) => s.status === "active").length, "shops")}><Link className="btn" href="/new"><Icon name="plus" />{t("admin.add")}</Link></WorkTitle>
+      <WorkTitle title={t("shops.objects")} sub={plural(lang, all.filter((s) => s.status === "active").length, "shops")}><ShopsView lang={lang} chosen="shops" /><Link className="btn" href="/new"><Icon name="plus" />{t("admin.add")}</Link></WorkTitle>
       {open.length > 0 && <section className="panel spaced attention"><h2 style={{ marginBottom: 8 }}>{t("admin.newOnes")} <Count n={open.length} /></h2>{open.map((a) => <ApplicationLine key={a.id} lang={lang} a={a} types={types} />)}</section>}
       {waiting.length > 0 && <section className="panel spaced attention"><h2 style={{ marginBottom: 8 }}>{t("ask.title")} <Count n={waiting.length} /></h2>{waiting.map((r) => <div key={r.id} className="list-line wrap"><VenueLogo shop={r} small /><span className="grow"><strong>{r.name}</strong><br /><small>{askText(lang, r, prices)}</small></span><Link className="btn light small" href={`/shop/${r.slug}/package`} aria-label={`${t("adm.open")}: ${r.name}`}>{t("adm.open")}</Link></div>)}</section>}
       <SearchForm path="/shops" views={{ name: "only", label: t("nav.shopsGroup"), chosen: only, usual: "", options: [{ id: "", text: t("changes.all") }, ...(Object.keys(REASONS) as (keyof typeof REASONS)[]).map((k) => ({ id: k, text: `${t(`attn.${k}`)} (${all.filter((s) => REASONS[k](s.id)).length})` }))] }}>
@@ -49,7 +50,7 @@ export default async function ShopsPage({ params, searchParams }: Props) {
           <tbody>
             {shops.map((s) => (
               <tr key={s.id}>
-                <td><div className="row nowrap"><VenueLogo shop={s} small /><div><Link className="link strong" href={`/shop/${s.slug}`}>{s.name}</Link><small>{s.business}</small><small>{s.city}, {s.phone}</small></div></div></td>
+                <td><div className="row nowrap"><VenueLogo shop={s} small /><div><Link className="link strong" href={`/shop/${s.slug}`}>{s.name}</Link><small><Link className="link" href={`/companies/${s.business_id}`}>{s.business}</Link></small><small>{s.city}, {s.phone}</small></div></div></td>
                 <td>{s.services.map((x) => t(`service.${x}`)).join(", ")}<small>{t(s.listed ? "shops.listed" : "shops.link")}</small></td>
                 <td>{planShort(lang, plan(s.id).lines, prices)}<small>{[`${formatMoney(monthly(plan(s.id).lines))}/${t("inv.perMonth")}`, freeText(lang, plan(s.id), today, settings.free_months)].filter(Boolean).join(", ")}</small></td>
                 <td className="right num">{formatMoney(totals(billLines(plan(s.id), plan(s.id).lines, prices, month), rateOf(settings)).total)}<small>{monthName(lang, month)}</small></td>

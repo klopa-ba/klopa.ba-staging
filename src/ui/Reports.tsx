@@ -24,7 +24,7 @@ export const slotName = (lang: Lang, s: Slot) => (s.day ? `${dayName(lang, weekd
 const minutes = (x: number | null) => (x === null ? "–" : `${Math.round(x)} min`);
 
 /** "▲ 12,5 % od prije" */
-function Delta({ lang, now, before }: { lang: Lang; now: number; before: number }) {
+export function Delta({ lang, now, before }: { lang: Lang; now: number; before: number }) {
   const t = translator(lang), c = change(now, before);
   if (c === null) return <span className="delta">{t("rep.noCompare")}</span>;
   const flat = Math.abs(c) < 0.5, up = c > 0;

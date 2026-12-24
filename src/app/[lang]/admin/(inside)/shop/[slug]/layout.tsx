@@ -31,7 +31,7 @@ export default async function AdminShopLayout({ children, params }: { children: 
       <Link href="/shops" className="back"><Icon name="back" />{t("shops.objects")}</Link>
       <header className="shop-head">
         <VenueLogo shop={shop} />
-        <div className="grow"><h1>{shop.name}</h1><p>{shop.types.map((x) => say(lang, x)).join(", ")}, {shop.city}</p></div>
+        <div className="grow"><h1>{shop.name}</h1><p>{shop.types.map((x) => say(lang, x)).join(", ")}, {shop.city} · <Link className="link" href={`/companies/${shop.business_id}`}>{shop.business}</Link></p></div>
         <div className="row wrap">
           <Pill tone={STATUS_TONE[shop.status]}>{t(`status.${shop.status}` as TextKey)}</Pill>
           {NEXT[shop.status].map(([status, label, look]) => <ActionButton key={status} lang={lang} action={setStatusAction} fields={{ branch: shop.id, status, ...(shop.listed ? { listed: "on" } : {}) }} label={label} look={`${look} small`} ask={{ title: `${t(label)}: ${shop.name}`, text: t("admin.statusAsk"), look }} />)}

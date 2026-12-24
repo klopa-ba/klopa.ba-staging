@@ -119,3 +119,9 @@
 .request-item > h3 { margin-top: var(--s4); }
 .to-form { display: none; }
 @media (max-width: 900px) { .to-form { display: inline-flex; } }
+
+/* ---- Moji objekti: the numbers of several shops ---- */
+.tog-title { margin-bottom: var(--s3); }
+.tog-kpis .kpi { background: var(--tint-2); box-shadow: none; }
+tfoot :is(th, td) { font-weight: 700; border-top: 2px solid var(--line-strong); text-align: left; }
+tfoot td.right { text-align: right; }

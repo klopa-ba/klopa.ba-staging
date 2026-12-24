@@ -28,7 +28,7 @@ export function Workspace(props: Props) {
   const [last, setLast] = useState(slug);
   if (slug && slug !== last) setLast(slug);
   const shops = props.portal === "business" ? props.shops : [], shop = shops.find((s) => s.slug === (slug ?? last)) ?? shops[0], asShop = props.portal === "business" && props.asShop, base = shop && `/${asShop ? "as" : "shop"}/${shop.slug}`;
-  const inShop = segments[0] === "shop", at = asShop ? `${base}${segments[0] ? `/${segments[0]}` : ""}` : !inShop ? (segments[0] === "new" ? "/shops" : segments[0] === "messages" ? "/marketing" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/shops";
+  const inShop = segments[0] === "shop", at = asShop ? `${base}${segments[0] ? `/${segments[0]}` : ""}` : !inShop ? (segments[0] === "new" || segments[0] === "companies" ? "/shops" : segments[0] === "messages" ? "/marketing" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/shops";
   const page = asShop ? segments[0] ?? "" : inShop ? segments[2] ?? "" : "-", live = useLive(lang, (shop?.serves && (shop.orders || shop.books)) || shop?.drives ? shop.id : undefined, page), newOrders = live?.waiting ?? shop?.newOrders ?? 0, bookings = live?.bookings ?? shop?.waiting ?? 0;
   // The bell is quiet as soon as the page was opened, until something newer arrives.
   const news = props.portal === "admin" ? props.news : shop?.news ?? null, onNews = (props.portal === "admin" ? segments[0] : page) === "notifications", [heard, setHeard] = useState(0);

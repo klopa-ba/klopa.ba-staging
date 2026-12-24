@@ -4,6 +4,18 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Više objekata zajedno", "Several shops together"],
+    items: [
+      { area: "business", bs: "Stranica „Moji objekti” sada sabira brojeve svih vaših objekata. Izaberite sve, jedan ili bilo koju kombinaciju.", en: "The page “My shops” now adds up the numbers of all your shops. Choose all, one or any combination." },
+      { area: "business", bs: "Vidite vrijednost završenih narudžbi, broj narudžbi po vrsti, dostave i potvrđenu naplatu, za danas i za izabrani period, ukupno i po objektu.", en: "You see the value of completed orders, the number of orders by type, deliveries and confirmed payments, for today and for the chosen period, in total and by shop." },
+      { area: "business", bs: "Računaju se samo narudžbe unesene u Klopu. Za ranije dane objekat treba uslugu „Izvještaji”, kao i do sada.", en: "Only orders entered in Klopa count. For earlier days a shop needs the service “Reports”, as before." },
+      { area: "admin", bs: "Na stranici „Objekti” novi prikaz „Po firmi” pokazuje svaku firmu s vlasnicima i svim njenim objektima. Može se pretraživati.", en: "On the page “Shops”, the new view “By company” shows every company with its owners and all of its shops. It can be searched." },
+      { area: "admin", bs: "Svaka firma ima svoju stranicu, a sa stranice objekta jedan klik vodi na njegovu firmu.", en: "Every company has its own page, and one click on the page of a shop leads to its company." },
+      { area: "admin", bs: "Dvije firme istog naziva se ne spajaju, nego dobiju upozorenje. Druge firme istog vlasnika su prikazane odvojeno.", en: "Two companies with the same name are not joined, but get a warning. Other companies of the same owner are shown separately." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Kontakti s objektom", "Contacts with a shop"],
     items: [
       { area: "admin", bs: "Na stranici objekta kartica „Bilješke i historija” sada se zove „Kontakti i historija”. Tu upisujete ko se javio, kako, kada i šta je tražio.", en: "On the page of a shop, the tab “Notes and history” is now called “Contacts and history”. There you write down who contacted Klopa, how, when and what they asked." },

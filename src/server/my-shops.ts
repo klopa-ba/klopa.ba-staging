@@ -15,8 +15,8 @@ export const listMyShops = (me: string) =>
 
 export const getMyShop = cache((me: string, slug: string) =>
   asMember(me, async (db) => {
-    const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id")
-      .select(["b.id", "b.business_id", "b.slug", "b.name", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.created_at", "b.description_bs", "b.description_en", "b.status", "b.listed", "b.paused", "b.accepting", "b.prep_minutes", "b.city_id", "c.name as city"]).where("b.slug", "=", slug).executeTakeFirst();
+    const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").innerJoin("businesses as o", "o.id", "b.business_id")
+      .select(["o.name as business", "b.id", "b.business_id", "b.slug", "b.name", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.created_at", "b.description_bs", "b.description_en", "b.status", "b.listed", "b.paused", "b.accepting", "b.prep_minutes", "b.city_id", "c.name as city"]).where("b.slug", "=", slug).executeTakeFirst();
     if (!shop) return null;
     const services = await db.selectFrom("branch_services").select("service").where("branch_id", "=", shop.id).execute();
     const types = await db.selectFrom("branch_types as x").innerJoin("business_types as t", "t.id", "x.type_id").select(["t.id", "t.name_bs", "t.name_en"]).where("x.branch_id", "=", shop.id).orderBy("t.position").execute();

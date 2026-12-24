@@ -4,6 +4,18 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Kontakti s objektom", "Contacts with a shop"],
+    items: [
+      { area: "admin", bs: "Na stranici objekta kartica „Bilješke i historija” sada se zove „Kontakti i historija”. Tu upisujete ko se javio, kako, kada i šta je tražio.", en: "On the page of a shop, the tab “Notes and history” is now called “Contacts and history”. There you write down who contacted Klopa, how, when and what they asked." },
+      { area: "admin", bs: "Osobu birate među vlasnicima, menadžerima i radnicima tog objekta. Ako nema nalog, upišete ime, a ono ostaje označeno kao nepotvrđeno.", en: "You choose the person among the owners, managers and workers of that shop. If they have no account, you type the name, and it stays marked as not confirmed." },
+      { area: "admin", bs: "Svaki Admin može preuzeti slučaj, dodati sljedeći korak ili dopunu, riješiti ga i ponovo otvoriti. Uz svaku radnju piše ko ju je uradio i kada.", en: "Every Admin can take over a case, add a next step or an addition, solve it and open it again. Every step shows who did it and when." },
+      { area: "admin", bs: "Kontakt se ne briše. Greška se označi kao „Pogrešan unos” i ostaje vidljiva. Obične bilješke se i dalje mogu obrisati.", en: "A contact is not deleted. A mistake is marked as “Wrong entry” and stays visible. Plain notes can still be deleted." },
+      { area: "admin", bs: "Otvoreni kontakti pišu na vrhu stranice objekta i na listi „Čeka na vas” na početnoj stranici.", en: "Open contacts are shown at the top of the page of the shop and in the list “Waiting for you” on the first page." },
+      { area: "admin", bs: "Raniji pozivi, e-mailovi i posjete sada su među kontaktima. Za ono što tada nije sačuvano piše „Nije zabilježeno”.", en: "Earlier calls, emails and visits are now among the contacts. Whatever was not saved then says “Not recorded”." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Svi zahtjevi na jednom mjestu", "All requests in one place"],
     items: [
       { area: "admin", bs: "Stranica „Zahtjevi” sada pokazuje nove objekte i sve što postojeći objekti traže: usluge, pretplatu i marketing. Prvo su oni koji čekaju odgovor, a ispod su riješeni.", en: "The page “Requests” now shows new shops and everything existing shops ask for: services, subscription and marketing. Those waiting for an answer come first, the answered ones are below." },

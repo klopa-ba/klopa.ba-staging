@@ -2,6 +2,15 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 33. Contacts with a shop (2026-12-24)
+
+- **Admin:** On the page of a shop, the tab “Notes and history” is now called “Contacts and history”. There you write down who contacted Klopa, how, when and what they asked.
+- **Admin:** You choose the person among the owners, managers and workers of that shop. If they have no account, you type the name, and it stays marked as not confirmed.
+- **Admin:** Every Admin can take over a case, add a next step or an addition, solve it and open it again. Every step shows who did it and when.
+- **Admin:** A contact is not deleted. A mistake is marked as “Wrong entry” and stays visible. Plain notes can still be deleted.
+- **Admin:** Open contacts are shown at the top of the page of the shop and in the list “Waiting for you” on the first page.
+- **Admin:** Earlier calls, emails and visits are now among the contacts. Whatever was not saved then says “Not recorded”.
+
 ## 32. All requests in one place (2026-12-24)
 
 - **Admin:** The page “Requests” now shows new shops and everything existing shops ask for: services, subscription and marketing. Those waiting for an answer come first, the answered ones are below.

@@ -56,8 +56,9 @@ export const saveCompany = (me: string, d: z.output<typeof companyData>) =>
 
 // ---------- Notes and reminder ----------
 export const addNote = (me: string, n: z.output<typeof note>) =>
-  asMember(me, (tx) => tx.insertInto("shop_notes").values({ branch_id: n.branch, kind: n.kind, text: n.text, user_id: me }).execute());
+  asMember(me, (tx) => tx.insertInto("shop_notes").values({ branch_id: n.branch, kind: "note", text: n.text, user_id: me }).execute());
 
+/** Only a plain note. A contact stays, and a mistake in it is marked. */
 export const deleteNote = (me: string, n: { branch: string; id: string }) =>
   asMember(me, async (tx) => {
     const done = await tx.deleteFrom("shop_notes").where("id", "=", n.id).where("branch_id", "=", n.branch).executeTakeFirst();
@@ -79,10 +80,10 @@ export const finishReminder = (me: string, { branch }: { branch: string }) =>
     await tx.insertInto("shop_notes").values({ branch_id: branch, kind: "note", text: `✓ ${now.remind_text}`, user_id: me }).execute();
   });
 
-/** Notes, changes of the services and the activity of one shop, the newest first. */
+/** Plain notes, changes of the services and the activity of one shop, the newest first. */
 export const shopHistory = (me: string, branch: string) =>
   asMember(me, async (db) => {
-    const notes = await db.selectFrom("shop_notes").select(["id", "kind", "text", "at"]).where("branch_id", "=", branch).execute();
+    const notes = await db.selectFrom("shop_notes").select(["id", "text", "at"]).where("branch_id", "=", branch).where("kind", "=", "note").execute();
     const services = await db.selectFrom("service_history").select(["id", "at", "services", "listed", "user_id"]).where("branch_id", "=", branch).execute();
     const log = await db.selectFrom("audit_log as l").leftJoin("users as u", "u.id", "l.user_id").select(["l.id", "l.at", "l.action", "l.details", "u.name as who"])
       .where("l.branch_id", "=", branch).orderBy("l.at", "desc").limit(300).execute();

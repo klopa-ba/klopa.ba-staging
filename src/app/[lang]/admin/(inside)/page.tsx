@@ -3,6 +3,7 @@ import { formatMoney } from "@/core/menu";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { income, readAllPlans } from "@/server/billing";
+import { openContacts } from "@/server/contacts";
 import { readOpen } from "@/server/invoices";
 import { readOverview } from "@/server/overview";
 import { askText, monthName } from "@/ui/billing-text";
@@ -17,7 +18,7 @@ const TODO = 9;
 
 /** The first page of Admin: money, shops, what waits and what changed. */
 export default async function OverviewPage({ params, searchParams }: Props) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), days = (await searchParams).days === "7" ? 7 : 30, [o, { plans, prices, today, waiting }, bills] = await Promise.all([readOverview(me.id, days), readAllPlans(me.id), readOpen(me.id)]);
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), days = (await searchParams).days === "7" ? 7 : 30, [o, { plans, prices, today, waiting }, bills, contacts] = await Promise.all([readOverview(me.id, days), readAllPlans(me.id), readOpen(me.id), openContacts(me.id)]);
   const active = o.shops.filter((s) => s.status === "active"), pending = o.shops.filter((s) => s.status === "pending"), updates = o.perDay.reduce((n, d) => n + d.n, 0), subs = income(plans, today, days);
   const todo = [
     ...o.open.map((a) => ({ id: a.id, text: `${t("feed.application")}: ${a.name}`, href: "/applications" })),
@@ -27,6 +28,7 @@ export default async function OverviewPage({ params, searchParams }: Props) {
     ...(bills.waiting ? [{ id: "wait", text: `${fill(t("inv.prepare"), { n: bills.waiting })}: ${monthName(lang, bills.month)}`, href: "/invoices" }] : []),
     ...(bills.drafts ? [{ id: "drafts", text: fill(t("inv.draftsHome"), { n: bills.drafts }), href: "/invoices" }] : []),
     ...bills.open.filter((i) => i.shown === "overdue").map((i) => ({ id: i.id, text: `${t("inv.status.overdue")}: ${i.no}, ${i.shop}`, href: `/invoices/${i.id}` })),
+    ...contacts.map((c) => ({ id: c.id, text: `${t("contact.waiting")}: ${c.name}, ${c.next_step || c.text}`, href: `/shop/${c.slug}/crm?view=open` })),
     ...o.complaints.map((c) => ({ id: c.id, text: `${t("feed.complaint")}: ${c.name}`, href: "/complaints" })),
     ...o.ads.map((a) => ({ id: a.id, text: `${t("feed.adAsk")}: ${a.name}`, href: "/marketing?tab=requests" })),
     ...o.tries.map((a) => ({ id: a.id, text: `${t("feed.abuse")}: ${a.name}`, href: "/marketing?tab=rules" })),

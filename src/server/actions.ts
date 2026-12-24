@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
+import { contactNew, contactStep, contactTake } from "@/core/contacts";
 import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, requestRefusal, servicesPublished, servicesRequest, applicationRefusal } from "@/core/admin-input";
 import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
@@ -26,6 +27,7 @@ import type { TextKey } from "@/i18n/texts";
 import { rulesLine } from "@/ui/loyalty-text";
 import { getAdmin, getAdminPassword, getCustomer, getMember, getReadyCustomer } from "./access";
 import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
+import { addContact, stepContact, takeContact } from "./contacts";
 import { addNote, askServices, closeRequest, deleteNote, finishReminder, publishServices, saveCompany, setReminder } from "./admin-shops";
 import { deleteApplication, mayApply, rejectApplication, sendApplication } from "./applications";
 import { answerPlan, askPlan, saveFree, saveKlopa, savePlan, savePriceList, savePrices, switchFunction, switchVat } from "./billing";
@@ -127,6 +129,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
   adPos: "camp.needPos", start: "error.day", adDays: "camp.needDays", adPrice: "error.price", adNote: "error.tooLong", length: "camp.needDays", banTitle: "error.bannerTitle", banTitleEn: "error.bannerTitle", banText: "error.bannerText", banTextEn: "error.bannerText", banPhoto: "error.adPhoto",
   adLengths: "mk.badDays", adSlots: "mk.badSlots", adPriceList: "error.adPrices", alertRules: "mk.badAlerts", words: "mk.wordsShort", adShop: "camp.needVenue",
+  who: "contact.needWho", contactDay: "contact.future", contactTime: "book.needTime", contactNext: "error.note", contactOutcome: "contact.needOutcome",
   sgName: "sg.needName", sgText: "sg.needText", sgWhy: "error.tooLong", sgOutcome: "sg.needReason", sgComment: "sg.needComment", sgPlace: "sg.needPlace", sgType: "error.choose", sgPriority: "error.choose",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
@@ -481,6 +484,9 @@ export const closeRequestAction = async (_: ActionResult, data: FormData) => run
 export const saveCompanyAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), companyData, data, saveCompany);
 export const addNoteAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), note, data, addNote);
 export const deleteNoteAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), entry, data, deleteNote);
+export const addContactAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), contactNew, data, addContact);
+export const takeContactAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), contactTake, data, takeContact);
+export const stepContactAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), contactStep, data, stepContact);
 export const setReminderAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), reminder, data, setReminder);
 export const finishReminderAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopOnly, data, finishReminder);
 export const saveEntryAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), listItem, data, saveEntry);

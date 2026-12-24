@@ -29,6 +29,7 @@
 | `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |
 | `tests/applications.test.ts` | A new shop applies: wrong input, double tap, spam, only Admin sees and decides, one shop from one request |
 | `tests/requests.test.ts` | The Admin page with all requests: every kind, the order, the answers with person and reason, filters and search, only Admin sees it, what a paid place was asked and approved for, and older records |
+| `tests/contacts.test.ts` | Contacts of a shop with Klopa: people and roles, taking over, solving, opening again, wrong entries, search, only Admin sees them, and older calls survive the migration |
 | `tests/request-history.test.ts` | Requests for services and the subscription: who asked, what was there before, who answered, why, what was published, replaced requests, the bell of the shop, who may see it, and that old records survive the migration |
 | `tests/menu-rules.test.ts` | Prices, labels against allergens, open and closed, also after midnight |
 | `tests/online.test.ts` | The online database, on an imitation of Supabase: first Admin, a second run changes nothing, wrong settings are explained |

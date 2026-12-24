@@ -5,12 +5,13 @@ import { formatMoney } from "@/core/menu";
 import { fill, TEXTS, type TextKey } from "@/i18n/texts";
 import { readCompany, readServices, shopHistory } from "@/server/admin-shops";
 import { rateOf, readBilling, readUse } from "@/server/billing";
+import { openContacts } from "@/server/contacts";
 import { shopInvoices } from "@/server/invoices";
 import { guestLink, shopForAdmin } from "@/server/manage-shops";
 import { getCover, getMenu } from "@/server/menu";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { Icon } from "@/ui/Icon";
-import { Pill } from "@/ui/kit";
+import { Count, Pill } from "@/ui/kit";
 import { planText } from "@/ui/billing-text";
 import { MonthPick } from "@/ui/PlanForms";
 import { QrCard } from "@/ui/QrCard";
@@ -20,7 +21,7 @@ export const instant = false; // private page: read fresh for each person
 /** Overview of one shop: what is missing, who to call and what happened lately. */
 export default async function AdminShopPage(props: ShopProps) {
   const { me, lang, t, shop } = await openShop(props), base = `/shop/${shop.slug}`;
-  const [{ owners, hasHours }, menu, cover, company, services, history, link, billing, invoices] = await Promise.all([shopForAdmin(me.id, shop.id), getMenu(me.id, shop.id), getCover(me.id, shop.id), readCompany(me.id, shop.id), readServices(me.id, shop.id), shopHistory(me.id, shop.id), guestLink(shop.slug), readBilling(me.id, shop.id), shopInvoices(me.id, shop.id)]);
+  const [{ owners, hasHours }, menu, cover, company, services, history, link, billing, invoices, contacts] = await Promise.all([shopForAdmin(me.id, shop.id), getMenu(me.id, shop.id), getCover(me.id, shop.id), readCompany(me.id, shop.id), readServices(me.id, shop.id), shopHistory(me.id, shop.id), guestLink(shop.slug), readBilling(me.id, shop.id), shopInvoices(me.id, shop.id), openContacts(me.id, shop.id)]);
   const day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { dateStyle: "medium", timeZone: "Europe/Sarajevo" }), month = localTime(new Date()).day.slice(0, 7);
   const { plan, prices, today, settings } = billing, months = Array.from({ length: INVOICE_MONTHS }, (_, i) => monthPlus(month, -i)), query = (await props.searchParams)?.month, seen = months.find((m) => m === query) ?? month, use = await readUse(me.id, shop.id, seen), paid = paidServices(plan.lines, prices, today);
   const owed = invoices.filter((i) => i.status === "sent"), late = owed.some((i) => i.shown === "overdue");
@@ -33,6 +34,12 @@ export default async function AdminShopPage(props: ShopProps) {
   const kpi = (label: string, value: string | number, note: string) => <div className="kpi"><span>{label}</span><b className="num">{value}</b><small>{note}</small></div>;
   return (
     <>
+      {contacts.length > 0 && (
+        <section className="panel spaced attention">
+          <div className="panel-head"><h2>{t("contact.openHere")} <Count n={contacts.length} /></h2><Link className="link" href={`${base}/crm`}>{t("adm.open")}</Link></div>
+          {contacts.slice(0, 3).map((c) => <div key={c.id} className="list-line"><span className="grow wrap-text"><strong>{c.who || t("req.unknown")}</strong><br />{c.text.length > 160 ? `${c.text.slice(0, 160)}…` : c.text}{c.next_step && <><br /><small>{t("contact.next")}: {c.next_step}</small></>}</span></div>)}
+        </section>
+      )}
       <div className="kpis">
         {kpi(t("crm.bill"), formatMoney(totals(billLines(plan, plan.lines, prices, month), rateOf(settings)).total), t("crm.billNow"))}
         {kpi(t("sub.monthly"), formatMoney(monthly(plan.lines)), planText(lang, plan.lines, prices))}

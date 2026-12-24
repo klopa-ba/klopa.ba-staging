@@ -906,6 +906,15 @@ export interface ShopCrm {
   remind_text: Generated<string>;
 }
 
+export interface ShopNoteSteps {
+  id: Generated<string>;
+  note_id: string;
+  user_id: string;
+  at: GeneratedTimestamp;
+  step: string;
+  text: Generated<string>;
+}
+
 export interface ShopNotes {
   id: Generated<string>;
   branch_id: string;
@@ -913,6 +922,16 @@ export interface ShopNotes {
   text: string;
   user_id: string;
   at: GeneratedTimestamp;
+  state: string | null;
+  contact_at: Timestamp | null;
+  person_id: string | null;
+  person_role: string | null;
+  person_name: Generated<string>;
+  taken_by: string | null;
+  next_step: Generated<string>;
+  outcome: Generated<string>;
+  done_by: string | null;
+  done_at: Timestamp | null;
 }
 
 export interface ShopNotices {
@@ -1107,6 +1126,7 @@ export interface Database {
   shop_billing: ShopBilling;
   shop_counts: ShopCounts;
   shop_crm: ShopCrm;
+  shop_note_steps: ShopNoteSteps;
   shop_notes: ShopNotes;
   shop_notices: ShopNotices;
   shop_seen: ShopSeen;

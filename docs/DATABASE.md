@@ -67,7 +67,8 @@ One business can have several branches. Test data: "Test Roma d.o.o." owns Pizze
 | `platform_settings` | One row: rules, switches, filters that are off | Admin. Guests only `english`, `filters_off` and `radius_km` |
 | `cities`, `business_types`, `food_types`, `cuisine_types` | The lists. `active = false` hides an entry | Everybody reads, Admin changes |
 | `shop_crm` | Contact, billing details and one reminder for each shop | Only Admin |
-| `shop_notes` | Calls, emails, visits, notes | Only Admin |
+| `shop_notes` | Contacts of a shop with Klopa (who, how, what, state, who took it over, outcome), and plain notes (`kind` is `note`). The text, person and time of a contact never change. Only a plain note can be deleted | Only Admin |
+| `shop_note_steps` | Every step of a contact: who, when and what. Rows are only added | Only Admin |
 | `service_requests` | Every request for services: who asked and in which role, what was there before, the answer, who gave it and why. At most one waits for each shop | Owner and managers of the shop, and Admin. They add, Admin answers. An answered row never changes |
 | `service_history` | Services and visibility before and after each publishing, by whom and for which request. `complete = false`: from before this was saved | Its staff and Admin. Rows are only added |
 | `admin_seen` | When each Admin last opened the notifications | That Admin |

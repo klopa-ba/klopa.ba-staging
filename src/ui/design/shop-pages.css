@@ -100,7 +100,7 @@
 .past-request .detail-list dd { text-align: left; }
 .past-request ~ details > summary { padding-top: var(--s2); }
 
-/* ---- The page with all requests ---- */
+/* ---- Requests and contacts: one line that opens ---- */
 .request-item { border-bottom: 1px solid var(--line); }
 .request-item:last-of-type { border-bottom: 0; }
 .request-item > summary { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; cursor: pointer; list-style: none; }
@@ -111,3 +111,11 @@
 .request-item .detail-list { grid-template-columns: 130px minmax(0, 1fr); }
 .request-item .detail-list dd { text-align: left; }
 .request-item > .row { padding: var(--s3) 0 var(--s4); }
+.contact-steps { margin: var(--s2) 0 0; padding: 0; list-style: none; }
+.contact-steps li { padding: var(--s2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.contact-steps small { display: block; color: var(--muted); }
+.contact-when { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); align-items: end; }
+.contact-steps li { font-size: .94rem; }
+.request-item > h3 { margin-top: var(--s4); }
+.to-form { display: none; }
+@media (max-width: 900px) { .to-form { display: inline-flex; } }

@@ -31,8 +31,8 @@ export const refusalReason = text(3, 300);
 export const requestRefusal = z.object({ branch, id: z.uuid(), reason_text: refusalReason });
 export const applicationRefusal = z.object({ id: z.uuid(), reason_text: refusalReason });
 
-export const NOTE_KINDS = ["call", "email", "visit", "note"] as const;
-export const note = z.object({ branch, kind: z.enum(NOTE_KINDS), text: text(3, 400) });
+/** A plain note. Calls, emails and visits are contacts, in contacts.ts. */
+export const note = z.object({ branch, text: text(3, 400) });
 export const reminder = z.object({ branch, day: z.iso.date(), text: text(3, 160) });
 
 export const FILTERS = ["open", "distance", "price", "free", "promo", "delivery", "prep", "rating", "cuisine", "halal", "vegetarian", "vegan", "gluten_free"] as const;

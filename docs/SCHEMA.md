@@ -1347,18 +1347,41 @@ Who may do what: manager reads the numbers (SELECT, app_member).
 
 Who may do what: only admin adds contacts (INSERT, app_member); only admin changes contacts (UPDATE, app_member); only admin reads contacts (SELECT, app_member).
 
+## shop_note_steps
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `note_id` | uuid | no | FOREIGN KEY (note_id) REFERENCES shop_notes(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `step` | text | no | CHECK (((step = 'take'::text) OR (length(TRIM(BOTH FROM text)) >= 3))); CHECK ((step = ANY (ARRAY['take'::text, 'note'::text, 'next'::text, 'done'::text, 'reopen'::text, 'wrong'::text]))) |  |
+| `text` | text | no | CHECK (((step = 'take'::text) OR (length(TRIM(BOTH FROM text)) >= 3))); CHECK ((length(text) <= 300)) |  |
+
+Who may do what: only admin adds steps (INSERT, app_member); only admin reads steps (SELECT, app_member).
+
 ## shop_notes
 
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
 | `id` | uuid | no | PRIMARY KEY (id) |  |
 | `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
-| `kind` | text | no | CHECK ((kind = ANY (ARRAY['call'::text, 'email'::text, 'visit'::text, 'note'::text]))) |  |
-| `text` | text | no | CHECK (((length(text) >= 1) AND (length(text) <= 400))) |  |
+| `kind` | text | no | CHECK ((kind = ANY (ARRAY['call'::text, 'message'::text, 'email'::text, 'visit'::text, 'unknown'::text, 'note'::text]))); CHECK (((kind <> 'note'::text) OR ((state IS NULL) AND (contact_at IS NULL) AND (person_id IS NULL) AND (person_name = ''::text)))) |  |
+| `text` | text | no | CHECK (((length(text) >= 1) AND (length(text) <= 1000))) |  |
 | `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
 | `at` | timestamp with time zone | no |  |  |
+| `state` | text | yes | CHECK ((((NOT (state IS DISTINCT FROM 'done'::text)) = (done_at IS NOT NULL)) AND ((done_at IS NULL) = (done_by IS NULL)) AND ((done_at IS NULL) OR (length(TRIM(BOTH FROM outcome)) >= 3)))); CHECK (((state IS NULL) OR (state = 'wrong'::text) OR (contact_at IS NULL) OR (person_id IS NOT NULL) OR (length(TRIM(BOTH FROM person_name)) >= 2))); CHECK (((kind <> 'note'::text) OR ((state IS NULL) AND (contact_at IS NULL) AND (person_id IS NULL) AND (person_name = ''::text)))); CHECK ((state = ANY (ARRAY['open'::text, 'done'::text, 'wrong'::text]))) | Null: a plain note, or a contact from before the state was saved. |
+| `contact_at` | timestamp with time zone | yes | CHECK (((state IS NULL) OR (state = 'wrong'::text) OR (contact_at IS NULL) OR (person_id IS NOT NULL) OR (length(TRIM(BOTH FROM person_name)) >= 2))); CHECK (((kind <> 'note'::text) OR ((state IS NULL) AND (contact_at IS NULL) AND (person_id IS NULL) AND (person_name = ''::text)))) | When the shop called or wrote. Null: from before it was saved. "at" is when it was written down. |
+| `person_id` | uuid | yes | FOREIGN KEY (person_id) REFERENCES users(id); CHECK (((state IS NULL) OR (state = 'wrong'::text) OR (contact_at IS NULL) OR (person_id IS NOT NULL) OR (length(TRIM(BOTH FROM person_name)) >= 2))); CHECK ((((person_id IS NULL) = (person_role IS NULL)) AND ((person_id IS NULL) OR (person_name = ''::text)))); CHECK (((kind <> 'note'::text) OR ((state IS NULL) AND (contact_at IS NULL) AND (person_id IS NULL) AND (person_name = ''::text)))) |  |
+| `person_role` | text | yes | CHECK ((((person_id IS NULL) = (person_role IS NULL)) AND ((person_id IS NULL) OR (person_name = ''::text)))); CHECK ((person_role = ANY (ARRAY['owner'::text, 'manager'::text, 'waiter'::text, 'kitchen'::text, 'driver'::text]))) | The role in the shop on that day. |
+| `person_name` | text | no | CHECK (((state IS NULL) OR (state = 'wrong'::text) OR (contact_at IS NULL) OR (person_id IS NOT NULL) OR (length(TRIM(BOTH FROM person_name)) >= 2))); CHECK ((((person_id IS NULL) = (person_role IS NULL)) AND ((person_id IS NULL) OR (person_name = ''::text)))); CHECK ((length(person_name) <= 60)); CHECK (((kind <> 'note'::text) OR ((state IS NULL) AND (contact_at IS NULL) AND (person_id IS NULL) AND (person_name = ''::text)))) | The name that a person without an account gave. Nobody confirmed it. |
+| `taken_by` | uuid | yes | FOREIGN KEY (taken_by) REFERENCES users(id) |  |
+| `next_step` | text | no | CHECK ((length(next_step) <= 300)) |  |
+| `outcome` | text | no | CHECK ((((NOT (state IS DISTINCT FROM 'done'::text)) = (done_at IS NOT NULL)) AND ((done_at IS NULL) = (done_by IS NULL)) AND ((done_at IS NULL) OR (length(TRIM(BOTH FROM outcome)) >= 3)))); CHECK ((length(outcome) <= 300)) |  |
+| `done_by` | uuid | yes | FOREIGN KEY (done_by) REFERENCES users(id); CHECK ((((NOT (state IS DISTINCT FROM 'done'::text)) = (done_at IS NOT NULL)) AND ((done_at IS NULL) = (done_by IS NULL)) AND ((done_at IS NULL) OR (length(TRIM(BOTH FROM outcome)) >= 3)))) |  |
+| `done_at` | timestamp with time zone | yes | CHECK ((((NOT (state IS DISTINCT FROM 'done'::text)) = (done_at IS NOT NULL)) AND ((done_at IS NULL) = (done_by IS NULL)) AND ((done_at IS NULL) OR (length(TRIM(BOTH FROM outcome)) >= 3)))) |  |
 
-Who may do what: only admin adds notes (INSERT, app_member); only admin deletes notes (DELETE, app_member); only admin reads notes (SELECT, app_member).
+Who may do what: only admin adds notes (INSERT, app_member); only admin deletes plain notes (DELETE, app_member); only admin moves contacts (UPDATE, app_member); only admin reads notes (SELECT, app_member).
 
 ## shop_notices
 

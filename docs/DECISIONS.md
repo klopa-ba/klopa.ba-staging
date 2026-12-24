@@ -125,6 +125,7 @@ All from 21 December 2026.
 | The light bulb for change suggestions is open to everybody on staging, without a sign-in | The owners want to write quickly from every side. Only Admin reads the list, and a switch hides the light bulb |
 | Change suggestions keep no pictures | Automatic ones are often wrong and fill the free database. The place, the address and the element are saved |
 | The page "Kasa" (Cash) is called "Stanje" (Balance). Only the name changed; the address `/cash` and the calculation stay | The owners compare it with the main till of the shop, so it must not look like that till |
+| Contacts with a shop extend the notes that were already there. They are never deleted, and every Admin can take one over | One place for everything about a shop. A mistake is marked “Pogrešan unos”, so the history stays reliable |
 | One page shows all requests, but the answer stays on the page of its kind | Admin finds everything in one place, and still decides beside the prices, services and free positions. New shops are answered on the page itself |
 | Requests of shops are never deleted, and a declined one needs a reason | Whoever asks later must find who asked, who decided and why. The shop sees the reason; for a new shop only Admin does |
 | What was not saved in the past is shown as "Nije zabilježeno" | A guess would look like a fact. Only what the activity proves was filled in |

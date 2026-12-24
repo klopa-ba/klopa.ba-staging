@@ -239,8 +239,8 @@ export const rejectAd = (me: string, d: z.output<typeof adReject>) =>
   asKlopa(me, async (tx) => {
     const r = await one(tx, d.id);
     if (r.status !== "pending") throw new NotAllowed();
-    await tx.updateTable("ad_campaigns").set({ status: "rejected", answered_at: new Date(), reason: d.reason }).where("id", "=", d.id).execute();
-    await note(tx, me, r, "ad_rejected");
+    await tx.updateTable("ad_campaigns").set({ status: "rejected", answered_at: new Date(), reason: d.reason_text }).where("id", "=", d.id).execute();
+    await note(tx, me, r, "ad_rejected", d.reason_text);
   });
 
 /** A new campaign, another length, price or position of one, or a request that is approved with changes. */

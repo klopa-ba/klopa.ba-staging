@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
-import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, servicesPublished, servicesRequest } from "@/core/admin-input";
+import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, requestRefusal, servicesPublished, servicesRequest, applicationRefusal } from "@/core/admin-input";
 import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { agreedPrices, freePeriod, functionSwitch, invoiceLine, invoiceLineOff, invoiceMonth, invoicePaid, invoiceRef, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
@@ -467,7 +467,7 @@ export const deleteSuggestionAction = async (_: ActionResult, data: FormData) =>
 // Klopa
 export const answerComplaintAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), complaintAnswer, data, answerComplaint);
 export const decideCustomerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), customerBlock, data, decideCustomer);
-export const rejectApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, rejectApplication);
+export const rejectApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), applicationRefusal, data, rejectApplication);
 export const deleteApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, deleteApplication);
 export const createShopAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newShop, data, async (me, s) => `/shop/${await createShop(me, s)}`);
 export const setStatusAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopStatus, data, setStatus);
@@ -477,7 +477,7 @@ export const createAdminAction = async (_: ActionResult, data: FormData) => run(
 export const setAdminPasswordAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), adminPassword, data, setAdminPassword);
 export const switchAdminAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), switchedAdmin, data, switchAdmin);
 export const publishServicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), servicesPublished, data, publishServices);
-export const closeRequestAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), shopOnly, data, closeRequest);
+export const closeRequestAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), requestRefusal, data, closeRequest);
 export const saveCompanyAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), companyData, data, saveCompany);
 export const addNoteAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), note, data, addNote);
 export const deleteNoteAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), entry, data, deleteNote);

@@ -1,13 +1,14 @@
 import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
-import { servicesState, type companyData, type note, type reminder, type servicesPublished, type servicesRequest } from "@/core/admin-input";
+import { inOrder, servicesState, type companyData, type note, type reminder, type requestRefusal, type servicesPublished, type servicesRequest } from "@/core/admin-input";
 import { monthly, openLines, packageOf, publishPlan } from "@/core/billing";
 import { SERVICES } from "@/core/shop";
 import { asMember } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { logPlan, readPlans, readPrices, saveLines, todayHere } from "./billing";
 import { logForShop, type Tx } from "./menu";
+import { peopleOf, serviceRequests } from "./request-history";
 
 /* What Admin knows about a shop and changes for it, and the services that a shop asks for. PostgreSQL checks every step. */
 
@@ -18,7 +19,7 @@ export const listAttention = (me: string) =>
   asMember(me, async (db) => {
     const { rows } = await sql<{ id: string; words: string; remind: string | null; due: boolean; last: Date | null; quiet: boolean; asked: boolean }>`
       select b.id, concat_ws(' ', c.person, c.company, c.email) as words, c.remind_on::text as remind, coalesce(c.remind_on <= (now() at time zone 'Europe/Sarajevo')::date, false) as due, l.last,
-        b.status = 'active' and coalesce(l.last, b.created_at) < now() - make_interval(days => ${QUIET_DAYS}::integer) as quiet, exists (select 1 from service_requests r where r.branch_id = b.id) as asked
+        b.status = 'active' and coalesce(l.last, b.created_at) < now() - make_interval(days => ${QUIET_DAYS}::integer) as quiet, exists (select 1 from service_requests r where r.branch_id = b.id and r.status = 'pending') as asked
       from branches b left join shop_crm c on c.branch_id = b.id
       left join lateral (select max(a.at) as last from audit_log a where a.branch_id = b.id and exists (select 1 from memberships m where m.user_id = a.user_id)) l on true`.execute(db);
     return new Map(rows.map((r) => [r.id, r]));
@@ -82,12 +83,13 @@ export const finishReminder = (me: string, { branch }: { branch: string }) =>
 export const shopHistory = (me: string, branch: string) =>
   asMember(me, async (db) => {
     const notes = await db.selectFrom("shop_notes").select(["id", "kind", "text", "at"]).where("branch_id", "=", branch).execute();
-    const services = await db.selectFrom("service_history").select(["id", "at", "services", "listed"]).where("branch_id", "=", branch).execute();
+    const services = await db.selectFrom("service_history").select(["id", "at", "services", "listed", "user_id"]).where("branch_id", "=", branch).execute();
     const log = await db.selectFrom("audit_log as l").leftJoin("users as u", "u.id", "l.user_id").select(["l.id", "l.at", "l.action", "l.details", "u.name as who"])
       .where("l.branch_id", "=", branch).orderBy("l.at", "desc").limit(300).execute();
+    const person = await peopleOf(db, services.map((s) => s.user_id));
     const published = new Set(services.map((s) => s.at.getTime())); // the same change is in both lists
     return [
-      ...notes.map((n) => ({ what: "note" as const, ...n })), ...services.map((s) => ({ what: "services" as const, ...s })),
+      ...notes.map((n) => ({ what: "note" as const, ...n })), ...services.map((s) => ({ what: "services" as const, ...s, who: person(s.user_id)?.name ?? "" })),
       ...log.filter((l) => l.action !== "shop_services" || !published.has(l.at.getTime())).map((l) => ({ what: "log" as const, ...l })),
     ].sort((a, b) => b.at.getTime() - a.at.getTime());
   });
@@ -97,7 +99,7 @@ async function servicesNow(tx: Tx, branch: string) {
   const shop = await tx.selectFrom("branches").select("listed").where("id", "=", branch).executeTakeFirst();
   if (!shop) throw new NotAllowed();
   const own = await tx.selectFrom("branch_services").select("service").where("branch_id", "=", branch).execute();
-  const request = await tx.selectFrom("service_requests").select(["services", "listed", "at", "package"]).where("branch_id", "=", branch).executeTakeFirst();
+  const request = await tx.selectFrom("service_requests").select(["id", "services", "listed", "at", "package"]).where("branch_id", "=", branch).where("status", "=", "pending").executeTakeFirst();
   const dish = await tx.selectFrom("dishes").select("id").where("branch_id", "=", branch).where("draft", "=", false).where("available", "=", true).limit(1).executeTakeFirst();
   const services = SERVICES.filter((k) => own.some((x) => x.service === k)), lines = (await readPlans(tx, branch))[0]?.lines ?? [];
   return { services, listed: shop.listed, request: request ?? null, hasMenu: Boolean(dish), /** Also what the shop pays, for those who may see it. */ state: `${servicesState(services, shop.listed, request?.at)}|${packageOf(lines)}|${monthly(lines)}` };
@@ -106,26 +108,34 @@ async function servicesNow(tx: Tx, branch: string) {
 export const readServices = (me: string, branch: string) =>
   asMember(me, async (db) => ({
     ...(await servicesNow(db, branch)),
-    history: await db.selectFrom("service_history").selectAll().where("branch_id", "=", branch).orderBy("at", "desc").limit(20).execute(),
+    history: await serviceRequests(db, branch),
   }));
 export type ServicesNow = Awaited<ReturnType<typeof readServices>>;
 
-const inOrder = (list: readonly string[]): string[] => SERVICES.filter((s) => list.includes(s));
+/** Requests and answers of one shop come one after the other. */
+const oneRequestAtATime = (tx: Tx, branch: string) => sql`select pg_advisory_xact_lock(hashtextextended(${`services:${branch}`}, 0))`.execute(tx);
+/** Answers the waiting request. PostgreSQL lets only Admin do it, except for "replaced". */
+const settle = (tx: Tx, me: string, id: string, answer: { status: "approved" | "rejected" | "replaced"; reason?: string; package_published?: string }) =>
+  tx.updateTable("service_requests").set({ ...answer, decided_by: me, decided_at: sql<Date>`now()` }).where("id", "=", id).where("status", "=", "pending").executeTakeFirst();
 
-/** The shop asks. A second request replaces the first one. */
+/** The shop asks. A second request takes the place of the first one, which stays in the history. */
 export const askServices = (me: string, r: z.output<typeof servicesRequest>) =>
   asMember(me, async (tx) => {
+    await oneRequestAtATime(tx, r.branch);
     const now = await servicesNow(tx, r.branch), lines = (await readPlans(tx, r.branch))[0]?.lines ?? [];
     // Only the owner sees packages, so only the owner can ask for one.
-    const pack = lines.length && r.package !== undefined ? r.package : null, values = { services: inOrder(r.services), listed: r.listed, package: pack, user_id: me, at: new Date() };
+    const pack = lines.length && r.package !== undefined ? r.package : null, values = { services: inOrder(r.services), listed: r.listed, package: pack }, old = now.request;
     if (servicesState(values.services, r.listed, null) === servicesState(now.services, now.listed, null) && (pack === null || pack === packageOf(lines))) throw new Refused("setup.same");
-    await tx.insertInto("service_requests").values({ branch_id: r.branch, ...values }).onConflict((c) => c.column("branch_id").doUpdateSet(values)).execute();
+    if (old && servicesState(old.services, old.listed, null) === servicesState(values.services, r.listed, null) && old.package === pack) return; // a second tap
+    if (old) await settle(tx, me, old.id, { status: "replaced" });
+    await tx.insertInto("service_requests").values({ branch_id: r.branch, ...values, user_id: me, role: sql<string>`private.role_in(${r.branch})`, services_before: now.services, listed_before: now.listed, package_before: lines.length ? packageOf(lines) : null }).execute();
     await logForShop(tx, me, r.branch, "services_asked", "");
   });
 
 /** Admin publishes after talking to the owner. Refused when somebody changed something meanwhile, or when the menu is still empty. */
 export const publishServices = (me: string, p: z.output<typeof servicesPublished>) =>
   asMember(me, async (tx) => {
+    await oneRequestAtATime(tx, p.branch);
     await tx.selectFrom("branches").select("id").where("id", "=", p.branch).forUpdate().execute(); // one after the other
     const now = await servicesNow(tx, p.branch), services = inOrder(p.services);
     if (now.state !== p.state) throw new Refused("setup.stale");
@@ -141,16 +151,18 @@ export const publishServices = (me: string, p: z.output<typeof servicesPublished
     // Kept services stay as they are, because they may be paused.
     await tx.deleteFrom("branch_services").where("branch_id", "=", p.branch).where("service", "not in", services).execute();
     await tx.insertInto("branch_services").values(services.map((service) => ({ branch_id: p.branch, service }))).onConflict((c) => c.doNothing()).execute();
-    await tx.insertInto("service_history").values({ branch_id: p.branch, services_before: now.services, listed_before: now.listed, services, listed: p.listed }).execute();
-    await tx.deleteFrom("service_requests").where("branch_id", "=", p.branch).execute();
+    await tx.insertInto("service_history").values({ branch_id: p.branch, services_before: now.services, listed_before: now.listed, services, listed: p.listed, user_id: me, request_id: now.request?.id ?? null }).execute();
+    if (now.request) await settle(tx, me, now.request.id, { status: "approved", package_published: packageOf(next) });
     await logForShop(tx, me, p.branch, "shop_services", "");
   });
 
-export const closeRequest = (me: string, { branch }: { branch: string }) =>
+/** Nothing changes in the shop, but it hears why. */
+export const closeRequest = (me: string, r: z.output<typeof requestRefusal>) =>
   asMember(me, async (tx) => {
-    const done = await tx.deleteFrom("service_requests").where("branch_id", "=", branch).executeTakeFirst();
-    if (!done.numDeletedRows) throw new NotAllowed();
-    await logForShop(tx, me, branch, "request_closed", "");
+    await oneRequestAtATime(tx, r.branch);
+    if ((await servicesNow(tx, r.branch)).request?.id !== r.id) throw new Refused("setup.stale"); // answered or replaced meanwhile
+    await settle(tx, me, r.id, { status: "rejected", reason: r.reason_text });
+    await logForShop(tx, me, r.branch, "request_closed", r.reason_text);
   });
 
 /** Writes down that Admin opened a shop with the eyes of the shop. Once in 30 minutes, not for every page. */

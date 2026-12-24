@@ -9,6 +9,8 @@ import { BillRows, InvoiceTable, PlanLines } from "@/ui/Bill";
 import { askText, freeText, monthName } from "@/ui/billing-text";
 import { Pill } from "@/ui/kit";
 import { AgreedPrices, FreeForm, PlanForm } from "@/ui/PlanForms";
+import { Refuse } from "@/ui/Refuse";
+import { PlanHistory } from "@/ui/RequestHistory";
 
 export const instant = false; // private page: read fresh for each person
 
@@ -20,7 +22,7 @@ export default async function PackagePage(props: ShopProps) {
       {b.waiting.length > 0 && (
         <section className="panel attention">
           <div className="panel-head"><div><h2>{t("ask.title")}</h2><p>{t("ask.sub")}</p></div></div>
-          {b.waiting.map((r) => <div key={r.id} className="list-line wrap"><strong className="grow">{askText(lang, r, prices)}</strong><span className="row nowrap"><ActionButton lang={lang} action={answerPlanAction} fields={{ branch: shop.id, id: r.id, yes: "true" }} label="admin.approve" about={askText(lang, r, prices)} look="green small" /><ActionButton lang={lang} action={answerPlanAction} fields={{ branch: shop.id, id: r.id, yes: "false" }} label="admin.reject" about={askText(lang, r, prices)} look="danger small" ask={{ title: t("admin.reject"), text: askText(lang, r, prices) }} /></span></div>)}
+          {b.waiting.map((r) => <div key={r.id} className="list-line wrap"><strong className="grow">{askText(lang, r, prices)}</strong><span className="row nowrap"><ActionButton lang={lang} action={answerPlanAction} fields={{ branch: shop.id, id: r.id, yes: "true" }} label="admin.approve" about={askText(lang, r, prices)} look="green small" /><Refuse lang={lang} action={answerPlanAction} fields={{ branch: shop.id, id: r.id, yes: "false" }} label="admin.reject" about={askText(lang, r, prices)} hint="req.shopSees" /></span></div>)}
         </section>
       )}
       <div className="grid-2" style={{ margin: 0 }}>
@@ -33,6 +35,7 @@ export default async function PackagePage(props: ShopProps) {
       </div>
       <PlanForm lang={lang} billing={b} rate={rate} />
       <FreeForm lang={lang} billing={b} />
+      <PlanHistory lang={lang} billing={b} />
       <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("inv.list")}</h2><InvoiceTable lang={lang} list={invoices} path="/invoices" /></section>
     </div>
   );

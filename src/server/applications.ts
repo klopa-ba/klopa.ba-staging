@@ -1,11 +1,14 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { sql } from "kysely";
 import type { z } from "zod";
 import { slugFor } from "@/core/menu";
+import type { applicationRefusal } from "@/core/admin-input";
 import type { application } from "@/core/shop";
 import { asMember, asVisitor, systemDb } from "@/db";
 import { NotAllowed, writeLog } from "./accounts";
 import { allowed, visitorAddress } from "./limits";
+import { peopleOf } from "./request-history";
 
 const MAX_OPEN = 200;
 
@@ -41,10 +44,11 @@ export async function sendApplication(a: z.output<typeof application>) {
 export const listApplications = (me: string) =>
   asMember(me, async (db) => {
     const all = db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").leftJoin("branches as b", "b.id", "a.branch_id")
-      .select(["a.id", "a.status", "a.name", "a.owner", "a.company", "a.phone", "a.address", "a.description", "a.types", "a.services", "a.listed", "a.created_at", "a.decided_at", "c.name as city", "b.slug"]);
+      .select(["a.id", "a.status", "a.name", "a.owner", "a.company", "a.phone", "a.address", "a.description", "a.types", "a.services", "a.listed", "a.created_at", "a.decided_at", "a.decided_by", "a.reason", "a.cleared_at", "c.name as city", "b.slug", "b.name as shop"]);
+    const decided = await all.where("a.status", "<>", "new").orderBy("a.decided_at", "desc").limit(30).execute(), person = await peopleOf(db, decided.map((a) => a.decided_by));
     return {
       open: await all.where("a.status", "=", "new").orderBy("a.created_at").execute(),
-      decided: await all.where("a.status", "<>", "new").orderBy("a.decided_at", "desc").limit(30).execute(),
+      decided: decided.map((a) => ({ ...a, by: person(a.decided_by)?.name ?? null })),
       types: await db.selectFrom("business_types").select(["id", "name_bs", "name_en"]).execute(),
     };
   });
@@ -65,16 +69,16 @@ export const suggestPassword = () => {
   return Array.from({ length: 3 }, () => Array.from({ length: 4 }, () => letters[randomInt(letters.length)]).join("")).join("-");
 };
 
-export const rejectApplication = (me: string, a: { id: string }) =>
+export const rejectApplication = (me: string, a: z.output<typeof applicationRefusal>) =>
   asMember(me, async (tx) => {
-    const done = await tx.updateTable("applications").set({ status: "rejected", decided_at: new Date() }).where("id", "=", a.id).where("status", "=", "new").returning("name").executeTakeFirst();
+    const done = await tx.updateTable("applications").set({ status: "rejected", decided_at: new Date(), decided_by: me, reason: a.reason_text }).where("id", "=", a.id).where("status", "=", "new").returning("name").executeTakeFirst();
     if (!done) throw new NotAllowed();
     await writeLog(tx, me, null, "application_rejected", { about: done.name });
   });
 
-/** Removes the contact data. A shop made from it stays. */
+/** Removes every name, the phone number, the address and what was written. Date, town and decision stay, and so does a shop made from it. */
 export const deleteApplication = (me: string, a: { id: string }) =>
   asMember(me, async (tx) => {
-    const done = await tx.deleteFrom("applications").where("id", "=", a.id).executeTakeFirst();
-    if (!done.numDeletedRows) throw new NotAllowed();
+    const { rows } = await sql<{ ok: boolean }>`select private.clear_application(${a.id}) as ok`.execute(tx);
+    if (!rows[0]?.ok) throw new NotAllowed();
   });

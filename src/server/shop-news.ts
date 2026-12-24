@@ -1,5 +1,6 @@
 import "server-only";
 import { sql } from "kysely";
+import { servicesState } from "@/core/admin-input";
 import { invoiceNo } from "@/core/billing";
 import type { AttemptKind } from "@/core/guard";
 import type { AdKind } from "@/core/marketing";
@@ -14,8 +15,8 @@ import type { Tx } from "./menu";
 /* The bell of a shop: what guests did in the last 14 days. PostgreSQL shows every person only what they may see. */
 
 const NEWS_DAYS = 14;
-/** Orders, calls and reservations that came from guests, and for the owner also invoices and answers of Klopa. The manager also sees reviews, complaints and messages that a colleague sent, the owner private messages. */
-const events = sql`(select id, branch_id, created_at as at from orders where source = 'guest' union all select id, branch_id, closed_at from orders where source = 'guest' and status = 'cancelled' union all select id, branch_id, created_at from bookings where source = 'guest' union all select id, branch_id, sent_at from invoices where sent_at is not null union all select id, branch_id, answered_at from plan_requests where answered_at is not null union all select id, branch_id, at from reviews union all select id, branch_id, at from feedback union all select id, branch_id, at from complaints union all select id, branch_id, at from messages where user_id <> private.user_id() union all select id, branch_id, answered_at from ad_campaigns where answered_at is not null and not by_klopa union all select id, branch_id, at from favourite_alerts union all select id, branch_id, answered_at from ad_attempts where status in ('warned', 'stopped'))`;
+/** Orders, calls and reservations that came from guests, and for the owner also invoices and answers about the subscription. The manager also sees answers about services, reviews, complaints and messages that a colleague sent, the owner private messages. */
+const events = sql`(select id, branch_id, created_at as at from orders where source = 'guest' union all select id, branch_id, closed_at from orders where source = 'guest' and status = 'cancelled' union all select id, branch_id, created_at from bookings where source = 'guest' union all select id, branch_id, sent_at from invoices where sent_at is not null union all select id, branch_id, answered_at from plan_requests where answered_at is not null union all select id, branch_id, decided_at from service_requests where status in ('approved', 'rejected') union all select id, branch_id, at from reviews union all select id, branch_id, at from feedback union all select id, branch_id, at from complaints union all select id, branch_id, at from messages where user_id <> private.user_id() union all select id, branch_id, answered_at from ad_campaigns where answered_at is not null and not by_klopa union all select id, branch_id, at from favourite_alerts union all select id, branch_id, answered_at from ad_attempts where status in ('warned', 'stopped'))`;
 
 /** Unusual changes of loyalty cards, for the owner and manager of shops with a programme. */
 async function loyaltyAlerts(db: Tx, branches: string[]) {
@@ -41,7 +42,8 @@ export const readShopNews = (me: string, branch: string) =>
     const orders = await db.selectFrom("orders").select(["id", "kind", "channel", "status", "closed_at", "name", "number", "table_name", "total", "created_at"]).where("branch_id", "=", branch).where("source", "=", "guest").where("created_at", ">", since).orderBy("created_at", "desc").limit(300).execute();
     const bookings = await db.selectFrom("bookings").select(["id", "name", "guests", "at", "created_at"]).where("branch_id", "=", branch).where("source", "=", "guest").where("created_at", ">", since).orderBy("created_at", "desc").limit(300).execute();
     const invoices = await db.selectFrom("invoices").select(["id", "sent_at", "number", "year", "month", "total"]).where("branch_id", "=", branch).where("sent_at", ">", since).execute();
-    const answers = await db.selectFrom("plan_requests").select(["id", "answered_at", "status"]).where("branch_id", "=", branch).where("answered_at", ">", since).execute();
+    const answers = await db.selectFrom("plan_requests").select(["id", "answered_at", "status", "reason"]).where("branch_id", "=", branch).where("answered_at", ">", since).execute();
+    const services = await db.selectFrom("service_requests as r").leftJoin("service_history as h", "h.request_id", "r.id").select(["r.id", "r.decided_at", "r.status", "r.reason", "r.services", "r.listed", "h.services as out", "h.listed as out_listed"]).where("r.branch_id", "=", branch).where("r.status", "in", ["approved", "rejected"]).where("r.decided_at", ">", since).execute();
     const reviews = await db.selectFrom("reviews").select(["id", "at", "stars", "name", "text"]).where("branch_id", "=", branch).where("at", ">", since).execute();
     const messages = await db.selectFrom("feedback").select(["id", "at", "text"]).where("branch_id", "=", branch).where("at", ">", since).execute();
     const complaints = await db.selectFrom("complaints as c").innerJoin("orders as o", "o.id", "c.order_id").select(["c.id", "c.at", "c.text", "o.number"]).where("c.branch_id", "=", branch).where("c.at", ">", since).execute();
@@ -56,7 +58,8 @@ export const readShopNews = (me: string, branch: string) =>
       ...orders.filter((o) => o.status === "cancelled").map((o) => ({ id: `${o.id}x`, at: o.closed_at!, kind: "cancelled" as const, icon: "x" as IconName, name: o.name, table: o.table_name, number: o.number, total: o.total, page: "history" })),
       ...bookings.map((b) => ({ id: b.id, at: b.created_at, kind: "booking" as const, icon: "calendar" as IconName, name: b.name, guests: b.guests, when: b.at.getTime(), page: "reservations" })),
       ...invoices.map((i) => ({ id: i.id, at: i.sent_at!, kind: "invoice" as const, icon: "receipt" as IconName, no: invoiceNo(i.number, i.year), month: i.month, total: i.total!, page: `billing/${i.id}` })),
-      ...answers.map((r) => ({ id: r.id, at: r.answered_at!, kind: r.status as "approved" | "rejected", icon: "tags" as IconName, page: "billing" })),
+      ...answers.map((r) => ({ id: r.id, at: r.answered_at!, kind: r.status as "approved" | "rejected", icon: "tags" as IconName, about: "plan" as const, reason: r.reason, other: false, page: "billing" })),
+      ...services.map((r) => ({ id: r.id, at: r.decided_at!, kind: r.status as "approved" | "rejected", icon: "tags" as IconName, about: "services" as const, reason: r.reason, other: Boolean(r.out && servicesState(r.out, r.out_listed!, null) !== servicesState(r.services, r.listed, null)), page: "services" })),
       ...reviews.map((r) => ({ id: r.id, at: r.at, kind: "review" as const, icon: "star" as IconName, stars: r.stars, text: [r.name, r.text].filter(Boolean).join(": "), page: "reviews" })),
       ...messages.map((m) => ({ id: m.id, at: m.at, kind: "feedback" as const, icon: "edit" as IconName, text: m.text, page: "google" })),
       ...complaints.map((c) => ({ id: c.id, at: c.at, kind: "complaint" as const, icon: "flag" as IconName, text: `${orderNo(c.number)}. ${c.text}`, page: `history?q=${orderNo(c.number)}&days=0` })),

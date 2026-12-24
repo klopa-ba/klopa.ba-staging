@@ -7,10 +7,10 @@ import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { askServicesAction, closeRequestAction, publishServicesAction } from "@/server/actions";
 import type { ServicesNow } from "@/server/admin-shops";
 import type { Offer } from "@/server/billing";
-import { ActionButton } from "./ActionButton";
 import { ActionForm } from "./ActionForm";
 import { packageName } from "./billing-text";
 import { Select } from "./Field";
+import { Refuse } from "./Refuse";
 
 type Service = (typeof SERVICES)[number];
 const QUICK: [TextKey, Service[]][] = [
@@ -29,7 +29,7 @@ export function ServiceSetup({ lang, branch, now, offer, admin }: { lang: Lang; 
   const noMenu = !now.hasMenu && keys.some((s) => s !== "reservations");
   return (
     <section className="panel">
-      {now.request && <div className="notice amber row between wrap" style={{ marginBottom: 16 }}><span>{t(admin ? "setup.asked" : "setup.pending")}</span>{admin && <ActionButton lang={lang} action={closeRequestAction} fields={{ branch }} label="setup.dismiss" look="light small" ask={{ title: t("setup.dismiss"), text: t("setup.dismissAsk") }} />}</div>}
+      {now.request && <div className="notice amber row between wrap" style={{ marginBottom: 16 }}><span>{t(admin ? "setup.asked" : "setup.pending")}</span>{admin && <Refuse lang={lang} action={closeRequestAction} fields={{ branch, id: now.request.id }} about={names(now.request.services)} hint="req.shopSees" label="setup.dismiss" look="light small" />}</div>}
       <ActionForm lang={lang} action={admin ? publishServicesAction : askServicesAction} button={admin ? "setup.publish" : "setup.ask"} keep>
         <input type="hidden" name="branch" value={branch} /><input type="hidden" name="state" value={now.state} />
         <div className="stack tight"><h3>{t("setup.quick")}</h3><div className="row wrap">{QUICK.map(([text, list]) => <button key={text} type="button" className="btn light small" onClick={() => choose(list)}>{t(text)}</button>)}</div></div>

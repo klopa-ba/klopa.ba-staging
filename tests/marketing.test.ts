@@ -71,7 +71,8 @@ describe("a shop asks", () => {
   });
   test("a refusal has a reason, costs nothing, and the owner hears about it", async () => {
     const id = await ask("brand");
-    await ads.rejectAd(admin(), form.adReject.parse({ id, reason: "Sačekajte otvaranje." }));
+    expect(form.adReject.safeParse({ id, reason_text: " " }).success).toBe(false);
+    await ads.rejectAd(admin(), form.adReject.parse({ id, reason_text: "Sačekajte otvaranje." }));
     expect((await page()).history[0]).toMatchObject({ status: "rejected", reason: "Sačekajte otvaranje." });
     expect((await page()).bought).toBe(0);
     expect((await readShopNews(owner(), ROMA)).filter((n) => n.kind === "ad")).toMatchObject([{ yes: false, reason: "Sačekajte otvaranje." }]);

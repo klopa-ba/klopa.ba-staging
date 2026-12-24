@@ -12,6 +12,7 @@ import { BillRows, InvoiceTable, lastDay, PlanLines, Tick } from "@/ui/Bill";
 import { askText, freeText, FUNCTION_TEXT, monthName, packageName, serviceName } from "@/ui/billing-text";
 import { Icon, type IconName } from "@/ui/Icon";
 import { Pill, WorkTitle } from "@/ui/kit";
+import { PlanHistory } from "@/ui/RequestHistory";
 
 export const instant = false; // private page: read fresh for each person
 
@@ -65,6 +66,7 @@ export default async function BillingPage(props: ShopProps) {
           <small className="under">{t("sub.byServices")} <Link className="link" href={`${base}/services`}>{t("adm.open")}</Link></small>
         </section>
         {off.length > 0 && <section className="panel"><div className="panel-head"><div><h2>{t("mod.offList")}</h2><p>{t("mod.offListSub")}</p></div></div>{off.map((f) => <div key={f} className="list-line svc-line"><span className="feed-ic"><Icon name={ICON[f]} /></span><span className="grow"><strong>{t(FUNCTION_TEXT[f])}</strong><br /><small>{t(`mod.text.${f}`)}</small></span>{ask("function", f, "ask.one")}</div>)}</section>}
+        <PlanHistory lang={lang} billing={b} />
         <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("inv.mine")}</h2><InvoiceTable lang={lang} list={invoices} path={`${base}/billing`} /></section>
       </div>
     </>

@@ -4,6 +4,19 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Historija zahtjeva objekata", "History of shop requests"],
+    items: [
+      { area: "admin", bs: "U „Uslugama objekta” za svaki zahtjev piše ko je tražio i u kojoj ulozi, šta je bilo, šta je traženo, ko je odlučio i šta je na kraju objavljeno. Zahtjevi se više ne brišu, a zamijenjeni ostaju s oznakom „Zamijenjen”.", en: "“Shop services” shows for every request who asked and in which role, what was there before, what was requested, who decided and what was published in the end. Requests are no longer deleted, and replaced ones stay with the mark “Replaced”." },
+      { area: "admin", bs: "Kad odbijate zahtjev za usluge, pretplatu, reklamu ili novi objekat, morate upisati razlog.", en: "When you decline a request for services, a subscription, a paid place or a new shop, you have to write a reason." },
+      { area: "admin", bs: "Riješeni zahtjevi za pretplatu ostaju na stranici „Paket i računi”.", en: "Answered subscription requests stay on the page “Plan and invoices”." },
+      { area: "admin", bs: "„Obriši podatke” kod prijave novog objekta briše nazive, ime, telefon, adresu, opis i razlog, a ostaju datum, grad i odluka. Ranije se brisalo sve.", en: "“Delete data” on an application of a new shop deletes the names, phone number, address, description and reason, and the date, town and decision stay. Before, everything was deleted." },
+      { area: "admin", bs: "Kod starih zapisa piše „Nije zabilježeno” za sve što tada nije sačuvano.", en: "Old records say “Not recorded” for everything that was not saved then." },
+      { area: "business", bs: "Vlasnik i menadžer dobijaju obavještenje kad Klopa odgovori na zahtjev za usluge, s razlogom ako je odbijen. Historija je na stranici „Usluge i QR kodovi”.", en: "The owner and manager get a notification when Klopa answers a request for services, with the reason if it was declined. The history is on the page “Services and QR codes”." },
+      { area: "business", bs: "Vlasnik na stranici „Paket i računi” vidi ranije zahtjeve za pretplatu i odgovore.", en: "On the page “Plan and invoices” the owner sees earlier subscription requests and their answers." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Izmjene sa sastanka, prvi korak", "Changes from the meeting, first step"],
     items: [
       { area: "admin", bs: "Popravljeno u Kupcima i drugim listama: izabrani filter se više ne vraća sam na „Svi” ako u isto vrijeme kucate u pretragu, a upisana pretraga se ne gubi.", en: "Fixed in Customers and other lists: the chosen filter no longer jumps back to “All” when you type a search at the same time, and the typed search is not lost." },

@@ -23,9 +23,13 @@ export default async function ApplicationsPage({ params }: { params: Promise<{ l
           <h2 style={{ marginBottom: 8 }}>{t("apply.decided")}</h2>
           {decided.map((a) => (
             <div key={a.id} className="list-line wrap">
-              <div className="grow" style={{ minWidth: 190 }}>{a.slug ? <Link href={`/shop/${a.slug}`} className="link strong">{a.name}</Link> : <strong>{a.name}</strong>}<br /><small>{a.city}. {a.owner}, {a.phone}{a.decided_at && `. ${day.format(a.decided_at)}`}</small></div>
+              <div className="grow" style={{ minWidth: 190 }}>
+                {a.slug ? <Link href={`/shop/${a.slug}`} className="link strong">{a.name || a.shop}</Link> : <strong>{a.name || t("apply.cleared")}</strong>}<br />
+                <small>{[[a.city, a.owner, a.phone].filter(Boolean).join(", "), a.decided_at && day.format(a.decided_at), `${t("req.by")}: ${a.by ?? t("req.unknown")}`].filter(Boolean).join(" · ")}</small>
+                {a.status === "rejected" && !a.cleared_at && <><br /><small>{t("req.reason")}: {a.reason || t("req.unknown")}</small></>}
+              </div>
               <Pill tone={a.status === "accepted" ? "green" : ""}>{t(`apply.${a.status}` as TextKey)}</Pill>
-              <ActionButton lang={lang} action={deleteApplicationAction} fields={{ id: a.id }} label="apply.delete" about={a.name} look="light small" ask={{ title: t("apply.delete"), text: t("apply.deleteAsk") }} said="done.deleted" />
+              {a.cleared_at ? <small className="muted">{t("apply.clearedOn")} {day.format(a.cleared_at)}</small> : <ActionButton lang={lang} action={deleteApplicationAction} fields={{ id: a.id }} label="apply.delete" about={a.name} look="light small" ask={{ title: t("apply.delete"), text: t("apply.deleteAsk") }} said="done.deleted" />}
             </div>
           ))}
         </section>

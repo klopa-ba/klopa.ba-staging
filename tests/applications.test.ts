@@ -71,17 +71,21 @@ describe("the decision", () => {
   test("an owner of a shop cannot decide or delete", async () => {
     await send({ name: "Drugi objekat" });
     const { id } = await newest("Drugi objekat");
-    await expect(rejectApplication(owner, { id })).rejects.toThrow(NotAllowed);
+    await expect(rejectApplication(owner, { id, reason_text: "Test razlog" })).rejects.toThrow(NotAllowed);
     await expect(deleteApplication(owner, { id })).rejects.toThrow(NotAllowed);
     await expect(createShop(owner, shopFrom(id, "treci.vlasnik"))).rejects.toThrow();
   });
   test("a new one must be decided before its data can be deleted", async () => {
     const { id } = await newest("Drugi objekat");
     await expect(deleteApplication(admin, { id })).rejects.toThrow(NotAllowed);
-    await rejectApplication(admin, { id });
-    await expect(rejectApplication(admin, { id })).rejects.toThrow(NotAllowed);
+    await rejectApplication(admin, { id, reason_text: "Test razlog" });
+    await expect(rejectApplication(admin, { id, reason_text: "Test razlog" })).rejects.toThrow(NotAllowed);
+    expect((await listApplications(admin)).decided.find((a) => a.id === id)).toMatchObject({ reason: "Test razlog", by: expect.stringMatching(/./) });
     await deleteApplication(admin, { id });
-    expect((await listApplications(admin)).decided.map((a) => a.name)).not.toContain("Drugi objekat");
+    const left = (await listApplications(admin)).decided.find((a) => a.id === id)!;
+    expect(left).toMatchObject({ status: "rejected", city: "Tuzla", by: expect.stringMatching(/./), name: "", owner: "", company: "", phone: "", address: "", description: "", reason: "" });
+    expect([left.decided_at, left.cleared_at]).toEqual([expect.any(Date), expect.any(Date)]);
+    await expect(deleteApplication(admin, { id })).rejects.toThrow(NotAllowed); // only once
   });
   test("visitors cannot read or write applications", async () => {
     for (const query of ["select 1 from applications", "insert into applications (name) values ('x')", "delete from applications"])

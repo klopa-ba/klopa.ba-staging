@@ -111,6 +111,9 @@ export interface Applications {
   branch_id: string | null;
   created_at: GeneratedTimestamp;
   decided_at: Timestamp | null;
+  decided_by: string | null;
+  reason: Generated<string>;
+  cleared_at: Timestamp | null;
 }
 
 export interface AuditLog {
@@ -768,6 +771,9 @@ export interface PlanRequests {
   at: GeneratedTimestamp;
   status: Generated<string>;
   answered_at: Timestamp | null;
+  package_before: string | null;
+  answered_by: string | null;
+  reason: Generated<string>;
 }
 
 export interface PlatformAdmins {
@@ -830,6 +836,9 @@ export interface ServiceHistory {
   listed_before: boolean;
   services: string[];
   listed: boolean;
+  user_id: string | null;
+  request_id: string | null;
+  complete: Generated<boolean>;
 }
 
 export interface ServicePrices {
@@ -844,6 +853,16 @@ export interface ServiceRequests {
   user_id: string;
   at: GeneratedTimestamp;
   package: string | null;
+  id: Generated<string>;
+  status: Generated<string>;
+  role: string | null;
+  services_before: string[] | null;
+  listed_before: boolean | null;
+  package_before: string | null;
+  package_published: string | null;
+  decided_by: string | null;
+  decided_at: Timestamp | null;
+  reason: Generated<string>;
 }
 
 export interface Sessions {

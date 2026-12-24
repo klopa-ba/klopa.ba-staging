@@ -8,9 +8,10 @@ import { ActionButton, useAction } from "./ActionButton";
 import { ActionForm } from "./ActionForm";
 import { BannerBox, type BannerLook } from "./Banner";
 import { BannerFields } from "./BannerFields";
-import { Select, TextField } from "./Field";
+import { Select } from "./Field";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { Refuse } from "./Refuse";
 import { toast } from "./toast";
 import { Toggle } from "./Toggle";
 
@@ -18,15 +19,7 @@ import { Toggle } from "./Toggle";
 
 type Town = { id: string; name: string };
 
-export function RejectAd({ lang, id, about }: { lang: Lang; id: string; about: string }) {
-  const t = translator(lang), [open, setOpen] = useState(false), close = () => setOpen(false);
-  return (
-    <>
-      <button type="button" className="btn danger small" onClick={() => setOpen(true)}>{t("board.reject")}</button>
-      {open && <Modal lang={lang} title={t("mk.reject")} sub={about} onClose={close}><ActionForm lang={lang} action={rejectAdAction} button="board.reject" look="danger" onDone={close} beside={<button type="button" className="btn light" onClick={close}>{t("app.back")}</button>}><input type="hidden" name="id" value={id} /><TextField label={t("mk.reason")} name="reason" maxLength={160} hint={t("mk.reasonHint")} /></ActionForm></Modal>}
-    </>
-  );
-}
+export const RejectAd = ({ lang, id, about }: { lang: Lang; id: string; about: string }) => <Refuse lang={lang} action={rejectAdAction} fields={{ id }} about={about} hint="mk.reasonHint" most={160} />;
 
 /** Pause and resume. The days of a pause come on top of the end. */
 export const PauseAd = ({ lang, id, paused, about }: { lang: Lang; id: string; paused: boolean; about: string }) => <ActionButton lang={lang} action={pauseAdAction} fields={{ id, on: String(!paused) }} label={paused ? "camp.resume" : "camp.pause"} about={about} look={paused ? "green small" : "light small"} said={paused ? "done.saved" : "camp.pauseDone"} />;

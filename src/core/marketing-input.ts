@@ -37,7 +37,7 @@ export const adSave = z.object({
   adPrice: z.string().transform((x, ctx) => { const n = parseMoney(x, 4); if (n === null) { ctx.addIssue({ code: "custom", message: "price" }); return z.NEVER; } return n; }), adNote: line(80), ...look,
 }).superRefine((d, ctx) => { if (!d.campaign && !d.shop) ctx.addIssue({ code: "custom", path: ["adShop"], message: "shop" }); if (d.adKind === "banner") needsTitle(d, ctx); });
 export const adRef = z.object({ id });
-export const adReject = z.object({ id, reason: line(160) });
+export const adReject = z.object({ id, reason_text: z.string().trim().min(3).max(160) });
 export const adMove = z.object({ id, adPos: pos });
 export const adPause = z.object({ id, on: flag });
 

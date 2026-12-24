@@ -2,8 +2,8 @@ import Link from "next/link";
 import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { rejectApplicationAction } from "@/server/actions";
 import type { listApplications } from "@/server/applications";
-import { ActionButton } from "./ActionButton";
 import { say, VenueLogo } from "./kit";
+import { Refuse } from "./Refuse";
 
 type List = Awaited<ReturnType<typeof listApplications>>;
 
@@ -19,7 +19,7 @@ export function ApplicationLine({ lang, a, types }: { lang: Lang; a: List["open"
         {a.description && <><br /><small>{a.description}</small></>}
       </div>
       <Link className="btn green small" href={`/new?application=${a.id}`} aria-label={`${t("apply.accept")}: ${a.name}`}>{t("apply.accept")}</Link>
-      <ActionButton lang={lang} action={rejectApplicationAction} fields={{ id: a.id }} label="apply.reject" about={a.name} look="danger small" ask={{ title: t("apply.rejectAsk"), text: a.name }} />
+      <Refuse lang={lang} action={rejectApplicationAction} fields={{ id: a.id }} label="apply.reject" title="apply.rejectAsk" about={a.name} hint="req.klopaSees" />
     </div>
   );
 }

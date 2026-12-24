@@ -24,7 +24,7 @@ export default async function ServicesPage(props: ShopProps) {
     <>
       <WorkTitle title={t("services.title")} sub={t("services.text")}>{shop.status === "active" && <a className="btn light" href={link} target="_blank" rel="noopener">{t("services.open")}</a>}</WorkTitle>
       <div className="grid-2">
-        <div className="stack">{manages && !props.as && <ServiceSetup lang={lang} branch={shop.id} now={now} offer={offer} />}<ServicesNowPanel lang={lang} now={now} />
+        <div className="stack">{manages && !props.as && <ServiceSetup lang={lang} branch={shop.id} now={now} offer={offer} />}<ServicesNowPanel lang={lang} now={now} offer={offer} people={manages} />
           {rules && (
             <section className="panel stack">
               <div><h2>{t("screen.title")}</h2><p className="sm muted">{t("screen.sub")}</p></div>

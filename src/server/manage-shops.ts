@@ -130,7 +130,7 @@ export async function createShop(me: string, s: z.output<typeof newShop>) {
     await tx.insertInto("branch_services").values(s.services.map((service) => ({ branch_id: id, service }))).execute();
     await firstPlan(tx, id, s.services, s.services.every((x) => x === "reservations") ? "" : s.package, !approve_new);
     if (s.application) {
-      const done = await tx.updateTable("applications").set({ status: "accepted", decided_at: new Date(), branch_id: id })
+      const done = await tx.updateTable("applications").set({ status: "accepted", decided_at: new Date(), decided_by: me, branch_id: id })
         .where("id", "=", s.application).where("status", "=", "new").executeTakeFirst();
       if (!done.numUpdatedRows) throw new NotAllowed(); // decided meanwhile, so nothing is made twice
     }

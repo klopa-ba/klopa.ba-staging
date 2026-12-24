@@ -13,7 +13,7 @@ const branch = z.uuid(), pack = z.string().regex(/^[a-z]{0,20}$/), service = z.e
 const price = (x: unknown) => (typeof x === "string" ? parseMoney(x, 4) : null);
 
 export const planAsk = z.object({ branch, kind: z.enum(["package", "on", "off", "function"]), ref: z.string().regex(/^[a-z]{2,20}$/) });
-export const planAnswer = z.object({ branch, id: z.uuid(), yes: on });
+export const planAnswer = z.object({ branch, id: z.uuid(), yes: on, reason_text: z.string().trim().max(300).default("") }).refine((a) => a.yes || a.reason_text.length >= 3, { path: ["reason_text"] });
 export const planChange = z.object({ branch, pack, extras: z.array(service) });
 /** An empty day means that nothing is free. */
 export const freePeriod = z.object({ branch, free: z.union([z.literal("").transform(() => null), z.iso.date().refine((d) => d >= "2026-01-01" && d < "2100-01-01")]) });

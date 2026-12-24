@@ -66,7 +66,8 @@
 - **Addresses** are the most private data here. Saved ones are seen only by the customer. The shop and its drivers see the address of an order, drivers only until one day after the payment, or at most 15 days when it is not paid. Admin sees it in the order, but in the list of customers only the town. On staging use invented addresses. They are not deleted automatically yet: decide before real guests.
 - The pictures of the map come from OpenStreetMap, which sees the IP address of the visitor and the part of the map. This belongs in the privacy text.
 - A guest at a table gives no name and no phone number. The device gets a cookie with the code of the table, the time and a random secret, for at most 12 hours. The database keeps only a hash of the secret. A new code of the table ends every visit that began with the old one. **Whoever has the code can order**, also from home, so staff accept every order first, and the shop can make a new code.
-- Requests of new shops contain a name and phone number. Only Admin sees them, and can delete the data after deciding.
+- Requests of new shops contain a name and phone number. Only Admin sees them, and can delete the personal data after deciding. Date, town and decision stay, and the activity still says the name of a declined shop.
+- A shop sees that "Klopa" answered its request, not which Admin. Workers without the right to ask do not see requests or reasons.
 - Before real guests: legal advice on the data protection law (Official Gazette of BiH 12/25), and a developer's review.
 
 - Photos are drawn again on the phone before sending. This removes the place where they were taken. The server refuses a photo that still has such data, and any file that is not a JPEG.

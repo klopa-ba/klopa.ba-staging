@@ -17,9 +17,9 @@ export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: Te
 export const readNews = (me: string) =>
   asMember(me, async (db) => {
     const since = sql<Date>`now() - make_interval(days => ${NEWS_DAYS}::integer)`, morning = sql<Date>`((c.remind_on + time '08:00') at time zone 'Europe/Sarajevo')`;
-    const applied = await db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").select(["a.id", "a.created_at", "a.name", "c.name as city"]).where("a.created_at", ">", since).execute();
+    const applied = await db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").select(["a.id", "a.created_at", "a.name", "c.name as city"]).where("a.created_at", ">", since).where("a.cleared_at", "is", null).execute();
     const shops = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").select(["b.id", "b.slug", "b.created_at", "b.name", "c.name as city"]).where("b.created_at", ">", since).execute();
-    const asked = await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).execute();
+    const asked = await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).where("r.status", "<>", "replaced").execute();
     const plans = await db.selectFrom("plan_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "b.slug", "b.name", "r.at"]).where("r.at", ">", since).execute();
     const reminders = await db.selectFrom("shop_crm as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["b.id", "b.slug", "b.name", "c.remind_text", morning.as("at")])
       .where(morning, ">", since).where(morning, "<=", sql<Date>`now()`).execute();
@@ -34,7 +34,7 @@ export const readNews = (me: string) =>
     const news: News[] = [
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
       ...shops.map((s): News => ({ id: s.id, at: s.created_at, icon: "store", tone: "green", title: "feed.shop", text: `${s.name}, ${s.city}`, href: `/shop/${s.slug}` })),
-      ...asked.map((s): News => ({ id: `${s.id}r`, at: s.at, icon: "tags", tone: "amber", title: "feed.request", text: s.name, href: `/shop/${s.slug}/services` })),
+      ...asked.map((s): News => ({ id: s.id, at: s.at, icon: "tags", tone: "amber", title: "feed.request", text: s.name, href: `/shop/${s.slug}/services` })),
       ...plans.map((s): News => ({ id: s.id, at: s.at, icon: "tags", tone: "amber", title: "feed.planAsk", text: s.name, href: `/shop/${s.slug}/package` })),
       ...customers.map((c): News => ({ id: c.id, at: c.created_at, icon: "user", tone: "green", title: "feed.newCustomer", text: `${c.name}, ${c.phone}`, href: `/customers?q=${encodeURIComponent(c.phone)}` })),
       ...complaints.map((c): News => ({ id: c.id, at: c.at, icon: "flag", tone: "red", title: "feed.complaint", text: `${c.name}, ${orderNo(c.number)}. ${c.text}`, href: "/complaints" })),
@@ -72,7 +72,7 @@ export const readOverview = (me: string, days: number) =>
       photos: await one(sql`select count(*) as n from photos`),
       accounts: await one(sql`select count(distinct m.user_id) as n from memberships m join users u on u.id = m.user_id where not u.disabled`),
       open: await db.selectFrom("applications").select(["id", "name"]).where("status", "=", "new").orderBy("created_at").execute(),
-      asked: await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name"]).orderBy("r.at").execute(),
+      asked: await db.selectFrom("service_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["b.id", "b.slug", "b.name"]).where("r.status", "=", "pending").orderBy("r.at").execute(),
       complaints: await db.selectFrom("complaints as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "b.name"]).where("c.status", "=", "open").orderBy("c.at").execute(),
       ads: await db.selectFrom("ad_campaigns as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "b.name"]).where("a.status", "=", "pending").orderBy("a.asked_at").execute(),
       tries: await db.selectFrom("ad_attempts as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "b.name"]).where("a.status", "=", "open").orderBy("a.at").execute(),

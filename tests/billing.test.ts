@@ -171,14 +171,14 @@ describe("the subscription", () => {
     expect(waiting).toHaveLength(1);
     expect((await readNews(admin())).filter((n) => n.title === "feed.planAsk")).toHaveLength(1);
     expect(packageOf((await plan(ROMA)).lines)).toBe("sales");
-    await expect(bill.answerPlan(owner(), { branch: ROMA, id: waiting[0].id, yes: true })).rejects.toBeInstanceOf(NotAllowed);
-    await bill.answerPlan(admin(), { branch: ROMA, id: waiting[0].id, yes: true });
+    await expect(bill.answerPlan(owner(), { branch: ROMA, id: waiting[0].id, yes: true, reason_text: "" })).rejects.toBeInstanceOf(NotAllowed);
+    await bill.answerPlan(admin(), { branch: ROMA, id: waiting[0].id, yes: true, reason_text: "" });
     expect(packageOf((await plan(ROMA)).lines)).toBe("all");
-    await expect(bill.answerPlan(admin(), { branch: ROMA, id: waiting[0].id, yes: false })).rejects.toBeInstanceOf(NotAllowed);
+    await expect(bill.answerPlan(admin(), { branch: ROMA, id: waiting[0].id, yes: false, reason_text: "Test razlog" })).rejects.toBeInstanceOf(NotAllowed);
     await ask("package", "start");
     const next = (await bill.readBilling(admin(), ROMA)).waiting[0];
-    await expect(bill.answerPlan(admin(), { branch: ROMA, id: next.id, yes: true })).rejects.toEqual(refused("sub.inUse"));
-    await bill.answerPlan(admin(), { branch: ROMA, id: next.id, yes: false });
+    await expect(bill.answerPlan(admin(), { branch: ROMA, id: next.id, yes: true, reason_text: "" })).rejects.toEqual(refused("sub.inUse"));
+    await bill.answerPlan(admin(), { branch: ROMA, id: next.id, yes: false, reason_text: "Test razlog" });
     expect([packageOf((await plan(ROMA)).lines), (await bill.readBilling(admin(), ROMA)).waiting]).toEqual(["all", []]);
   });
   test("published services change the price", async () => {
@@ -239,7 +239,7 @@ describe("what is paid works, and what is off does not", () => {
     await expect(bill.switchFunction(admin(), { branch: PANONIKA, name: "languages", on: true })).rejects.toEqual(refused("mod.needPaid"));
     // The owner can ask for what is paid but off.
     await bill.askPlan(owner(), { branch: ROMA, kind: "function", ref: "languages" });
-    await bill.answerPlan(admin(), { branch: ROMA, id: (await bill.readBilling(admin(), ROMA)).waiting[0].id, yes: true });
+    await bill.answerPlan(admin(), { branch: ROMA, id: (await bill.readBilling(admin(), ROMA)).waiting[0].id, yes: true, reason_text: "" });
     expect(await has("visitor", "languages")).toBe(true);
   });
   test("a subscription that is over does not work any more", async () => {

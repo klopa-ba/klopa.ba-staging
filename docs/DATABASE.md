@@ -27,7 +27,7 @@ business (the owner's company)
 ```
 user ── membership (role) ── business or one of its shops
   └─ sessions, credentials, two_factors: only for sign-in, closed for everybody
-applications: requests of new shops, until Admin decides. An accepted one points to its shop
+applications: requests of new shops, with the answer. An accepted one points to its shop. Admin can delete the personal data, not the decision
 audit_log: who did what, when and for which shop. Rows are only added
 ```
 
@@ -68,8 +68,8 @@ One business can have several branches. Test data: "Test Roma d.o.o." owns Pizze
 | `cities`, `business_types`, `food_types`, `cuisine_types` | The lists. `active = false` hides an entry | Everybody reads, Admin changes |
 | `shop_crm` | Contact, billing details and one reminder for each shop | Only Admin |
 | `shop_notes` | Calls, emails, visits, notes | Only Admin |
-| `service_requests` | At most one open request for each shop | Its staff and Admin. Managers write, Admin closes |
-| `service_history` | Services and visibility before and after each publishing | Its staff and Admin. Rows are only added |
+| `service_requests` | Every request for services: who asked and in which role, what was there before, the answer, who gave it and why. At most one waits for each shop | Owner and managers of the shop, and Admin. They add, Admin answers. An answered row never changes |
+| `service_history` | Services and visibility before and after each publishing, by whom and for which request. `complete = false`: from before this was saved | Its staff and Admin. Rows are only added |
 | `admin_seen` | When each Admin last opened the notifications | That Admin |
 
 Notifications are not stored. They are read from the applications, shops, requests and reminders of the last 14 days.
@@ -147,7 +147,7 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 | `billing_settings` | Klopa's company, days to pay, VAT, free months. One row | Owners and Admin. Visitors only the number of free months |
 | `subscription_lines` | What a shop pays: a package or one service, its own price, from which day and to which day | Owner and Admin. Only Admin changes |
 | `shop_billing` | The last free day, and the functions that Admin switched off | As above |
-| `plan_requests` | The owner asks for a package, a service or a function | The owner adds, Admin answers |
+| `plan_requests` | The owner asks for a package, a service or a function. With the package before, who answered and why | The owner adds, Admin answers once |
 | `invoices` | One for each shop and month, with a copy of all names, prices and both companies | Admin. The owner sees it after it is sent |
 
 **One month.** Each line costs price × paid days / days of the month, rounded to whole feninga. Days in the free period cost nothing. VAT is counted from the total.

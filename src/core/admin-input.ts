@@ -20,6 +20,17 @@ export const servicesRequest = z.object({ branch, services, listed: onOff, packa
 export const servicesPublished = servicesRequest.extend({ agreed: z.literal("on"), state: z.string().max(200) });
 export const servicesState = (services: readonly string[], listed: boolean, asked: Date | null | undefined) => `${SERVICES.filter((s) => services.includes(s)).join("+")}|${listed}|${asked ? asked.getTime() : ""}`;
 
+/** Services always in the same order. */
+export const inOrder = (list: readonly string[]): string[] => SERVICES.filter((s) => list.includes(s));
+/** What guests can use, where they find the shop, and the package: empty for single services, null when it is not known or not for this person. */
+export type Published = { services: string[]; listed: boolean; pack: string | null };
+export const samePublished = (a: Published, b: Published) => servicesState(a.services, a.listed, null) === servicesState(b.services, b.listed, null) && (a.pack === null || b.pack === null || a.pack === b.pack);
+/** Why Klopa refuses something. At least three letters, so the other side can understand it. */
+export const refusalReason = text(3, 300);
+/** `id` is the request that Admin saw. A newer one is not refused by mistake. */
+export const requestRefusal = z.object({ branch, id: z.uuid(), reason_text: refusalReason });
+export const applicationRefusal = z.object({ id: z.uuid(), reason_text: refusalReason });
+
 export const NOTE_KINDS = ["call", "email", "visit", "note"] as const;
 export const note = z.object({ branch, kind: z.enum(NOTE_KINDS), text: text(3, 400) });
 export const reminder = z.object({ branch, day: z.iso.date(), text: text(3, 160) });

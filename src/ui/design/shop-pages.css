@@ -92,3 +92,10 @@
   .menu-row > .num { text-align: left; min-width: 62px; }
   .menu-row .icon-btn { width: 36px; height: 44px; }
 }
+
+/* ---- One request with its answer ---- */
+.past-request { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.past-request:last-of-type { border-bottom: 0; }
+.past-request .detail-list { margin-top: var(--s2); grid-template-columns: 130px minmax(0, 1fr); }
+.past-request .detail-list dd { text-align: left; }
+.past-request ~ details > summary { padding-top: var(--s2); }

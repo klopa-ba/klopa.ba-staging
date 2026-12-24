@@ -21,7 +21,7 @@ export default async function CrmPage(props: ShopProps & { searchParams: Promise
   const branch = <input type="hidden" name="branch" value={shop.id} />;
   const line = (h: (typeof list)[number]): { icon: IconName; tone: string; title: string; text: string } => {
     if (h.what === "note") return { icon: NOTE_ICON[h.kind], tone: "amber", title: t(`crm.kind.${h.kind}` as TextKey), text: h.text };
-    if (h.what === "services") return { icon: "tags", tone: "green", title: t("log.shop_services"), text: `${h.services.map((s) => t(`service.${s}` as TextKey)).join(", ")} · ${t(h.listed ? "services.market" : "shops.link")}` };
+    if (h.what === "services") return { icon: "tags", tone: "green", title: t("log.shop_services"), text: `${h.services.map((s) => t(`service.${s}` as TextKey)).join(", ")} · ${t(h.listed ? "services.market" : "shops.link")}${h.who && ` · ${h.who}`}` };
     const key = `log.${h.action}`, about = (h.details as { about?: string }).about ?? "";
     return { icon: "history", tone: "", title: key in TEXTS ? t(key as TextKey) : h.action, text: [about.replace(` (${shop.name})`, "").replace(shop.name, ""), h.who].filter(Boolean).join(" · ") };
   };

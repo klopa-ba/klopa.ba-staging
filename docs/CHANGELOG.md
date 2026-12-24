@@ -2,6 +2,16 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 31. History of shop requests (2026-12-24)
+
+- **Admin:** “Shop services” shows for every request who asked and in which role, what was there before, what was requested, who decided and what was published in the end. Requests are no longer deleted, and replaced ones stay with the mark “Replaced”.
+- **Admin:** When you decline a request for services, a subscription, a paid place or a new shop, you have to write a reason.
+- **Admin:** Answered subscription requests stay on the page “Plan and invoices”.
+- **Admin:** “Delete data” on an application of a new shop deletes the names, phone number, address, description and reason, and the date, town and decision stay. Before, everything was deleted.
+- **Admin:** Old records say “Not recorded” for everything that was not saved then.
+- **Business:** The owner and manager get a notification when Klopa answers a request for services, with the reason if it was declined. The history is on the page “Services and QR codes”.
+- **Business:** On the page “Plan and invoices” the owner sees earlier subscription requests and their answers.
+
 ## 30. Changes from the meeting, first step (2026-12-24)
 
 - **Admin:** Fixed in Customers and other lists: the chosen filter no longer jumps back to “All” when you type a search at the same time, and the typed search is not lost.

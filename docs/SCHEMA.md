@@ -134,22 +134,25 @@ Who may do what: admin moves the own mark (UPDATE, app_member); admin sets the o
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
 | `id` | uuid | no | PRIMARY KEY (id) |  |
-| `status` | text | no | CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'rejected'::text]))) |  |
-| `name` | text | no | CHECK (((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 60))) |  |
-| `owner` | text | no | CHECK (((length(TRIM(BOTH FROM owner)) >= 2) AND (length(TRIM(BOTH FROM owner)) <= 60))) |  |
-| `company` | text | no | CHECK ((length(company) <= 80)) |  |
-| `phone` | text | no | CHECK ((length(phone) <= 20)) |  |
-| `address` | text | no | CHECK ((length(address) <= 100)) |  |
+| `status` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK (((status <> 'rejected'::text) OR (decided_by IS NULL) OR (cleared_at IS NOT NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))); CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'rejected'::text]))) |  |
+| `name` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK (((cleared_at IS NOT NULL) OR ((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 60)))) |  |
+| `owner` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK (((cleared_at IS NOT NULL) OR ((length(TRIM(BOTH FROM owner)) >= 2) AND (length(TRIM(BOTH FROM owner)) <= 60)))) |  |
+| `company` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK ((length(company) <= 80)) |  |
+| `phone` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK ((length(phone) <= 20)) |  |
+| `address` | text | no | CHECK ((length(address) <= 100)); CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))) |  |
 | `city_id` | text | no | FOREIGN KEY (city_id) REFERENCES cities(id) |  |
-| `description` | text | no | CHECK ((length(description) <= 300)) |  |
+| `description` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK ((length(description) <= 300)) |  |
 | `types` | text[] | no | CHECK (((cardinality(types) >= 1) AND (cardinality(types) <= 5))) |  |
 | `services` | text[] | no | CHECK (((cardinality(services) >= 1) AND (services <@ ARRAY['menu'::text, 'reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
 | `listed` | boolean | no |  |  |
 | `branch_id` | uuid | yes | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE SET NULL | The shop that Admin made from it. |
 | `created_at` | timestamp with time zone | no |  |  |
 | `decided_at` | timestamp with time zone | yes |  |  |
+| `decided_by` | uuid | yes | FOREIGN KEY (decided_by) REFERENCES users(id); CHECK (((status <> 'rejected'::text) OR (decided_by IS NULL) OR (cleared_at IS NOT NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))) | Null: it waits, or it is from before this was saved and not certain. |
+| `reason` | text | no | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK (((status <> 'rejected'::text) OR (decided_by IS NULL) OR (cleared_at IS NOT NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))); CHECK ((length(reason) <= 300)) | Only for Klopa. The applicant hears the answer by phone. |
+| `cleared_at` | timestamp with time zone | yes | CHECK (((cleared_at IS NULL) OR ((status <> 'new'::text) AND (concat(name, owner, company, phone, address, description, reason) = ''::text)))); CHECK (((cleared_at IS NOT NULL) OR ((length(TRIM(BOTH FROM name)) >= 2) AND (length(TRIM(BOTH FROM name)) <= 60)))); CHECK (((cleared_at IS NOT NULL) OR ((length(TRIM(BOTH FROM owner)) >= 2) AND (length(TRIM(BOTH FROM owner)) <= 60)))); CHECK (((status <> 'rejected'::text) OR (decided_by IS NULL) OR (cleared_at IS NOT NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))) | When Admin deleted the personal data. Date, town and decision stay. |
 
-Who may do what: admin decides on applications (UPDATE, app_member); admin deletes decided applications (DELETE, app_member); admin reads applications (SELECT, app_member).
+Who may do what: admin decides on applications (UPDATE, app_member); admin reads applications (SELECT, app_member).
 
 ## audit_log
 
@@ -1136,10 +1139,13 @@ Who may do what: everybody reads photos of active shops (SELECT, anon, authentic
 | `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `kind` | text | no | CHECK ((kind = ANY (ARRAY['package'::text, 'on'::text, 'off'::text, 'function'::text]))) |  |
 | `ref` | text | no | CHECK ((length(ref) <= 20)) |  |
-| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) | Always an owner, because only owners may ask. |
 | `at` | timestamp with time zone | no |  |  |
-| `status` | text | no | CHECK (((status = 'pending'::text) = (answered_at IS NULL))); CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))) |  |
+| `status` | text | no | CHECK (((status = 'pending'::text) = (answered_at IS NULL))); CHECK (((status <> 'rejected'::text) OR (answered_by IS NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))); CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))) |  |
 | `answered_at` | timestamp with time zone | yes | CHECK (((status = 'pending'::text) = (answered_at IS NULL))) |  |
+| `package_before` | text | yes | CHECK (((package_before = ''::text) OR (package_before ~ '^[a-z]{2,20}$'::text))) | Null: from before it was saved. |
+| `answered_by` | uuid | yes | FOREIGN KEY (answered_by) REFERENCES users(id); CHECK (((status <> 'rejected'::text) OR (answered_by IS NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))) | Null: it waits, or it is from before this was saved. |
+| `reason` | text | no | CHECK (((status <> 'rejected'::text) OR (answered_by IS NULL) OR (length(TRIM(BOTH FROM reason)) >= 3))); CHECK ((length(reason) <= 300)) |  |
 
 Who may do what: admin answers (UPDATE, app_member); owner and admin read requests (SELECT, app_member); owner asks (INSERT, app_member).
 
@@ -1240,12 +1246,15 @@ Who may do what: everybody reads reviews of active shops (SELECT, anon, authenti
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
 | `id` | uuid | no | PRIMARY KEY (id) |  |
-| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (request_id, branch_id) REFERENCES service_requests(id, branch_id) |  |
 | `at` | timestamp with time zone | no |  |  |
 | `services_before` | text[] | no |  |  |
 | `listed_before` | boolean | no |  |  |
 | `services` | text[] | no |  |  |
 | `listed` | boolean | no |  |  |
+| `user_id` | uuid | yes | FOREIGN KEY (user_id) REFERENCES users(id) | Null: from before it was saved, and not certain. |
+| `request_id` | uuid | yes | FOREIGN KEY (request_id, branch_id) REFERENCES service_requests(id, branch_id) | Null: published without a request, or not known when complete is false. |
+| `complete` | boolean | no |  | False: from before people and requests were saved here. |
 
 Who may do what: admin writes the history (INSERT, app_member); staff see the history (SELECT, app_member).
 
@@ -1262,14 +1271,24 @@ Who may do what: admin changes prices of services (UPDATE, app_member); staff re
 
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
-| `branch_id` | uuid | no | PRIMARY KEY (branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
+| `branch_id` | uuid | no | UNIQUE (id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `services` | text[] | no | CHECK (((cardinality(services) >= 1) AND (services <@ ARRAY['menu'::text, 'reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text]))) |  |
 | `listed` | boolean | no |  |  |
 | `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
 | `at` | timestamp with time zone | no |  |  |
 | `package` | text | yes | CHECK (((package = ''::text) OR (package ~ '^[a-z]{2,20}$'::text))) |  |
+| `id` | uuid | no | UNIQUE (id, branch_id); PRIMARY KEY (id) |  |
+| `status` | text | no | CHECK ((((status = 'pending'::text) = (decided_at IS NULL)) AND ((status = 'pending'::text) = (decided_by IS NULL)))); CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM reason)) >= 3))); CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'replaced'::text]))) |  |
+| `role` | text | yes | CHECK ((role = ANY (ARRAY['owner'::text, 'manager'::text, 'admin'::text]))) | Null: from before it was saved, and not certain. |
+| `services_before` | text[] | yes |  | What was published when the shop asked. Null: from before it was saved. |
+| `listed_before` | boolean | yes |  |  |
+| `package_before` | text | yes | CHECK (((package_before = ''::text) OR (package_before ~ '^[a-z]{2,20}$'::text))) | Null: from before it was saved, or somebody asked who does not see prices. |
+| `package_published` | text | yes | CHECK (((package_published = ''::text) OR (package_published ~ '^[a-z]{2,20}$'::text))) |  |
+| `decided_by` | uuid | yes | FOREIGN KEY (decided_by) REFERENCES users(id); CHECK ((((status = 'pending'::text) = (decided_at IS NULL)) AND ((status = 'pending'::text) = (decided_by IS NULL)))) | Admin, or for a replaced one the person whose request took its place. |
+| `decided_at` | timestamp with time zone | yes | CHECK ((((status = 'pending'::text) = (decided_at IS NULL)) AND ((status = 'pending'::text) = (decided_by IS NULL)))) |  |
+| `reason` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM reason)) >= 3))); CHECK ((length(reason) <= 300)) |  |
 
-Who may do what: admin closes the request (DELETE, app_member); manager asks for services (INSERT, app_member); manager changes the request (UPDATE, app_member); staff see the request (SELECT, app_member).
+Who may do what: a new request replaces the waiting one (UPDATE, app_member); admin answers requests (UPDATE, app_member); manager asks for services (INSERT, app_member); managers see requests (SELECT, app_member).
 
 ## sessions
 

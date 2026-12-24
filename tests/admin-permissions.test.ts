@@ -33,8 +33,9 @@ async function as(who: string, query: string, values: unknown[] = []) {
 }
 
 const LOOK = "select private.set_shop_look($1, 'tuzla', 'X', '#112233', '#112233') as ok";
-const ASK = "insert into service_requests (branch_id, services, listed, user_id) values ($1, '{menu}', true, $2)";
-const HISTORY = "insert into service_history (branch_id, services_before, listed_before, services, listed) values ($1, '{menu}', true, '{menu}', false)";
+const ASK = "insert into service_requests (branch_id, services, listed, user_id, role) values ($1, '{menu}', true, $2, $3)";
+const HISTORY = "insert into service_history (branch_id, services_before, listed_before, services, listed, user_id) values ($1, '{menu}', true, '{menu}', false, $2)";
+const ANSWER = "update service_requests set status = $1, decided_by = $2, decided_at = now(), reason = $3";
 const CITY = "insert into cities (id, name, position) values ('test', 'Test', 99)";
 const LOG = "insert into audit_log (user_id, business_id, branch_id, action) select $1, business_id, id, 'test' from branches where id = $2";
 
@@ -71,8 +72,9 @@ describe("only Admin", () => {
     await expect(as("visitor", LOOK, [PIZZERIA])).rejects.toThrow(/permission denied/);
   });
   test("writes the history of services", async () => {
-    expect((await as("klopa.admin", HISTORY, [PIZZERIA])).changed).toBe(1);
-    await expect(as("roma.vlasnik", HISTORY, [PIZZERIA])).rejects.toThrow(/row-level security/);
+    expect((await as("klopa.admin", HISTORY, [PIZZERIA, ids["klopa.admin"]])).changed).toBe(1);
+    await expect(as("roma.vlasnik", HISTORY, [PIZZERIA, ids["roma.vlasnik"]])).rejects.toThrow(/row-level security/);
+    await expect(as("klopa.admin", HISTORY, [PIZZERIA, ids["roma.vlasnik"]])).rejects.toThrow(/row-level security/); // not in the name of somebody else
     await expect(as("klopa.admin", "delete from service_history")).rejects.toThrow(/permission denied/);
   });
   test("has the own mark for seen notifications", async () => {
@@ -82,15 +84,29 @@ describe("only Admin", () => {
 });
 
 describe("request for services", () => {
-  test("comes from a manager, only for the own shop and in the own name", async () => {
-    expect((await as("roma.menadzer", ASK, [PANONIKA, ids["roma.menadzer"]])).changed).toBe(1);
-    await expect(as("roma.menadzer", ASK, [SONI_HAN, ids["roma.menadzer"]])).rejects.toThrow(/row-level security/);
-    await expect(as("roma.menadzer", ASK, [PANONIKA, ids["roma.vlasnik"]])).rejects.toThrow(/row-level security/);
-    await expect(as("roma.konobar", ASK, [PANONIKA, ids["roma.konobar"]])).rejects.toThrow(/row-level security/);
+  test("comes from a manager, only for the own shop, in the own name and with the real role", async () => {
+    const ask = (who: string, shop: string, user = who, role = "manager") => as(who, ASK, [shop, ids[user], role]);
+    expect((await ask("roma.menadzer", PANONIKA)).changed).toBe(1);
+    expect((await ask("roma.vlasnik", PANONIKA, "roma.vlasnik", "owner")).changed).toBe(1);
+    for (const wrong of [ask("roma.menadzer", SONI_HAN), ask("roma.menadzer", PANONIKA, "roma.vlasnik"), ask("roma.menadzer", PANONIKA, "roma.menadzer", "owner"), ask("roma.konobar", PANONIKA), ask("roma.konobar", PANONIKA, "roma.konobar", "owner")]) await expect(wrong).rejects.toThrow(/row-level security/);
+    await expect(as("roma.vlasnik", "insert into service_requests (branch_id, services, listed, user_id, role, status) values ($1, '{menu}', true, $2, 'owner', 'approved')", [PANONIKA, ids["roma.vlasnik"]])).rejects.toThrow(/permission denied/);
   });
-  test("is closed only by Admin", async () => {
-    expect((await as("roma.vlasnik", "delete from service_requests")).changed).toBe(0);
-    expect((await as("klopa.admin", "delete from service_requests")).changed).toBe(1);
+  test("is read by those who may ask and by Admin", async () => {
+    for (const [who, n] of [["klopa.admin", 1], ["roma.vlasnik", 1], ["roma.menadzer", 1], ["roma.konobar", 0], ["sonihan.vlasnik", 0]] as const) expect((await as(who, "select * from service_requests")).rows, who).toHaveLength(n);
+    await expect(as("visitor", "select * from service_requests")).rejects.toThrow(/permission denied/);
+  });
+  test("is answered only by Admin, in the own name, and a refusal needs a reason", async () => {
+    expect((await as("klopa.admin", ANSWER, ["rejected", ids["klopa.admin"], "Test razlog"])).changed).toBe(1);
+    await expect(as("klopa.admin", ANSWER, ["rejected", ids["klopa.admin"], ""])).rejects.toThrow(/service_requests_reason/);
+    await expect(as("klopa.admin", ANSWER, ["approved", ids["roma.vlasnik"], ""])).rejects.toThrow(/row-level security/);
+    for (const status of ["approved", "rejected"]) await expect(as("roma.vlasnik", ANSWER, [status, ids["roma.vlasnik"], "Test razlog"])).rejects.toThrow(/row-level security/);
+    expect((await as("roma.vlasnik", ANSWER, ["replaced", ids["roma.vlasnik"], ""])).changed).toBe(1);
+    expect((await as("sonihan.vlasnik", ANSWER, ["replaced", ids["sonihan.vlasnik"], ""])).changed).toBe(0);
+  });
+  test("is never deleted, and an answered one never changes", async () => {
+    for (const who of ["klopa.admin", "roma.vlasnik"]) await expect(as(who, "delete from service_requests")).rejects.toThrow(/permission denied/);
+    await db.query(ANSWER, ["rejected", ids["klopa.admin"], "Test razlog"]);
+    for (const who of ["klopa.admin", "roma.vlasnik"]) expect((await as(who, ANSWER, ["replaced", ids[who], ""])).changed).toBe(0);
   });
 });
 

@@ -44,7 +44,7 @@ export default async function OverviewPage({ params, searchParams }: Props) {
         {kpi(t("adm.income"), formatMoney(subs + o.promo), t("adm.incomeNote"))}
         {kpi(t("adm.completed"), o.sold.n, fill(t("adm.customersOf"), { n: o.customers }))}
       </div>
-      <div className="kpis">
+      <div className="kpis quiet">
         {kpi(t("adm.active"), active.length, fill(t("adm.waitingN"), { n: pending.length }))}
         {kpi(t("adm.applied"), o.applied, fill(t("adm.openN"), { n: o.open.length }))}
         {kpi(t("adm.updates"), updates, t("adm.updatesText"))}

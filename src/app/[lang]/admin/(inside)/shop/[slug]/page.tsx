@@ -38,7 +38,7 @@ export default async function AdminShopPage(props: ShopProps) {
         {kpi(t("sub.monthly"), formatMoney(monthly(plan.lines)), planText(lang, plan.lines, prices))}
         {kpi(t("crm.owed"), formatMoney(owed.reduce((n, i) => n + i.sum.total, 0)), late ? t("inv.status.overdue") : t("crm.owedNote"))}
       </div>
-      <div className="kpis">
+      <div className="kpis quiet">
         {kpi(t("dash.dishes"), dishes.length, fill(t("menu.offN"), { n: dishes.filter((d) => !d.available).length }))}
         {kpi(t("adm.updates"), now, t("adm.updatesText"))}
         {kpi(t("adm.lastAny"), lines[0] ? day.format(lines[0].at) : "–", t("adm.updatesText"))}

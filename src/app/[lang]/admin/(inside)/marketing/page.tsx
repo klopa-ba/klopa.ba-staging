@@ -284,7 +284,7 @@ function Settings({ lang, m }: Part) {
   const t = translator(lang), a = m.list, cell = (name: string, value: string | number, label: string, money = true) => <input className="input num" name={name} defaultValue={value} inputMode={money ? "decimal" : "numeric"} maxLength={8} autoComplete="off" required aria-label={label} />;
   const three = (key: string, prices: (n: number) => number, label: string) => a.days.map((d, n) => <td key={n}>{cell(`${key}.${n}`, formatAmount(prices(n)), `${label}, ${plural(lang, d, "days")}`)}</td>);
   return (
-    <div className="stack">
+    <div className="stack settings">
       <ActionForm lang={lang} action={saveAdPricesAction} button="shop.save" keep className="stack">
         <section className="panel stack"><div><h2>{t("mk.places")}</h2><p className="sm muted">{t("mk.placesSub")}</p></div>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("mk.places")}><table className="ad-set">

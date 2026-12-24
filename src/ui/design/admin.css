@@ -1,0 +1,27 @@
+/* The Admin portal: overview, shops, customers, invoices, prices, marketing and settings. */
+
+/* ---- Figures: money first, the counts under it are smaller ---- */
+.kpis.quiet .kpi > b { font-size: 1.25rem; }
+
+/* ---- Lists: the same action in every row stays quiet until you point at it ---- */
+td .btn.danger.small:not(:hover) { background: none; }
+td .btn.small:not(.light, .green, .danger, .ink) { --fill: var(--paper); --fill-over: var(--tint); color: var(--accent-dark); box-shadow: inset 0 0 0 1px var(--line-strong); }
+:is(td, .cat-line) .icon-btn { box-shadow: none; background: none; color: var(--muted); }
+:is(td, .cat-line) .icon-btn:hover:not(:disabled) { background: var(--tint); color: var(--ink); }
+td:first-child:has(.venue-logo) { min-width: 230px; }
+td:first-child:has(.venue-logo) + td { min-width: 190px; }
+/* Tabs with long names slide sideways on a small screen, they do not break into three lines. */
+.filter-bar .segment { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.filter-bar .segment :is(button, a) { white-space: nowrap; }
+/* With many filters the search has its own line, so the two dates stay together. */
+.filter-bar[role=search]:has(select:nth-of-type(4)) > [type=search] { flex-basis: 100%; max-width: none; }
+
+/* ---- Forms: a field is as wide as what you write in it ---- */
+.panel.narrow { max-width: 880px; }
+.panel > form > .field:has(> input[type=date]), .panel > .price-grid:has(> label) + .field { max-width: 260px; }
+.panel > .price-grid.two:has(> label) { grid-template-columns: minmax(0, 1fr) 120px; }
+.panel > .price-grid.two:has(> label) .input { text-align: right; padding-inline: 12px; }
+@media (min-width: 900px) {
+  .panel > .price-grid.two:has(> label) { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr) 120px; column-gap: var(--s4); }
+  .panel > .price-grid.two:has(> label) label:nth-of-type(even) { padding-left: var(--s5); }
+}

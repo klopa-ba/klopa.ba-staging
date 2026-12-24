@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 27. New look, fifth part: Admin (2026-12-24)
+
+- **Admin:** Tables are calmer: “Block” and “Send” in the rows are no longer red boxes. Red stays for the main button of a page.
+- **Admin:** Overview of the platform and of a shop: the amounts in KM are larger and the other numbers smaller.
+- **Admin:** Shops and orders: the search has its own line with the filters below it. The name of a shop fits in one line.
+- **Admin:** Forms: fields are as wide as they need to be. The prices of single services are in two columns.
+- **Admin:** On a phone, tabs with long names slide sideways and do not break into three lines.
+
 ## 26. New look, fourth part: pages of a shop (2026-12-24)
 
 - **Business:** Live orders: the cards are shorter and easier to scan. The number and the time left are in the first line, and the next step is a large button.

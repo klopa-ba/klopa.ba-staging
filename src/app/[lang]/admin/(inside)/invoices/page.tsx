@@ -8,7 +8,7 @@ import { readMonth, type Invoice } from "@/server/invoices";
 import { ActionButton } from "@/ui/ActionButton";
 import { InvoicePill } from "@/ui/Bill";
 import { dateText, freeText, monthName, planText } from "@/ui/billing-text";
-import { WorkTitle } from "@/ui/kit";
+import { Empty, WorkTitle } from "@/ui/kit";
 import { MonthPick, SaveCsv } from "@/ui/PlanForms";
 
 export const instant = false; // private page: read fresh for each person
@@ -49,7 +49,7 @@ export default async function InvoicesPage({ params, searchParams }: Props) {
             {kpi(t("inv.all"), ...all)}{kpi(t("inv.status.paid"), ...paid)}{kpi(t("inv.open"), ...open)}
             {kpi(t("inv.status.overdue"), part((i) => i.shown === "overdue")[0], fill(t("inv.overdueAll"), { n: formatMoney(m.late) }))}
           </div>
-          {!list.length ? <p className="muted sm">{t("inv.none")}</p> : (
+          {!list.length ? <Empty title={t("inv.none")} text="" /> : (
             <div className="table-wrap"><table>
               <thead><tr><th>{t("inv.no")}</th><th>{t("nav.shopsGroup")}</th><th>{t("inv.date")}</th><th>{t("inv.due")}</th><th className="right">{t("inv.total")}</th><th>{t("order.status")}</th><th /></tr></thead>
               <tbody>{list.map((i) => (

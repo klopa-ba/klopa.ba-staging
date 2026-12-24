@@ -18,7 +18,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ lang:
   return (
     <>
       <WorkTitle title={t("plat.title")} />
-      <div className="grid-2">
+      <div className="grid-2 settings">
         <div className="stack">
         <section className="panel stack">
           <div><h2>{t("plat.company")}</h2><p className="sm muted">{t("plat.companySub")}</p></div>

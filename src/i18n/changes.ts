@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Novi izgled, peti dio: Admin", "New look, fifth part: Admin"],
+    items: [
+      { area: "admin", bs: "Tabele su mirnije: „Blokiraj” i „Pošalji” u redovima više nisu crvena polja. Crveno ostaje za glavno dugme na stranici.", en: "Tables are calmer: “Block” and “Send” in the rows are no longer red boxes. Red stays for the main button of a page." },
+      { area: "admin", bs: "Pregled platforme i pregled objekta: iznosi u KM su veći, a ostali brojevi manji.", en: "Overview of the platform and of a shop: the amounts in KM are larger and the other numbers smaller." },
+      { area: "admin", bs: "Objekti i narudžbe: pretraga ima svoj red, a filteri su ispod nje. Ime objekta stane u jedan red.", en: "Shops and orders: the search has its own line with the filters below it. The name of a shop fits in one line." },
+      { area: "admin", bs: "Obrasci: polja su široka koliko treba. Cijene pojedinačnih usluga su u dvije kolone.", en: "Forms: fields are as wide as they need to be. The prices of single services are in two columns." },
+      { area: "admin", bs: "Na telefonu se dugi nazivi kartica pomjeraju u stranu i ne lome se u tri reda.", en: "On a phone, tabs with long names slide sideways and do not break into three lines." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Novi izgled, četvrti dio: stranice objekta", "New look, fourth part: pages of a shop"],
     items: [
       { area: "business", bs: "Narudžbe uživo: kartice su kraće i preglednije. Broj i preostalo vrijeme su u prvom redu, a sljedeći korak je veliko dugme.", en: "Live orders: the cards are shorter and easier to scan. The number and the time left are in the first line, and the next step is a large button." },

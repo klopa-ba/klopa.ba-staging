@@ -27,7 +27,7 @@ export default async function NewShopPage({ params, searchParams }: Props) {
     <>
       <Link href={a ? "/applications" : "/shops"} className="back"><Icon name="back" />{t(a ? "apply.list" : "shops.objects")}</Link>
       <WorkTitle title={a ? `${t("apply.accept")}: ${a.name}` : t("admin.add")} sub={a ? t("apply.check") : undefined} />
-      <section className="panel">
+      <section className="panel narrow">
         <ActionForm lang={lang} action={createShopAction} button="admin.create">
           {a && <input type="hidden" name="application" value={a.id} />}
           <Select label={t("admin.business")} name="business"><option value="">{t("admin.newBusiness")}</option>{businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>

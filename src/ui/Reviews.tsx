@@ -1,16 +1,16 @@
 "use client";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { COMPLAINT_STATUS, LONGEST, STARS, SUBJECTS } from "@/core/reviews";
+import { LONGEST, STARS } from "@/core/reviews";
 import { translator, type Lang } from "@/i18n/texts";
-import { answerComplaintAction, complaintAction, countVisitAction, feedbackAction, googleSetupAction, replyAction, reviewAction } from "@/server/actions";
-import type { Complaint, ShopReview } from "@/server/reviews";
+import { countVisitAction, feedbackAction, googleSetupAction, replyAction, reviewAction } from "@/server/actions";
+import type { ShopReview } from "@/server/reviews";
 import { ActionForm } from "./ActionForm";
-import { Field, Select, TextField } from "./Field";
+import { Field, TextField } from "./Field";
 import { Icon } from "./Icon";
 import { StarRow } from "./kit";
 import { Modal } from "./Modal";
 
-/* The forms for reviews, complaints and the Google page. */
+/* The forms for reviews and the Google page. */
 
 const Back = ({ lang, onClose }: { lang: Lang; onClose: () => void }) => <button type="button" className="btn light" onClick={onClose}>{translator(lang)("app.back")}</button>;
 
@@ -36,22 +36,6 @@ export function ReviewButton({ lang, order, shop, look = "" }: { lang: Lang; ord
   );
 }
 
-export function ComplaintButton({ lang, order, number }: { lang: Lang; order: string; number: string }) {
-  const t = translator(lang), [open, setOpen] = useState(false), close = () => setOpen(false);
-  return (
-    <>
-      <button type="button" className="btn light" onClick={() => setOpen(true)}>{t("complaint.open")}</button>
-      {open && <Modal lang={lang} title={t("complaint.open")} sub={number} onClose={close}>
-        <ActionForm lang={lang} action={complaintAction} button="complaint.send" said="complaint.sent" onDone={close} beside={<Back lang={lang} onClose={close} />}>
-          <input type="hidden" name="id" value={order} />
-          <Select label={t("complaint.subject")} name="subject">{SUBJECTS.map((s) => <option key={s} value={s}>{t(`complaint.${s}`)}</option>)}</Select>
-          <TextField label={t("complaint.text")} name="problem" maxLength={LONGEST.complaint} />
-        </ActionForm>
-      </Modal>}
-    </>
-  );
-}
-
 export function ReplyButton({ lang, branch, review: r }: { lang: Lang; branch: string; review: ShopReview }) {
   const t = translator(lang), [open, setOpen] = useState(false), close = () => setOpen(false);
   return (
@@ -62,24 +46,6 @@ export function ReplyButton({ lang, branch, review: r }: { lang: Lang; branch: s
         <ActionForm lang={lang} action={replyAction} button="review.replySend" said="review.replied" onDone={close} beside={<Back lang={lang} onClose={close} />}>
           <input type="hidden" name="branch" value={branch} /><input type="hidden" name="id" value={r.id} />
           <TextField label={t("review.yourReply")} name="reply" maxLength={LONGEST.reply} hint={t("review.replyHint")} />
-        </ActionForm>
-      </Modal>}
-    </>
-  );
-}
-
-export function ComplaintDetails({ lang, complaint: c, number }: { lang: Lang; complaint: Complaint; number: string }) {
-  const t = translator(lang), [open, setOpen] = useState(false), close = () => setOpen(false);
-  return (
-    <>
-      <button type="button" className="btn light small" aria-label={`${t("orders.details")}: ${number}`} onClick={() => setOpen(true)}>{t("orders.details")}</button>
-      {open && <Modal lang={lang} title={t(`complaint.${c.subject}`)} sub={number} onClose={close}>
-        <p className="reply">{c.text}</p>
-        <dl className="detail-list"><dt>{t("order.guest")}</dt><dd>{[c.name, c.phone].filter(Boolean).join(", ")}</dd><dt>{t("order.shop")}</dt><dd>{c.shop}, {c.shopPhone}</dd></dl>
-        <ActionForm lang={lang} action={answerComplaintAction} button="shop.save" onDone={close} beside={<Back lang={lang} onClose={close} />}>
-          <input type="hidden" name="id" value={c.id} />
-          <Select label={t("admin.filter")} name="status" defaultValue={c.status}>{COMPLAINT_STATUS.map((s) => <option key={s} value={s}>{t(`complaint.status.${s}`)}</option>)}</Select>
-          <TextField label={t("complaint.resolution")} name="resolution" defaultValue={c.resolution} maxLength={LONGEST.complaint} hint={t("complaint.resolutionHint")} />
         </ActionForm>
       </Modal>}
     </>

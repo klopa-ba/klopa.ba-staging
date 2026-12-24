@@ -111,6 +111,7 @@
 .request-item .detail-list { grid-template-columns: 130px minmax(0, 1fr); }
 .request-item .detail-list dd { text-align: left; }
 .request-item > .row { padding: var(--s3) 0 var(--s4); }
+.request-item .wrap-text { max-width: none; overflow-wrap: anywhere; }
 .contact-steps { margin: var(--s2) 0 0; padding: 0; list-style: none; }
 .contact-steps li { padding: var(--s2) 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .contact-steps small { display: block; color: var(--muted); }

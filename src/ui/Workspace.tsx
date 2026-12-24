@@ -18,7 +18,7 @@ type Group = { title?: TextKey; items: (Item | false | undefined)[] };
 type Props = { lang: Lang; person: string; role: string; english: boolean; children: ReactNode } &
   ({ portal: "business"; shops: ShopFrame[]; isOwner: boolean;
     /** Admin looks at this one shop with the eyes of the shop. */
-    asShop?: boolean } | { portal: "admin"; waiting: number; reported: number; complaints: number; ads: number; suggestions: number; news: { n: number; latest: number } });
+    asShop?: boolean } | { portal: "admin"; waiting: number; reported: number; cases: number; ads: number; suggestions: number; news: { n: number; latest: number } });
 
 /** The frame of Business and Admin: menu on the left, a drawer on phones, and the head with the shop and the account. */
 export function Workspace(props: Props) {
@@ -50,11 +50,12 @@ export function Workspace(props: Props) {
       shop && { href: `${base}/services`, icon: "qr", text: "services.title" },
     ] },
     { title: "nav.menuGroup", items: [shop && { href: `${base}/menu`, icon: "menu", text: "shop.menu" }, shop?.daily && { href: `${base}/daily`, icon: "clock", text: "daily.title" }, shop?.languages && { href: `${base}/languages`, icon: "globe", text: "lang.title" }] },
-    { title: "nav.growGroup", items: [shop?.promotions && { href: `${base}/promotions`, icon: "percent", text: "biz.promotions" }, shop?.loyalty && { href: `${base}/loyalty`, icon: "gift", text: "biz.loyalty" }, shop?.google && { href: `${base}/google`, icon: "star", text: "biz.google" }, shop?.reviews && { href: `${base}/reviews`, icon: "heart", text: "biz.reviews", n: shop.unanswered }, shop?.marketing && { href: `${base}/marketing`, icon: "megaphone", text: "mkt.title" }, shop?.messages && { href: `${base}/messages`, icon: "send", text: "msg.title" }] },
+    { title: "nav.growGroup", items: [shop?.promotions && { href: `${base}/promotions`, icon: "percent", text: "biz.promotions" }, shop?.loyalty && { href: `${base}/loyalty`, icon: "gift", text: "biz.loyalty" }, shop?.google && { href: `${base}/google`, icon: "star", text: "biz.google" }, shop?.reviews && { href: `${base}/reviews`, icon: "heart", text: "biz.reviews", n: shop.unanswered }, shop?.complaints && { href: `${base}/complaints`, icon: "flag", text: "biz.complaints", n: shop.complaintsOpen }, shop?.marketing && { href: `${base}/marketing`, icon: "megaphone", text: "mkt.title" }, shop?.messages && { href: `${base}/messages`, icon: "send", text: "msg.title" }] },
     { title: "nav.firmGroup", items: [
       shop?.reports && { href: `${base}/reports`, icon: "chart", text: "biz.reports" },
       shop?.cash && { href: `${base}/cash`, icon: "cash", text: "nav.cash" },
       shop?.owner && { href: `${base}/billing`, icon: "receipt", text: "biz.billing" },
+      shop?.manages && { href: `${base}/help`, icon: "edit", text: "help.title" },
       shop?.manages && { href: `${base}/settings`, icon: "gear", text: "shop.settings" },
       props.isOwner && { href: "/accounts", icon: "users", text: "accounts.title" },
       props.isOwner && { href: "/activity", icon: "history", text: "log.title" },
@@ -62,7 +63,7 @@ export function Workspace(props: Props) {
   ] : [
     { items: [{ href: "/", icon: "grid", text: "adm.overview" }, { href: "/reports", icon: "chart", text: "net.title" }, { href: "/suggestions", icon: "bulb", text: "nav.suggestions", n: props.suggestions }] },
     { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }, { href: "/invoices", icon: "receipt", text: "adm.invoices" }, { href: "/plans", icon: "percent", text: "adm.plans" }] },
-    { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }, { href: "/complaints", icon: "flag", text: "adm.complaints", n: props.complaints }] },
+    { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }, { href: "/cases", icon: "flag", text: "case.title", n: props.cases }, { href: "/complaints", icon: "chart", text: "adm.complaints" }] },
     { title: "nav.frontGroup", items: [{ href: "/marketing", icon: "megaphone", text: "adm.marketing", n: props.ads }, { href: "/catalog", icon: "tags", text: "cat.title" }] },
     { title: "nav.systemGroup", items: [{ href: "/accounts", icon: "users", text: "accounts.title" }, { href: "/settings", icon: "gear", text: "plat.title" }, { href: "/activity", icon: "history", text: "log.title" }, { href: "/changes", icon: "flag", text: "changes.title" }, { href: "/progress", icon: "check", text: "progress.title" }] },
   ];

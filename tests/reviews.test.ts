@@ -8,7 +8,7 @@ import type { TextKey } from "@/i18n/texts";
 import { migrate, seed } from "../scripts/local-db";
 import { seedAccounts } from "../scripts/seed-accounts";
 
-/* Reviews, complaints, the Google link and private messages, with the real server code and the rules of PostgreSQL. */
+/* Reviews, the Google link and private messages, with the real server code and the rules of PostgreSQL. */
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], get: () => undefined, set: () => undefined, delete: () => undefined }) }));
 const reviews = await import("@/server/reviews"), { Refused, NotAllowed } = await import("@/server/accounts"), { readMyNews } = await import("@/server/customer-news"), { readShopNews, unreadNews } = await import("@/server/shop-news"), { readNews } = await import("@/server/overview");
@@ -40,7 +40,6 @@ beforeEach(async () => {
 
 const refused = (key: TextKey) => new Refused(key), admin = () => me["klopa.admin"], ana = { id: ANA, name: "Ana Marić Test" };
 const review = (n: number, stars = "5", comment = "", who = ana) => reviews.writeReview(who, form.newReview.parse({ id: order(n), stars, comment }));
-const complain = (n: number, subject = "late", who = ANA) => reviews.sendComplaint(who, form.newComplaint.parse({ id: order(n), subject, problem: "Kasnilo je sat." }));
 const setLink = (link = LINK, remind = "on") => reviews.saveGoogle(me.vlasnik, form.googleSetup.parse({ branch: ROMA, link, ...(remind && { remind }) }));
 const write = (change = {}) => reviews.sendFeedback(form.newFeedback.parse({ slug: "pizzeria-roma", message: "Sve je bilo dobro.", ...change }));
 const myNews = async () => (await readMyNews({ ...ana, email: "", ready: true, half: undefined, phone: "061 555 001", phoneKey: "061555001", offers: false, photo: null, seenAt: new Date(0) })).map((n) => n.title);
@@ -65,7 +64,6 @@ describe("rules", () => {
   test("names are short, and forms need enough", () => {
     expect(["Ana Marić", "  Ana  Marija đukić ", "Ana"].map(shortName)).toEqual(["Ana M.", "Ana Đ.", "Ana"]);
     expect(["0", "6", "", "5"].map((stars) => form.newReview.safeParse({ id: order(1), stars }).success)).toEqual([false, false, false, true]);
-    expect([form.complaintAnswer.safeParse({ id: order(1), status: "resolved", resolution: "ok" }).success, form.complaintAnswer.safeParse({ id: order(1), status: "progress" }).success, form.newComplaint.safeParse({ id: order(1), subject: "late", problem: "    a" }).success]).toEqual([false, true, false]);
     expect([{ phone: "" }, { phone: "061 555 111" }, { phone: "abc" }].map((x) => form.newFeedback.safeParse({ slug: "a", message: "Dobro je", ...x }).success)).toEqual([true, true, false]);
   });
 });
@@ -99,31 +97,6 @@ describe("reviews", () => {
     expect((await readNews(admin())).filter((n) => n.title === "feed.review")).toMatchObject([{ n: 2 }]); // Admin hears only about bad ones
     expect((await readShopNews(me.vlasnik, ROMA)).filter((n) => n.kind === "review")).toMatchObject([{ stars: 2, text: "Ana T.: Hladno" }]);
     expect((await readShopNews(me.konobar, ROMA)).filter((n) => n.kind === "review")).toEqual([]);
-  });
-});
-
-describe("complaints", () => {
-  test("one for each order, answered by Klopa", async () => {
-    await complain(1);
-    await expect(complain(1)).rejects.toEqual(refused("complaint.already"));
-    await expect(complain(3)).rejects.toEqual(refused("track.goneTitle"));
-    await expect(complain(5)).rejects.toEqual(refused("track.goneTitle"));
-    const [c] = await reviews.readComplaints(admin()), answer = (who: string, status: string, resolution = "") => reviews.answerComplaint(who, form.complaintAnswer.parse({ id: c.id, status, resolution }));
-    expect([c.subject, c.number, await reviews.countComplaints(admin()), (await reviews.readComplaints(admin(), "resolved")).length]).toEqual(["late", 2001, 1, 0]);
-    await expect(answer(me.vlasnik, "resolved", "Riješeno")).rejects.toEqual(new NotAllowed());
-    await answer(admin(), "progress");
-    expect((await myNews()).includes("feed.complaintDone")).toBe(false);
-    await answer(admin(), "resolved", "Objekat vraća novac.");
-    expect([(await myOrder(ANA, order(1)))?.complaint, await reviews.countComplaints(admin()), (await myNews()).includes("feed.complaintDone")]).toEqual([{ subject: "late", text: "Kasnilo je sat.", status: "resolved", resolution: "Objekat vraća novac." }, 0, true]);
-  });
-  test("the shop does not see a complaint about orders outside Klopa, and no other shop sees any", async () => {
-    await complain(1, "outside"); await complain(4);
-    expect(await reviews.readComplaints(admin())).toHaveLength(2);
-    const seen = async (branch: string) => (await readShopNews(me.vlasnik, branch)).filter((n) => n.kind === "complaint").length;
-    expect([await seen(ROMA), await seen(PANONIKA)]).toEqual([0, 1]);
-    const log = async (branch: string | null) => (await db.query("select 1 from audit_log where action like 'complaint%' and branch_id is not distinct from $1", [branch])).rows.length;
-    await reviews.answerComplaint(admin(), { id: (await reviews.readComplaints(admin())).find((c) => c.subject === "outside")!.id, status: "progress", resolution: "" });
-    expect([await log(ROMA), await log(null)]).toEqual([0, 1]);
   });
 });
 
@@ -167,7 +140,7 @@ describe("rights in PostgreSQL", () => {
     expect([await as("menadzer", "select id from reviews"), await as("menadzer", "update google_reviews set remind = false"), await as("menadzer", "select id from feedback")]).toEqual([1, 1, 0]);
   });
   test("who may read and change what", async () => {
-    await review(1, "3"); await complain(1); await setLink(); await write(); await reviews.countVisit({ slug: "pizzeria-roma", what: "rate" });
+    await review(1, "3"); await setLink(); await write(); await reviews.countVisit({ slug: "pizzeria-roma", what: "rate" });
     const people = ["visitor", "konobar", "vlasnik", "klopa.admin", Object.keys(me).find((k) => !["vlasnik", "konobar", "klopa.admin"].includes(k) && k.endsWith(".vlasnik"))!];
     const one = async (query: string) => { const list = []; for (const p of people) list.push(await as(p, query)); return list; };
     expect(people[4]).toBeTruthy();
@@ -177,13 +150,11 @@ describe("rights in PostgreSQL", () => {
     expect(await one("update reviews set reply = 'Hvala', replied_at = now()")).toEqual(["42501", 0, 1, 1, 0]);
     expect(await one("update reviews set stars = 5")).toEqual(Array(5).fill("42501"));
     expect(await one("delete from reviews")).toEqual(Array(5).fill("42501"));
-    expect(await one("select id from complaints")).toEqual(["42501", 0, 1, 1, 0]);
-    expect(await one("update complaints set status = 'progress'")).toEqual(["42501", 0, 0, 1, 0]);
     expect(await one("select id from feedback")).toEqual(["42501", 0, 1, 0, 0]);
     expect(await one("select link from google_reviews")).toEqual([1, 0, 1, 1, 0]);
     expect(await one("update google_reviews set link = ''")).toEqual(["42501", 0, 1, 1, 0]);
     expect(await one("select n from shop_counts")).toEqual(["42501", 0, 1, 1, 0]);
-    for (const table of ["reviews", "complaints", "feedback", "shop_counts"]) expect(await one(`insert into ${table} (branch_id) values ('${ROMA}')`)).toEqual(Array(5).fill("42501"));
+    for (const table of ["reviews", "feedback", "shop_counts"]) expect(await one(`insert into ${table} (branch_id) values ('${ROMA}')`)).toEqual(Array(5).fill("42501"));
   });
   test("a suspended shop shows no reviews", async () => {
     await review(1); await setLink();

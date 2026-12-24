@@ -1,13 +1,10 @@
 import type { Lang } from "@/i18n/texts";
 
-/* Reviews, complaints and the link to Google. No database here. What the forms may contain is in review-input.ts. */
+/* Reviews and the link to Google. No database here. What the forms may contain is in review-input.ts. */
 
 export const STARS = [5, 4, 3, 2, 1] as const;
-export const SUBJECTS = ["missing", "late", "wrong", "cash", "quality", "outside"] as const;
-export const COMPLAINT_STATUS = ["open", "progress", "resolved"] as const;
-export type ComplaintStatus = (typeof COMPLAINT_STATUS)[number];
 /** Longest texts. The same numbers are in the migration "reviews". */
-export const LONGEST = { review: 300, reply: 300, complaint: 400, message: 400 } as const;
+export const LONGEST = { review: 300, reply: 300, message: 400 } as const;
 /** How many reviews the page of a shop shows. */
 export const LATEST = 6;
 

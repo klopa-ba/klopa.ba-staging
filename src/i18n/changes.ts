@@ -4,6 +4,19 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Prijave kupaca i prijave Klopi", "Complaints of customers and reports to Klopa"],
+    items: [
+      { area: "web", bs: "Problem s narudžbom sada ide objektu, a ne Klopi. Prije slanja piše ko dobija prijavu, a poslije se vide status i odgovor.", en: "A problem with an order now goes to the shop, not to Klopa. Before sending you see who gets the report, and later its status and answer." },
+      { area: "web", bs: "Prijavu da objekat traži narudžbu mimo Klope i dalje dobija samo Klopa. Objekat je ne vidi.", en: "A report that a shop wants orders outside Klopa still goes only to Klopa. The shop does not see it." },
+      { area: "web", bs: "Nova stranica „Pomoć i prijave”: prijavite problem s Klopom i pratite sve svoje prijave. Link je na dnu stranice i u profilu.", en: "New page “Help and reports”: report a problem with Klopa and follow all your reports. The link is at the bottom of the page and in the profile." },
+      { area: "business", bs: "Nova stranica „Prijave kupaca”: nove, u obradi i riješene prijave, veza s narudžbom, odgovor i historija. Odgovaraju vlasnik i menadžer.", en: "New page “Customer complaints”: new, in progress and solved, with a link to the order, the answer and the history. The owner and manager answer." },
+      { area: "business", bs: "Nova stranica „Pomoć Klope”: objekat šalje problem Klopi i vidi status i odgovor. Prijavu o računu Klope vidi samo vlasnik.", en: "New page “Help from Klopa”: the shop sends a problem to Klopa and sees the status and the answer. Only the owner sees a report about the invoice." },
+      { area: "admin", bs: "Nova stranica „Prijave Klopi” za probleme objekata i kupaca s platformom: ko je poslao, ko je preuzeo, odgovori, ishod i sve radnje.", en: "New page “Reports to Klopa” for problems of shops and customers with the platform: who sent it, who has it, the answers, the outcome and all steps." },
+      { area: "admin", bs: "„Prijave problema” su sada „Prijave objektima”: koliko se kupci žale na svaki objekat, na šta i kako se to mijenja. Admin tu više ne odgovara.", en: "“Complaints” are now “Complaints to shops”: how often customers complain about each shop, about what and how it changes. Admin no longer answers there." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Izvještaj mreže i upotreba kodova", "Network report and use of codes"],
     items: [
       { area: "admin", bs: "Nova stranica „Izvještaj mreže” sabira sve objekte: vrijednost završenih narudžbi, broj po vrsti, prodata jela i potvrđenu naplatu.", en: "The new page “Network report” adds up all shops: the value of completed orders, the number by type, dishes sold and confirmed payments." },

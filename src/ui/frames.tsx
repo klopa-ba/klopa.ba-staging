@@ -77,7 +77,7 @@ function Site({ lang, alone, at, children }: Frame) {
         <span className="grow" /><Languages lang={lang} /><Suspense fallback={null}><Tools lang={lang} at={at} /></Suspense><CartButton lang={lang} />
       </div></header>
       <main>{children}</main>
-      <footer className="site-foot"><div className="inner"><span>{t("foot.cash")}</span><Link className="link" href="/register">{t("foot.partner")}</Link></div></footer>
+      <footer className="site-foot"><div className="inner"><span>{t("foot.cash")}</span><Link className="link" href="/help">{t("foot.help")}</Link><Link className="link" href="/register">{t("foot.partner")}</Link></div></footer>
       <Suspense fallback={<TabBar lang={lang} at={tab} live={0} guest />}><Tabs lang={lang} at={tab} /></Suspense>
       <SaidOut lang={lang} />
     </>

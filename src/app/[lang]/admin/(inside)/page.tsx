@@ -29,7 +29,7 @@ export default async function OverviewPage({ params, searchParams }: Props) {
     ...(bills.drafts ? [{ id: "drafts", text: fill(t("inv.draftsHome"), { n: bills.drafts }), href: "/invoices" }] : []),
     ...bills.open.filter((i) => i.shown === "overdue").map((i) => ({ id: i.id, text: `${t("inv.status.overdue")}: ${i.no}, ${i.shop}`, href: `/invoices/${i.id}` })),
     ...contacts.map((c) => ({ id: c.id, text: `${t("contact.waiting")}: ${c.name}, ${c.next_step || c.text}`, href: `/shop/${c.slug}/crm?view=open` })),
-    ...o.complaints.map((c) => ({ id: c.id, text: `${t("feed.complaint")}: ${c.name}`, href: "/complaints" })),
+    ...o.cases.map((c) => ({ id: c.id, text: `${t(c.source === "shop" ? "feed.caseShop" : "feed.caseCustomer")}: ${c.name ?? (c.text.length > 60 ? `${c.text.slice(0, 58)}…` : c.text)}`, href: "/cases" })),
     ...o.ads.map((a) => ({ id: a.id, text: `${t("feed.adAsk")}: ${a.name}`, href: "/marketing?tab=requests" })),
     ...o.tries.map((a) => ({ id: a.id, text: `${t("feed.abuse")}: ${a.name}`, href: "/marketing?tab=rules" })),
     ...o.reminders.map((s) => ({ id: `${s.id}m`, text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),

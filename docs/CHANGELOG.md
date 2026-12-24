@@ -2,6 +2,16 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 36. Complaints of customers and reports to Klopa (2026-12-24)
+
+- **Guests:** A problem with an order now goes to the shop, not to Klopa. Before sending you see who gets the report, and later its status and answer.
+- **Guests:** A report that a shop wants orders outside Klopa still goes only to Klopa. The shop does not see it.
+- **Guests:** New page “Help and reports”: report a problem with Klopa and follow all your reports. The link is at the bottom of the page and in the profile.
+- **Business:** New page “Customer complaints”: new, in progress and solved, with a link to the order, the answer and the history. The owner and manager answer.
+- **Business:** New page “Help from Klopa”: the shop sends a problem to Klopa and sees the status and the answer. Only the owner sees a report about the invoice.
+- **Admin:** New page “Reports to Klopa” for problems of shops and customers with the platform: who sent it, who has it, the answers, the outcome and all steps.
+- **Admin:** “Complaints” are now “Complaints to shops”: how often customers complain about each shop, about what and how it changes. Admin no longer answers there.
+
 ## 35. Network report and use of codes (2026-12-24)
 
 - **Admin:** The new page “Network report” adds up all shops: the value of completed orders, the number by type, dishes sold and confirmed payments.

@@ -2,12 +2,12 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import { cutOf, feeWith } from "@/core/codes";
+import type { CaseStatus, Subject } from "@/core/cases";
 import { zoneAt, type Area } from "@/core/delivery";
 import { localTime, openUntil } from "@/core/hours";
 import type { onlineOrder } from "@/core/order-input";
 import { CLOSED, type Channel, type Line, type Named, type Status } from "@/core/orders";
 import { pickupTimes } from "@/core/pickup";
-import type { ComplaintStatus, SUBJECTS } from "@/core/reviews";
 import { systemDb } from "@/db";
 import type { Me } from "./access";
 import { Refused } from "./accounts";
@@ -75,10 +75,10 @@ async function closeMine(tx: Tx, me: string) {
 
 /** My orders as I may see them: without the notes, names and problems that the shop writes down. */
 async function mine(tx: Tx, me: string, id?: string) {
-  let list = tx.selectFrom("orders as o").innerJoin("branches as b", "b.id", "o.branch_id").leftJoin("order_rules as r", "r.branch_id", "b.id").leftJoin("reviews as v", "v.order_id", "o.id").leftJoin("complaints as c", "c.order_id", "o.id")
+  let list = tx.selectFrom("orders as o").innerJoin("branches as b", "b.id", "o.branch_id").leftJoin("order_rules as r", "r.branch_id", "b.id").leftJoin("reviews as v", "v.order_id", "o.id").leftJoin("complaints as c", "c.order_id", "o.id").leftJoin("klopa_cases as k", "k.order_id", "o.id")
     .select(["o.id", "o.number", "o.channel", "o.status", "o.table_name", "o.reason", "o.reason_text", "o.missing", "o.total", "o.change_from", "o.note", "o.prep", "o.created_at", "o.due_at", "o.scheduled_at", "o.closed_at", "o.address as to", "o.address_note", "o.zone", "o.zone_minutes", "o.fee", "o.code", "o.code_cut", "o.reward_cut", "o.reward_back", "o.stamped", "r.workflow",
       "b.id as branch", "b.slug", "b.name as shop", "b.address", "b.phone", "b.logo_text", "b.color", "b.status as shop_status", "b.prep_minutes",
-      "v.stars", "c.subject", "c.text as problem", "c.status as answer", "c.resolution",
+      "v.stars", "c.subject", "c.text as problem", "c.status as answer", "c.resolution", "k.text as told", "k.status as told_status", "k.resolution as told_answer",
       sql<boolean>`exists (select 1 from google_reviews g where g.branch_id = b.id and g.link <> '') and private.has_function(b.id, 'google')`.as("google")])
     .where("o.customer_id", "=", me).where("o.kind", "=", "order").orderBy("o.created_at", "desc").limit(100);
   if (id) list = list.where("o.id", "=", id);
@@ -94,7 +94,8 @@ async function mine(tx: Tx, me: string, id?: string) {
     steps: Object.fromEntries(steps.filter((s) => s.order_id === r.id && s.status).map((s) => [s.status!, s.at.getTime()])) as Record<string, number>,
     items: items.filter((i) => i.order_id === r.id).map((i) => ({ dish: i.dish_id, name_bs: i.name_bs, name_en: i.name_en, qty: i.qty, unit: i.unit, options: i.options as Named[], without: i.without as Named[], note: i.note })),
     shop: { id: r.branch, slug: r.slug, name: r.shop, address: r.address, phone: r.phone, logo_text: r.logo_text, color: r.color, active: r.shop_status === "active", google: r.google && r.shop_status === "active" },
-    /** My stars for this order. */ stars: r.stars, complaint: r.subject ? { subject: r.subject as (typeof SUBJECTS)[number], text: r.problem!, status: r.answer as ComplaintStatus, resolution: r.resolution! } : null,
+    /** My stars for this order. */ stars: r.stars, /** Sent to the shop. */ complaint: r.subject ? { subject: r.subject as Subject, text: r.problem!, status: r.answer as CaseStatus, resolution: r.resolution! } : null,
+    /** Sent only to Klopa: the shop wanted the order outside Klopa. */ toKlopa: r.told ? { text: r.told, status: r.told_status as CaseStatus, resolution: r.told_answer! } : null,
   }));
 }
 export type MyOrder = Awaited<ReturnType<typeof mine>>[number];

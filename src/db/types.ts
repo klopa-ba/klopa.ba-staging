@@ -279,6 +279,15 @@ export interface ClosedDays {
   label: Generated<string>;
 }
 
+export interface ComplaintSteps {
+  id: Generated<string>;
+  complaint_id: string;
+  user_id: string;
+  at: GeneratedTimestamp;
+  step: string;
+  text: Generated<string>;
+}
+
 export interface Complaints {
   id: Generated<string>;
   order_id: string;
@@ -467,6 +476,30 @@ export interface Invoices {
   seller: unknown | null;
   buyer: unknown | null;
   created_at: GeneratedTimestamp;
+}
+
+export interface KlopaCaseSteps {
+  id: Generated<string>;
+  case_id: string;
+  user_id: string;
+  at: GeneratedTimestamp;
+  step: string;
+  text: Generated<string>;
+}
+
+export interface KlopaCases {
+  id: Generated<string>;
+  source: string;
+  user_id: string | null;
+  branch_id: string | null;
+  order_id: string | null;
+  topic: string;
+  text: string;
+  at: GeneratedTimestamp;
+  status: Generated<string>;
+  taken_by: string | null;
+  resolution: Generated<string>;
+  answered_at: Timestamp | null;
 }
 
 export interface LoyaltyCards {
@@ -1072,6 +1105,7 @@ export interface Database {
   cash_days: CashDays;
   cities: Cities;
   closed_days: ClosedDays;
+  complaint_steps: ComplaintSteps;
   complaints: Complaints;
   credentials: Credentials;
   cuisine_types: CuisineTypes;
@@ -1089,6 +1123,8 @@ export interface Database {
   food_types: FoodTypes;
   google_reviews: GoogleReviews;
   invoices: Invoices;
+  klopa_case_steps: KlopaCaseSteps;
+  klopa_cases: KlopaCases;
   loyalty_cards: LoyaltyCards;
   loyalty_checked: LoyaltyChecked;
   loyalty_log: LoyaltyLog;

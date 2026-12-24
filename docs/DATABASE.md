@@ -162,12 +162,15 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 | Table | What it holds | Who sees it |
 |---|---|---|
 | `reviews` | Stars, comment and one reply for an order. One for each order | Everybody, but not the order or the customer. Owners, managers and Admin through their portals |
-| `complaints` | What a customer reported about an order, the status and the answer of Klopa | Admin. Owners and managers of the shop, except the kind `outside` |
+| `complaints` | What a customer reported to the shop about an order, the status and the last answer | Owners and managers of the shop read and answer. Admin only reads |
+| `complaint_steps` | Every step of a complaint: who, when and what. Rows are only added | The same. Only owners and managers add |
+| `klopa_cases` | Reports to Klopa from shops and customers, the Admin who has it, the status and the last answer. Also "the shop wants orders outside Klopa" | Admin reads and answers. Owners and managers see only what their shop sent, and only the owner the topic `billing` |
+| `klopa_case_steps` | Every step of a report to Klopa. Rows are only added | Admin. The shop sees only the answers |
 | `google_reviews` | The Google link of a shop, and whether guests get a reminder | Owners, managers, Admin. Visitors while the function is on |
 | `feedback` | Private messages of guests | Only the owner of the shop |
 | `shop_counts` | How often the menu was opened (and how often from the QR code of a table), how often the page "How was it?" was opened and how many went on to Google, for each day | Owners, managers, Admin |
 
-Customers write reviews and complaints only through `src/server/reviews.ts`. No role in the database may add or delete them.
+Customers write reviews only through `src/server/reviews.ts`, and complaints and reports to Klopa only through `src/server/cases.ts`. No role in the database may add or delete them.
 
 ## Promo codes
 

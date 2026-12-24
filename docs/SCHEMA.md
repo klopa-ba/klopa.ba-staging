@@ -381,6 +381,19 @@ Who may do what: admin adds towns (INSERT, app_member); admin changes towns (UPD
 
 Who may do what: everybody reads closed days of active shops (SELECT, anon, authenticated); manager adds closed days (INSERT, app_member); manager deletes closed days (DELETE, app_member); staff read closed days (SELECT, app_member).
 
+## complaint_steps
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `complaint_id` | uuid | no | FOREIGN KEY (complaint_id) REFERENCES complaints(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `step` | text | no | CHECK (((step = 'take'::text) OR (length(TRIM(BOTH FROM text)) >= 3))); CHECK ((step = ANY (ARRAY['take'::text, 'answer'::text, 'note'::text, 'done'::text, 'reopen'::text]))) |  |
+| `text` | text | no | CHECK (((step = 'take'::text) OR (length(TRIM(BOTH FROM text)) >= 3))); CHECK ((length(text) <= 400)) |  |
+
+Who may do what: manager adds steps, admin does not (INSERT, app_member); who sees the complaint sees its steps (SELECT, app_member).
+
 ## complaints
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -389,14 +402,14 @@ Who may do what: everybody reads closed days of active shops (SELECT, anon, auth
 | `order_id` | uuid | no | UNIQUE (order_id); FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
 | `branch_id` | uuid | no | FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE |  |
 | `customer_id` | uuid | yes | FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE SET NULL |  |
-| `subject` | text | no | CHECK ((subject = ANY (ARRAY['missing'::text, 'late'::text, 'wrong'::text, 'cash'::text, 'quality'::text, 'outside'::text]))) | "outside": the shop asked the customer to order without Klopa. The shop does not see this kind. |
+| `subject` | text | no | CHECK ((subject = ANY (ARRAY['missing'::text, 'late'::text, 'wrong'::text, 'cash'::text, 'quality'::text, 'handover'::text, 'other'::text]))) | "handover": pickup or delivery. An order outside Klopa is in klopa_cases. |
 | `text` | text | no | CHECK (((length(text) >= 5) AND (length(text) <= 400))) |  |
 | `at` | timestamp with time zone | no |  |  |
 | `status` | text | no | CHECK (((status = 'resolved'::text) = (answered_at IS NOT NULL))); CHECK (((status <> 'resolved'::text) OR (length(resolution) >= 3))); CHECK ((status = ANY (ARRAY['open'::text, 'progress'::text, 'resolved'::text]))) |  |
 | `resolution` | text | no | CHECK (((status <> 'resolved'::text) OR (length(resolution) >= 3))); CHECK ((length(resolution) <= 400)) |  |
 | `answered_at` | timestamp with time zone | yes | CHECK (((status = 'resolved'::text) = (answered_at IS NOT NULL))) |  |
 
-Who may do what: admin answers complaints (UPDATE, app_member); admin reads complaints, the shop most of them (SELECT, app_member).
+Who may do what: manager and admin read complaints (SELECT, app_member); manager answers complaints, admin does not (UPDATE, app_member).
 
 ## credentials
 
@@ -690,6 +703,46 @@ END) |  |
 | `created_at` | timestamp with time zone | no |  |  |
 
 Who may do what: admin changes invoices (UPDATE, app_member); admin deletes drafts (DELETE, app_member); admin prepares invoices (INSERT, app_member); owner reads invoices that were sent, admin all (SELECT, app_member).
+
+## klopa_case_steps
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `case_id` | uuid | no | FOREIGN KEY (case_id) REFERENCES klopa_cases(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `step` | text | no | CHECK (((step = 'take'::text) OR (length(TRIM(BOTH FROM text)) >= 3))); CHECK ((step = ANY (ARRAY['take'::text, 'answer'::text, 'note'::text, 'done'::text, 'reopen'::text]))) |  |
+| `text` | text | no | CHECK (((step = 'take'::text) OR (length(TRIM(BOTH FROM text)) >= 3))); CHECK ((length(text) <= 400)) |  |
+
+Who may do what: admin reads all steps, the shop the answers (SELECT, app_member); only admin adds steps to cases (INSERT, app_member).
+
+## klopa_cases
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `source` | text | no | CHECK (
+CASE source
+    WHEN 'customer'::text THEN (topic = ANY (ARRAY['outside'::text, 'site'::text, 'account'::text, 'other'::text]))
+    ELSE (topic = ANY (ARRAY['site'::text, 'orders'::text, 'guest'::text, 'billing'::text, 'account'::text, 'other'::text]))
+END); CHECK (((source = 'customer'::text) OR ((branch_id IS NOT NULL) AND (order_id IS NULL)))); CHECK ((source = ANY (ARRAY['customer'::text, 'shop'::text]))) |  |
+| `user_id` | uuid | yes | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `branch_id` | uuid | yes | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE; FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE; CHECK (((source = 'customer'::text) OR ((branch_id IS NOT NULL) AND (order_id IS NULL)))); CHECK (((order_id IS NULL) OR (branch_id IS NOT NULL))) |  |
+| `order_id` | uuid | yes | UNIQUE (order_id); FOREIGN KEY (order_id, branch_id) REFERENCES orders(id, branch_id) ON DELETE CASCADE; CHECK (((source = 'customer'::text) OR ((branch_id IS NOT NULL) AND (order_id IS NULL)))); CHECK (((topic = 'outside'::text) = (order_id IS NOT NULL))); CHECK (((order_id IS NULL) OR (branch_id IS NOT NULL))) |  |
+| `topic` | text | no | CHECK (
+CASE source
+    WHEN 'customer'::text THEN (topic = ANY (ARRAY['outside'::text, 'site'::text, 'account'::text, 'other'::text]))
+    ELSE (topic = ANY (ARRAY['site'::text, 'orders'::text, 'guest'::text, 'billing'::text, 'account'::text, 'other'::text]))
+END); CHECK (((topic = 'outside'::text) = (order_id IS NOT NULL))) | "outside": the shop asked the customer to order without Klopa. No shop ever sees what a customer sent to Klopa. "billing" is only for the owner. |
+| `text` | text | no | CHECK (((length(TRIM(BOTH FROM text)) >= 5) AND (length(text) <= 1000))) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `status` | text | no | CHECK (((status = 'resolved'::text) = (answered_at IS NOT NULL))); CHECK (((status <> 'resolved'::text) OR (length(resolution) >= 3))); CHECK ((status = ANY (ARRAY['open'::text, 'progress'::text, 'resolved'::text]))) |  |
+| `taken_by` | uuid | yes | FOREIGN KEY (taken_by) REFERENCES users(id) |  |
+| `resolution` | text | no | CHECK (((status <> 'resolved'::text) OR (length(resolution) >= 3))); CHECK ((length(resolution) <= 400)) | The last answer that the sender sees. The earlier ones are in klopa_case_steps. |
+| `answered_at` | timestamp with time zone | yes | CHECK (((status = 'resolved'::text) = (answered_at IS NOT NULL))) | When it was solved. |
+
+Who may do what: admin reads all, the shop its own (SELECT, app_member); only admin answers cases (UPDATE, app_member); the shop reports to klopa (INSERT, app_member).
 
 ## loyalty_cards
 

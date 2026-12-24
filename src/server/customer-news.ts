@@ -37,12 +37,17 @@ export const readMyNews = cache(async (me: Me): Promise<CustomerNews[]> => {
   });
   const replies = await systemDb().selectFrom("reviews as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "r.replied_at", "r.reply", "r.order_id", "b.name"]).where("r.customer_id", "=", me.id).where("r.replied_at", ">", from).execute();
   const solved = await systemDb().selectFrom("complaints as c").innerJoin("branches as b", "b.id", "c.branch_id").select(["c.id", "c.answered_at", "c.resolution", "c.order_id", "b.name"]).where("c.customer_id", "=", me.id).where("c.answered_at", ">", from).execute();
+  const answers = [
+    ...await systemDb().selectFrom("complaint_steps as s").innerJoin("complaints as c", "c.id", "s.complaint_id").innerJoin("branches as b", "b.id", "c.branch_id").select(["s.id", "s.at", "s.step", "s.text", "c.order_id", "b.name as from"]).where("c.customer_id", "=", me.id).where("s.step", "=", "answer").where("s.at", ">", from).execute(),
+    ...await systemDb().selectFrom("klopa_case_steps as s").innerJoin("klopa_cases as c", "c.id", "s.case_id").select(["s.id", "s.at", "s.step", "s.text", "c.order_id", sql<string>`'Klopa'`.as("from")]).where("c.source", "=", "customer").where("c.user_id", "=", me.id).where("s.step", "in", ["answer", "done"]).where("s.at", ">", from).execute(),
+  ];
   // An hour after the order, if the shop wants it and has a Google link.
   const ask = await systemDb().selectFrom("orders as o").innerJoin("branches as b", "b.id", "o.branch_id").innerJoin("google_reviews as g", "g.branch_id", "b.id").select(["o.id", "o.closed_at", "b.name", "b.slug"])
     .where("o.customer_id", "=", me.id).where("o.kind", "=", "order").where("o.status", "=", "completed").where("o.closed_at", ">", from).where("o.closed_at", "<=", new Date(now - LATER)).where("b.status", "=", "active").where("g.remind", "=", true).where("g.link", "<>", "").where(sql<boolean>`private.has_function(b.id, 'google')`).execute();
   const say = (id: string, at: number, icon: IconName, tone: Tone, title: TextKey, shop: string, href: string, more: Partial<CustomerNews>) => news.push({ id, at, kind: "orders", icon, tone, title, shop, href, fresh: at > seen, ...more });
   for (const r of replies) say(`${r.id}v`, r.replied_at!.getTime(), "star", "amber", "feed.reply", r.name, `/order/${r.order_id}`, { text: r.reply });
   for (const c of solved) say(`${c.id}c`, c.answered_at!.getTime(), "flag", "blue", "feed.complaintDone", c.name, `/order/${c.order_id}`, { text: c.resolution });
+  for (const a of answers) say(a.id, a.at.getTime(), "flag", "blue", a.step === "done" ? "feed.complaintDone" : "feed.complaintAnswer", a.from, a.order_id ? `/order/${a.order_id}` : "/help", { text: a.text });
   for (const o of ask) say(`${o.id}g`, o.closed_at!.getTime() + LATER, "star", "amber", "feed.rate", o.name, `/shop/${o.slug}/rate`, { textKey: "feed.rateText" });
   for (const c of await myCards(me.id)) if (isFull(c.card, c.program.goal)) say(`${c.card.id}f`, c.lastAt, "gift", "amber", "feed.cardFull", c.shop.name, `/shop/${c.shop.slug}`, { kind: "offers", program: c.program });
   for (const m of await readMyMessages(me.id, from)) say(m.id, m.at.getTime(), "send", "", "msg.one", m.name, `/shop/${m.slug}`, { kind: "offers", text: m.text, message: { title: m.title, code: m.code, muted: m.muted, slug: m.slug, logo: { color: m.color, logo_text: m.logo_text } } });

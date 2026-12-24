@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
@@ -39,7 +40,7 @@ async function Profile({ lang }: { lang: Lang }) {
       {blocked && <p className="notice red" style={{ marginBottom: 16 }}>{t("checkout.blocked")}</p>}
       <div className="kpis"><div className="kpi"><span>{t("profile.orders")}</span><b className="num">{done.filter((o) => o.status === "completed").length}</b></div></div>
       <section className="stack" style={{ marginBottom: 24 }}><div><h2>{t("loy.mine")}</h2><p className="sm muted">{t("loy.mineSub")}</p></div>{cards.length ? <div className="card-grid">{cards.map((c) => <StampCard key={c.card.id} lang={lang} shop={c.shop} program={c.program} card={c.card} />)}</div> : <p className="notice">{t("loy.mineNone")}</p>}</section>
-      <div className="stack"><ProfileForm lang={lang} me={{ id: me.id, name: me.name, email: me.email, phone: me.phone, photo: me.photo, offers: me.offers, google }} /><MyAddresses lang={lang} list={addresses} towns={towns} /></div>
+      <div className="stack"><ProfileForm lang={lang} me={{ id: me.id, name: me.name, email: me.email, phone: me.phone, photo: me.photo, offers: me.offers, google }} /><MyAddresses lang={lang} list={addresses} towns={towns} /><section className="panel row between wrap"><div className="grow"><h2>{t("foot.help")}</h2><p className="sm muted">{t("help.sub")}</p></div><Link className="btn light" href="/help">{t("help.open")}</Link></section></div>
     </>
   );
 }

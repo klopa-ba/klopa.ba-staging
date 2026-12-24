@@ -19,7 +19,8 @@ import { alertCheck, cardFix, cardSet, handStamp, lineUndo, loyaltyRules, myCard
 import { messageBalance, messageHide, messageMute, messagePrices, messagesBuy, messageSend } from "@/core/message-input";
 import * as ads from "@/core/marketing-input";
 import type { Line } from "@/core/orders";
-import { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
+import { caseStep, customerCase, newComplaint, shopCase } from "@/core/cases";
+import { googleSetup, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
 import { changedSuggestion, handSuggestion, newSuggestion, suggestionComment, suggestionRef } from "@/core/suggestions";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
@@ -54,7 +55,8 @@ import { allowAds, answerAttempt, saveWords } from "./guard";
 import { approveAd, askAd, countSeen, deleteOwnBanner, moveAd, moveRowOf, pauseAd, rejectAd, sameRows, saveAdPrices, saveAlertRules, saveAuto, saveCampaign, saveGuestTown, saveOwnBanner, stopAd, switchOwnBanner } from "./marketing";
 import { buyMessages, hideMessage, muteShop, saveMessagePrices, sendMessage, setBalance } from "./messages";
 import { markSeen } from "./overview";
-import { answerComplaint, countVisit, replyToReview, saveGoogle, sendComplaint, sendFeedback, writeReview } from "./reviews";
+import { sendCase, sendComplaint, sendShopCase, stepCase, stepComplaint } from "./cases";
+import { countVisit, replyToReview, saveGoogle, sendFeedback, writeReview } from "./reviews";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { markShopSeen } from "./shop-news";
 import { saveRules, switchFilter, switchSetting } from "./settings";
@@ -124,7 +126,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
   prices: "error.price", free: "error.day", amount: "error.price", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
   promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
-  stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", resolution: "error.resolution",
+  stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", topic: "error.choose", caseText: "error.answer",
   goal: "error.loyalty", reward: "error.reward", freeDish: "error.reward", dayLimit: "error.dayLimit", cardNo: "loy.no.number", bill: "error.tooLong", spent: "loy.no.spent", guestCode: "loy.no.code", stamps: "error.stamps", why: "error.reason", workerPhone: "error.phone", rewardCut: "cart.newTotal",
   howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
   adPos: "camp.needPos", start: "error.day", adDays: "camp.needDays", adPrice: "error.price", adNote: "error.tooLong", length: "camp.needDays", banTitle: "error.bannerTitle", banTitleEn: "error.bannerTitle", banText: "error.bannerText", banTextEn: "error.bannerText", banPhoto: "error.adPhoto",
@@ -389,9 +391,13 @@ export async function checkPromoAction(slug: string, code: string): Promise<{ de
   }
 }
 
-// Reviews, complaints and private messages
+// Reviews, complaints, reports to Klopa and private messages
 export async function reviewAction(_: ActionResult, data: FormData) { const me = await customer(); return run(me, newReview, data, (_me, d) => writeReview(me!, d)); }
 export const complaintAction = async (_: ActionResult, data: FormData) => run(await customer(), newComplaint, data, sendComplaint);
+export const sendCaseAction = async (_: ActionResult, data: FormData) => run(await customer(), customerCase, data, sendCase);
+/** Only people of the shop. Admin looks at complaints, but does not answer them. */
+export const stepComplaintAction = async (_: ActionResult, data: FormData) => run(await getMember(), caseStep, data, stepComplaint);
+export const sendShopCaseAction = async (_: ActionResult, data: FormData) => run(await getMember(), shopCase, data, sendShopCase);
 /** Everybody may write, also without an account. Many guests share the internet address of a shop. */
 export async function feedbackAction(_: ActionResult, data: FormData): Promise<ActionResult> {
   if (!(await allowed(`feedback:${await visitorAddress()}`, 10)) || !(await allowed("feedback", 200))) return { error: "error.tooMany" };
@@ -468,7 +474,7 @@ export const commentSuggestionAction = async (_: ActionResult, data: FormData) =
 export const deleteSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), suggestionRef, data, deleteSuggestion);
 
 // Klopa
-export const answerComplaintAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), complaintAnswer, data, answerComplaint);
+export const stepCaseAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), caseStep, data, stepCase);
 export const decideCustomerAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), customerBlock, data, decideCustomer);
 export const rejectApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), applicationRefusal, data, rejectApplication);
 export const deleteApplicationAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), z.object({ id: z.uuid() }), data, deleteApplication);

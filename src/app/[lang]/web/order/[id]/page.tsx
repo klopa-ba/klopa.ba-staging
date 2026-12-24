@@ -14,13 +14,15 @@ import { cancelMyOrderAction } from "@/server/actions";
 import { myOrder } from "@/server/customer-orders";
 import { getProgram, myCard } from "@/server/loyalty";
 import { ActionButton } from "@/ui/ActionButton";
+import { ComplaintButton } from "@/ui/CaseForms";
+import { CasePill } from "@/ui/CaseItem";
 import { SiteFrame } from "@/ui/frames";
 import { Icon } from "@/ui/Icon";
-import { COMPLAINT_TONE, Empty, Pill } from "@/ui/kit";
+import { Empty } from "@/ui/kit";
 import { MyReceipt, reasonText } from "@/ui/MyOrders";
 import { OrderAgain } from "@/ui/OrderAgain";
 import { StampCard } from "@/ui/StampCard";
-import { ComplaintButton, ReviewButton } from "@/ui/Reviews";
+import { ReviewButton } from "@/ui/Reviews";
 
 export const instant = false; // private page: read fresh for each person
 type Props = { params: Promise<{ lang: string; id: string }> };
@@ -67,11 +69,13 @@ async function Order({ lang, params }: Props & { lang: Lang }) {
           {o.stamped && loyal && <p className="notice green row"><Icon name="gift" />{t("loy.gotStamp")}</p>}{loyal}
           {o.status === "completed" && (o.stars ? <p className="notice green">{t("review.thanks")}</p> : <section className="panel row between wrap"><div className="grow"><h2>{t("review.ask")}</h2><p className="sm muted">{fill(t("review.askText"), { n: o.shop.name })}</p></div><ReviewButton lang={lang} order={o.id} shop={o.shop.name} /></section>)}
           {o.status === "completed" && o.shop.google && <section className="panel row between wrap"><div className="grow"><h2>{t("rate.google")}</h2><p className="sm muted">{t("rate.short")}</p></div><Link className="btn light" href={`/shop/${o.shop.slug}/rate`}><Icon name="star" />{t("rate.go")}</Link></section>}
-          {o.complaint && <section className="panel"><div className="row between"><h2>{t("complaint.yours")}</h2><Pill tone={COMPLAINT_TONE[o.complaint.status]}>{t(`complaint.status.${o.complaint.status}`)}</Pill></div><p className="sm" style={{ marginTop: 8 }}>{t(`complaint.${o.complaint.subject}`)}: {o.complaint.text}</p>{o.complaint.resolution && <p className="reply" style={{ marginTop: 10 }}>{o.complaint.resolution}</p>}</section>}
+          {[o.complaint && { ...o.complaint, title: t(`complaint.${o.complaint.subject}`), to: fill(t("complaint.sentShop"), { n: o.shop.name }) }, o.toKlopa && { ...o.toKlopa, title: t("complaint.outside"), to: t("complaint.sentKlopa") }].filter((c) => c !== null).map((c) => (
+            <section key={c.to} className="panel"><div className="row between"><h2>{t("complaint.yours")}</h2><CasePill lang={lang} status={c.status} /></div><p className="sm muted">{c.to}</p><p className="sm" style={{ marginTop: 8 }}>{c.title}: {c.text}</p>{c.resolution && <p className="reply" style={{ marginTop: 10 }}><strong>{t("case.lastAnswer")}:</strong> {c.resolution}</p>}</section>
+          ))}
           <div className="row wrap">
             {o.status === "new" && <ActionButton lang={lang} action={cancelMyOrderAction} fields={{ id: o.id }} label="track.cancel" look="danger" said="track.cancelled" ask={{ title: t("track.cancelTitle"), text: t("track.cancelText") }} />}
             {!live && !o.missing.length && o.shop.active && <OrderAgain lang={lang} order={o.id} shop={o.shop} />}
-            {!o.complaint && o.status !== "cancelled" && <ComplaintButton lang={lang} order={o.id} number={orderNo(o.number)} />}
+            {o.status !== "cancelled" && <ComplaintButton lang={lang} order={o.id} number={orderNo(o.number)} shop={o.shop.name} sent={{ shop: Boolean(o.complaint), klopa: Boolean(o.toKlopa) }} />}
             <span className="sm muted row"><Icon name="phone" /><a href={`tel:${o.shop.phone.replace(/[^+0-9]/g, "")}`}>{o.shop.phone}</a></span>
           </div>
         </div>

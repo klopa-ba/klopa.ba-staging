@@ -2,11 +2,11 @@
 
 Start here when you continue this project, as a person or as an AI agent. It says what works, what does not, and what to do next. Update it at the end of every task.
 
-**Last update: 23 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
+**Last update: 24 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
 
 **Change suggestions:** since 24 December 2026 a light bulb on every page collects what the owners want to change. The list is in Admin under "Prijedlozi" (Change Suggestions). When they paste a plan from there, the line "Za programiranje" names the element in the code.
 
-**Changes from the meeting:** the owners' plan is `docs/MEETING_CHANGE_PLAN.md`, done one step at a time. Finished: A3, A8, B6, A2 (requests keep their history), A7 (one page for all requests), A1 (contacts with a shop), A4 (shops by company), B1 (numbers of several shops on "Moji objekti"), A6 (report of all shops) and B5 (use of promo codes). Next: step 5, A9, A10 and B3.
+**Changes from the meeting:** the owners' plan is `docs/MEETING_CHANGE_PLAN.md`, done one step at a time. Finished: A3, A8, B6, A2 (requests keep their history), A7 (one page for all requests), A1 (contacts with a shop), A4 (shops by company), B1 (numbers of several shops on "Moji objekti"), A6 (report of all shops), B5 (use of promo codes), B3 (complaints of customers in the shop), A9 (their overview for Admin) and A10 (reports to Klopa). Next: step 6, B2 and B4.
 
 **The redesign:** since 23 December 2026 a fresher look lies on top of the look of the prototype. All five parts are done: shared parts, home page and overview of a shop, then ordering and QR, then reservations and the floor plan, then the other pages of a shop, then Admin. See [DESIGN.md](DESIGN.md).
 
@@ -142,5 +142,6 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 - German and Turkish are only languages of menus. The page around them is in English, and the translation takes the place of the English text (`src/core/languages.ts`). There are two cookies: `lang` and `menu_lang`.
 - Dates are formatted on the server, or with `src/i18n/when.ts`. The browser does not know the Bosnian names of months.
 - `src/ui/prototype`, `src/db/types.ts`, `docs/SCHEMA.md`, `docs/PROGRESS.md` and `docs/CHANGELOG.md` are written by scripts. Do not change them by hand.
+- Complaints (`complaints`, the shop answers) and reports to Klopa (`klopa_cases`, Admin answers) are two tables on purpose. A report that a shop wants orders outside Klopa is only in `klopa_cases`. Never show rows with `source = 'customer'` to a shop.
 - Server actions return `{ go }`, `{ done }` or `{ error }`. They never call `redirect()`.
 - The page "not found" is in Bosnian and English together, because it cannot know the language.

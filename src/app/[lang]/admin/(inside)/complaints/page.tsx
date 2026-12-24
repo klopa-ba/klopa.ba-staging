@@ -1,36 +1,27 @@
-import Link from "next/link";
-import { orderNo } from "@/core/orders";
-import { COMPLAINT_STATUS } from "@/core/reviews";
+import { SPAN_DAYS } from "@/core/cases";
+import { dayPlus } from "@/core/hours";
 import { translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
-import { readComplaints } from "@/server/reviews";
-import { COMPLAINT_TONE, Empty, Pill, WorkTitle } from "@/ui/kit";
-import { dateText } from "@/ui/order-text";
-import { ComplaintDetails } from "@/ui/Reviews";
-import { Segment } from "@/ui/Segment";
+import { readQuality } from "@/server/cases";
+import { Empty, WorkTitle } from "@/ui/kit";
+import { QualityBody } from "@/ui/QualityView";
+import { longDay } from "@/ui/Reports";
+import { SearchForm } from "@/ui/SearchForm";
 
 export const instant = false; // private page: read fresh for each person
-type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<{ only?: string | string[] }> };
+type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** What customers reported about their orders. The answer stands beside the order of the customer. */
+/** How often customers complain about each shop. Admin only looks: the shops answer. */
 export default async function ComplaintsPage({ params, searchParams }: Props) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), wanted = (await searchParams).only, only = COMPLAINT_STATUS.find((s) => s === wanted), list = await readComplaints(me.id, only);
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), query = await searchParams, days = SPAN_DAYS.find((d) => String(d) === query.days) ?? 30;
+  const q = await readQuality(me.id, days, typeof query.shop === "string" ? query.shop : ""), { choice, span } = q;
   return (
     <>
-      <WorkTitle title={t("adm.complaints")} sub={t("complaint.sub")} />
-      <div className="filter-bar"><Segment label={t("adm.complaints")} chosen={only ?? "all"} options={[{ id: "all", text: t("cust.all"), href: "/complaints" }, ...COMPLAINT_STATUS.map((s) => ({ id: s, text: t(`complaint.status.${s}`), href: `/complaints?only=${s}` }))]} /></div>
-      {!list.length ? <Empty title={t("complaint.none")} text="" /> : (
-        <div className="table-wrap"><table>
-          <thead><tr><th>{t("order.date")}</th><th>{t("complaint.subject")}</th><th>{t("order.shop")}</th><th>{t("order.guest")}</th><th>{t("order.no")}</th><th>{t("admin.filter")}</th><th /></tr></thead>
-          <tbody>{list.map((c) => (
-            <tr key={c.id}>
-              <td className="num">{dateText(c.at)}</td><td><strong>{t(`complaint.${c.subject}`)}</strong><small>{c.text.length > 60 ? `${c.text.slice(0, 58)}…` : c.text}</small></td>
-              <td>{c.shop}</td><td>{c.name}</td><td><Link className="link" href={`/orders?${new URLSearchParams({ q: orderNo(c.number), shop: c.slug, days: "0" })}`}>{orderNo(c.number)}</Link></td>
-              <td><Pill tone={COMPLAINT_TONE[c.status]}>{t(`complaint.status.${c.status}`)}</Pill></td><td className="right"><ComplaintDetails lang={lang} complaint={c} number={orderNo(c.number)} /></td>
-            </tr>
-          ))}</tbody>
-        </table></div>
-      )}
+      <WorkTitle title={t("adm.complaints")} sub={`${longDay(span.from)} – ${longDay(dayPlus(span.to, -1))} ${choice.name ? `${choice.name}. ` : ""}${t("complaint.sub")}`} />
+      <SearchForm path="/complaints" views={{ name: "days", label: t("loy.period"), chosen: String(days), usual: "30", place: "first", options: SPAN_DAYS.map((d) => ({ id: String(d), text: t(`qual.days${d}`) })) }}>
+        <select key={choice.shop} className="input" name="shop" aria-label={t("order.shop")} defaultValue={choice.shop}><option value="">{t("net.allShops")}</option>{choice.shops.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select>
+      </SearchForm>
+      {q.shops.length ? <QualityBody lang={lang} q={q} /> : <Empty title={t("complaint.none")} text={t("qual.none")} />}
     </>
   );
 }

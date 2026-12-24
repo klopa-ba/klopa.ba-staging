@@ -94,6 +94,10 @@ All from 21 December 2026.
 | One review for each completed order, only from the signed-in customer who ordered. Names are shown short ("Ana M.") | Only real guests rate, and their full names stay private |
 | A shop replies once and cannot change or delete a review | Everybody can trust what they read |
 | A complaint that a shop wants orders outside Klopa is seen only by Klopa | The shop could otherwise put pressure on the customer |
+| The shop answers complaints about its orders. Klopa only sees how many there are, of which kind and how they end | The shop can solve them. Klopa follows the quality without names, orders and texts of customers |
+| In a shop, the owner and manager read and answer complaints. Waiters, kitchen and drivers do not see them | A complaint can be about a worker. It is the same rule as for reviews |
+| Reports to Klopa have their own place. Every Admin can take one over, and the sender sees the status and the answers, but not the notes and who at Klopa answered | Problems of the platform do not mix with problems of an order |
+| Only the owner sends and sees a report about the invoice of Klopa | Managers do not see the prices of Klopa |
 | Private messages of guests are read only by the owner, not by managers or Klopa | The page promises exactly this |
 | Every guest sees both the Google link and the private message | Google does not allow sending only happy guests to a review |
 | Reviews on Klopa are free for all shops, the Google page is the paid service "Google recenzije" | As in the prototype |

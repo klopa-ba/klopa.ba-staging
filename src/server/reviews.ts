@@ -2,16 +2,15 @@ import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
 import { localTime } from "@/core/hours";
-import { orderNo } from "@/core/orders";
-import type { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
-import { LATEST, NO_RATING, shortName, type ComplaintStatus, type Rating, type SUBJECTS } from "@/core/reviews";
+import type { googleSetup, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
+import { LATEST, NO_RATING, shortName, type Rating } from "@/core/reviews";
 import { asMember, asVisitor, systemDb } from "@/db";
 import type { Me } from "./access";
-import { NotAllowed, Refused, writeLog } from "./accounts";
+import { NotAllowed, Refused } from "./accounts";
 import { checkTexts } from "./guard";
 import { logForShop, type Tx } from "./menu";
 
-/* Reviews, complaints, the Google link and private messages.
+/* Reviews, the Google link and private messages.
    Customers have no rights in the database: what they write goes through systemDb, and always asks for "customer_id = me". */
 
 const today = () => localTime(new Date()).day;
@@ -25,15 +24,6 @@ export const writeReview = (me: Pick<Me, "id" | "name">, d: z.output<typeof newR
     if (o.status !== "completed") throw new Refused("review.early");
     const done = await tx.insertInto("reviews").values({ order_id: d.id, branch_id: o.branch_id, customer_id: me.id, name: shortName(me.name), stars: d.stars, text: d.comment, at: new Date() }).onConflict((c) => c.column("order_id").doNothing()).executeTakeFirst();
     if (!done.numInsertedOrUpdatedRows) throw new Refused("review.already");
-  });
-
-/** One complaint for each order that the customer did not cancel. It goes to Klopa. */
-export const sendComplaint = (me: string, d: z.output<typeof newComplaint>) =>
-  systemDb().transaction().execute(async (tx) => {
-    const o = await tx.selectFrom("orders").select(["branch_id", "status"]).where("id", "=", d.id).where("customer_id", "=", me).where("kind", "=", "order").executeTakeFirst();
-    if (!o || o.status === "cancelled") throw new Refused("track.goneTitle");
-    const done = await tx.insertInto("complaints").values({ order_id: d.id, branch_id: o.branch_id, customer_id: me, subject: d.subject, text: d.problem, at: new Date() }).onConflict((c) => c.column("order_id").doNothing()).executeTakeFirst();
-    if (!done.numInsertedOrUpdatedRows) throw new Refused("complaint.already");
   });
 
 /** An active shop whose Google page is paid and switched on. */
@@ -115,28 +105,4 @@ export const saveGoogle = (me: string, d: z.output<typeof googleSetup>) =>
   asMember(me, async (tx) => {
     await tx.insertInto("google_reviews").values({ branch_id: d.branch, link: d.link, remind: d.remind }).onConflict((c) => c.column("branch_id").doUpdateSet({ link: d.link, remind: d.remind })).execute();
     await logForShop(tx, me, d.branch, "google_changed", "");
-  });
-
-// ---------- Klopa ----------
-export const countComplaints = (me: string) => asMember(me, async (db) => Number((await db.selectFrom("complaints").select((e) => e.fn.countAll<string>().as("n")).where("status", "=", "open").executeTakeFirstOrThrow()).n));
-
-export const readComplaints = (me: string, status?: ComplaintStatus) =>
-  asMember(me, async (db) => {
-    let list = db.selectFrom("complaints as c").innerJoin("orders as o", "o.id", "c.order_id").innerJoin("branches as b", "b.id", "c.branch_id")
-      .select(["c.id", "c.at", "c.subject", "c.text", "c.status", "c.resolution", "o.number", "o.name", "o.phone", "b.slug", "b.name as shop", "b.phone as shopPhone",
-        // An order at a table has no phone, but the customer has one.
-        sql<string | null>`(select k.phone from customers k where k.user_id = o.customer_id)`.as("customerPhone")]).orderBy("c.at", "desc").limit(300);
-    if (status) list = list.where("c.status", "=", status);
-    return (await list.execute()).map(({ customerPhone, ...c }) => ({ ...c, at: c.at.getTime(), subject: c.subject as (typeof SUBJECTS)[number], status: c.status as ComplaintStatus, phone: c.phone || customerPhone || "" }));
-  });
-export type Complaint = Awaited<ReturnType<typeof readComplaints>>[number];
-
-/** The activity names only the order, and only Admin sees it: the shop must not learn about a complaint "outside Klopa". */
-export const answerComplaint = (me: string, d: z.output<typeof complaintAnswer>) =>
-  asMember(me, async (tx) => {
-    const c = await tx.selectFrom("complaints as c").innerJoin("orders as o", "o.id", "c.order_id").innerJoin("branches as b", "b.id", "c.branch_id").select(["o.number", "b.name", "c.answered_at"]).where("c.id", "=", d.id).executeTakeFirst();
-    if (!c) throw new NotAllowed();
-    const done = await tx.updateTable("complaints").set({ status: d.status, resolution: d.resolution, answered_at: d.status === "resolved" ? (c.answered_at ?? new Date()) : null }).where("id", "=", d.id).executeTakeFirst();
-    if (!done.numUpdatedRows) throw new NotAllowed();
-    await writeLog(tx, me, null, `complaint_${d.status}`, { about: `${orderNo(c.number)} (${c.name})` });
   });

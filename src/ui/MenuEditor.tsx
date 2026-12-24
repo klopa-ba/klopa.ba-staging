@@ -27,6 +27,9 @@ export function MenuEditor({ lang, branch, manages, draft, previous, menu, group
   const shown = menu.map((c) => ({ c, dishes: find ? c.dishes.filter((d) => plain(`${d.name_bs} ${d.name_en}`).includes(find)) : c.dishes })).filter((x) => !find || x.dishes.length);
   return (
     <>
+      <WorkTitle title={t("shop.menu")} sub={`${plural(lang, all.length, "dishes")}${off ? `, ${fill(t("menu.offN"), { n: off })}` : ""}`}>
+        {manages && <><button type="button" className="btn light" onClick={() => setOpen({ what: "options" })}>{t("opt.title")}</button><button type="button" className="btn light" onClick={() => setOpen({ what: "category" })}>{t("menu.newCategory")}</button><button type="button" className="btn" onClick={() => newDish()}><Icon name="plus" />{t("menu.newDish")}</button></>}
+      </WorkTitle>
       {manages && all.length + menu.length > 0 && (
         <div className="row wrap mix-links">
           {draft ? (
@@ -44,9 +47,6 @@ export function MenuEditor({ lang, branch, manages, draft, previous, menu, group
           )}
         </div>
       )}
-      <WorkTitle title={t("shop.menu")} sub={`${plural(lang, all.length, "dishes")}${off ? `, ${fill(t("menu.offN"), { n: off })}` : ""}`}>
-        {manages && <><button type="button" className="btn light" onClick={() => setOpen({ what: "options" })}>{t("opt.title")}</button><button type="button" className="btn light" onClick={() => setOpen({ what: "category" })}>{t("menu.newCategory")}</button><button type="button" className="btn" onClick={() => newDish()}><Icon name="plus" />{t("menu.newDish")}</button></>}
-      </WorkTitle>
       <div className="filter-bar"><input className="input grow" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("menu.search")} aria-label={t("menu.search")} /></div>
       <div className="stack">
         {shown.map(({ c, dishes }, i) => (

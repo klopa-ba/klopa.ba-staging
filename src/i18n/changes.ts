@@ -3,6 +3,18 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
+    date: "2026-12-24",
+    title: ["Novi izgled, četvrti dio: stranice objekta", "New look, fourth part: pages of a shop"],
+    items: [
+      { area: "business", bs: "Narudžbe uživo: kartice su kraće i preglednije. Broj i preostalo vrijeme su u prvom redu, a sljedeći korak je veliko dugme.", en: "Live orders: the cards are shorter and easier to scan. The number and the time left are in the first line, and the next step is a large button." },
+      { area: "business", bs: "Kuhinja i vozač: veći broj narudžbe i veća dugmad. U kuhinji su i jela napisana većim slovima.", en: "Kitchen and driver: a larger order number and larger buttons. In the kitchen the dishes are written larger too." },
+      { area: "business", bs: "Meni: dugmad uz jela su mirnija, pa se prvo vide jela i cijene. Na telefonu sve stane u dva reda.", en: "Menu: the buttons beside the dishes are quieter, so you see dishes and prices first. On a phone everything fits in two lines." },
+      { area: "business", bs: "Dnevna ponuda: dan bez jela je samo jedan red.", en: "Daily offer: a day without dishes is only one line." },
+      { area: "business", bs: "Postavke i paketi: dugmad na karticama su tamna. Crveno ostaje za glavno dugme na stranici.", en: "Settings and packages: the buttons on the cards are dark. Red stays for the main button of a page." },
+      { area: "business", bs: "Popravljeno: u izvještajima mali grafikon više ne prekriva poređenje „od prije”.", en: "Fixed: in the reports the small chart no longer covers the comparison with the time before." },
+    ],
+  },
+  {
     date: "2026-12-23",
     title: ["Novi izgled, treći dio: rezervacije", "New look, third part: reservations"],
     items: [

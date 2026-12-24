@@ -21,7 +21,7 @@ export function DailyEditor({ lang, branch, manages, today, daily, menu, groups,
     <>
       <WorkTitle title={t("daily.title")} sub={t("daily.text")}>{manages && <button type="button" className="btn" onClick={() => setOpen({ days: [1, 2, 3, 4, 5] })}><Icon name="plus" />{t("daily.add")}</button>}</WorkTitle>
       <div className="grid-2 wide-left">
-        <div className="stack">
+        <div className="stack days">
           {WEEK.map((day) => {
             const dishes = daily.filter((d) => d.weekdays!.includes(day)), name = t(`day.${day}`);
             return (

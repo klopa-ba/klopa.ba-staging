@@ -22,4 +22,5 @@ import "./design/frames.css";
 import "./design/home.css";
 import "./design/ordering.css";
 import "./design/reservations.css";
+import "./design/shop-pages.css";
 import "./design/dashboard.css";

@@ -2,6 +2,15 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 26. New look, fourth part: pages of a shop (2026-12-24)
+
+- **Business:** Live orders: the cards are shorter and easier to scan. The number and the time left are in the first line, and the next step is a large button.
+- **Business:** Kitchen and driver: a larger order number and larger buttons. In the kitchen the dishes are written larger too.
+- **Business:** Menu: the buttons beside the dishes are quieter, so you see dishes and prices first. On a phone everything fits in two lines.
+- **Business:** Daily offer: a day without dishes is only one line.
+- **Business:** Settings and packages: the buttons on the cards are dark. Red stays for the main button of a page.
+- **Business:** Fixed: in the reports the small chart no longer covers the comparison with the time before.
+
 ## 25. New look, third part: reservations (2026-12-23)
 
 - **Business:** In the list of reservations the time, guest, table, status and buttons are always in the same place. On a phone the buttons use the full width.

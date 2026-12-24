@@ -1,0 +1,94 @@
+/* The other pages of a shop: menu, daily offer, orders, kitchen, waiter, settings, packages and reports. */
+
+/* ---- Menu: quiet tools, so the dishes and prices come first ---- */
+.work-title + .mix-links { margin-bottom: var(--s4); }
+.filter-bar .input[type=search] { flex: 1 1 240px; max-width: 420px; }
+.filter-bar[role=search] { flex: 1 1 auto; }
+.filter-bar[role=search] + .btn { margin-bottom: var(--s4); }
+.menu-row { margin-inline: -10px; padding: 10px; transition: background var(--quick); }
+.menu-row:hover { background: var(--tint-2); }
+.menu-row > .num { min-width: 78px; text-align: right; }
+.menu-row .toggle { min-width: 136px; }
+:is(.menu-row, .panel-head, .list-line) .icon-btn { box-shadow: none; background: none; color: var(--muted); }
+:is(.menu-row, .panel-head, .list-line) .icon-btn:hover:not(:disabled) { background: var(--tint); color: var(--ink); }
+:is(.menu-row, .panel-head, .list-line) .icon-btn.on { color: var(--accent); }
+/* The last button of a category adds a dish. It stays a real button. */
+.panel-head .icon-btn[title]:last-child { box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--paper); color: var(--ink); }
+
+/* ---- Daily offer: a day without dishes is one line ---- */
+.days { gap: var(--s3); }
+.days > .panel { padding-block: 14px; }
+.days > .panel:not(:has(.list-line)) { display: flex; align-items: center; gap: var(--s3); }
+.days > .panel:not(:has(.list-line)) > .panel-head { display: contents; }
+.days > .panel:not(:has(.list-line)) h2 { flex: 0 0 170px; }
+.days > .panel:not(:has(.list-line)) > p { flex: 1; }
+.days > .panel:not(:has(.list-line)) .icon-btn { order: 1; }
+
+/* ---- Orders ---- */
+.board { gap: 12px; }
+.column { background: var(--trough); padding: 8px; min-height: 46vh; }
+.column > header { padding: 6px 6px 4px; font-weight: 600; }
+.column > header .num { min-width: 24px; padding: 2px 7px; border-radius: var(--r-full); background: var(--paper); text-align: center; font-size: var(--fs-xs); }
+.col-new > header .num { background: var(--accent); color: #fff; }
+.ticket { border-radius: 12px; padding: 12px; gap: 7px; box-shadow: var(--shadow-card); }
+.ticket-id, .ticket-heading strong { font: 700 1.05rem/1.25 var(--font-head); }
+/* The number and the time left are in the first line, the time of waiting is a quiet second line. */
+.ticket-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; }
+.ticket-heading-name { display: contents; }
+.ticket-id { justify-self: start; text-align: left; white-space: nowrap; }
+.ticket-heading .elapsed-time { grid-row: 2; grid-column: 1 / -1; }
+.ticket-time { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 8px; }
+.elapsed-time { padding: 0; background: none; }
+.remaining-time { background: var(--herb-soft); color: var(--herb-ink); }
+.board.full .remaining-time { display: grid; gap: 0; justify-items: end; line-height: 1.25; }
+.remaining-time.late { background: var(--danger); color: #fff; }
+.ticket ul { gap: 4px; padding: 7px 0; border-block: 1px solid var(--line); }
+.ticket li b { font-weight: 600; }
+.ticket .icon-btn.mini { box-shadow: none; background: none; color: var(--muted); }
+.ticket .icon-btn.mini:hover { background: var(--tint); color: var(--ink); }
+/* The next step has its own line when there are more than two buttons. */
+.ticket .actions:has(> :nth-child(3)) > .btn:first-child { flex-basis: 100%; }
+.ticket .actions > .btn.light:not(:first-child) { flex: 1 1 auto; }
+.order-note { border-radius: 8px; }
+
+/* ---- Kitchen, waiter and driver: read from a step away ---- */
+.mix-grid ul { padding-inline: 0; list-style: none; }
+.mix-grid li { margin: 0; }
+.mix-grid > .panel { gap: 12px; }
+.mix-grid > .panel h2 { font-size: 1.3rem; }
+.mix-grid > .panel ul { display: grid; gap: 8px; padding-block: 12px; border-block: 1px solid var(--line); }
+.mix-grid > .panel li b { font-size: 1.1rem; font-weight: 600; color: var(--ink); }
+.mix-grid > .panel .ticket-time b { font-size: 1.05rem; }
+.mix-grid > .panel > .row:last-child > .btn:first-child { flex: 1 1 auto; min-height: 48px; }
+
+/* ---- Taking an order ---- */
+.entry-items button { border: 1px solid transparent; transition: background var(--quick), border-color var(--quick); }
+.entry-items button:hover { background: var(--paper); border-color: var(--accent); }
+
+/* ---- Settings and packages: every card has its own button, so these are dark and not red ---- */
+:is(.settings form .btn[type=submit], .plan > .btn):not(.light, .green, .danger) { --fill: var(--ink); --fill-over: #46303a; }
+.plan { padding: 24px; }
+.plan-price b { font-size: var(--fs-number); letter-spacing: -.025em; }
+
+/* ---- A part that opens inside a card: the same arrow as a card that opens ---- */
+.tr-part summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; }
+.tr-part summary::-webkit-details-marker { display: none; }
+.tr-part summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate var(--quick); }
+.tr-part[open] summary::after { rotate: 225deg; margin-top: 4px; }
+.tr-part > .notice { margin-bottom: var(--s3); }
+
+/* ---- Reports: the small chart never covers the words above it ---- */
+.kpis .rep-kpi:has(.spark) { padding-bottom: 46px; }
+
+@media (max-width: 760px) {
+  .column { min-height: 0; }
+  .days > .panel:not(:has(.list-line)) h2 { flex-basis: 120px; }
+  .filter-bar .input[type=search] { max-width: none; }
+  .menu-row .toggle { min-width: 0; margin-right: auto; }
+}
+@media (max-width: 640px) {
+  .menu-row { gap: 6px 2px; }
+  .menu-row .thumb { margin-right: 8px; }
+  .menu-row > .num { text-align: left; min-width: 62px; }
+  .menu-row .icon-btn { width: 36px; height: 44px; }
+}

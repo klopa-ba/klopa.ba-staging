@@ -13,11 +13,11 @@ The prototype is the reference for every screen: the same arrangement, words, co
 
 The owners approved a fresher look on 23 December 2026. The prototype keeps the old look and stays the reference for functions, words and arrangement.
 
-- The files in `src/ui/design` are loaded last and lie on top of everything: `tokens.css` (neutral colours, corners, shadows, sizes), `parts.css` (buttons, fields, cards, tables, windows), `frames.css` (heads and menus), `home.css`, `dashboard.css`, `ordering.css` (page of a shop, dish, cart, table, tracking) and `reservations.css` (list, booking window, floor plan, zones). Without their lines in `src/ui/look.ts` the old styles are back.
+- The files in `src/ui/design` are loaded last and lie on top of everything: `tokens.css` (neutral colours, corners, shadows, sizes), `parts.css` (buttons, fields, cards, tables, windows), `frames.css` (heads and menus), `home.css`, `dashboard.css`, `ordering.css` (page of a shop, dish, cart, table, tracking), `reservations.css` (list, booking window, floor plan, zones) and `shop-pages.css` (menu, daily offer, orders, kitchen, settings, packages, reports). Without their lines in `src/ui/look.ts` the old styles are back.
 - Change the look there, never in `src/ui/prototype`. `npm run look` still works and does not touch the folder.
 - Use the variables of `tokens.css`. Paprika red is for the one main action and the chosen item. Blue still means "table" and purple "delivery zone".
 - The font stays the one of the device. Staff pages stay balanced: a little more space, not many fewer rows.
-- Done: shared parts, home page, overview of a shop, ordering and QR, reservations and floor plan. The tables on the plan keep green, yellow and red. The colours of the zones are in `src/core/delivery.ts`. Next, after the owners have looked: the other pages of a shop, Admin.
+- Done: shared parts, home page, overview of a shop, ordering and QR, reservations and floor plan, all pages of a shop. The tables on the plan keep green, yellow and red. The colours of the zones are in `src/core/delivery.ts`. Next, after the owners have looked: Admin.
 - When all parts are done, join both layers into one set of files.
 
 ## Rules

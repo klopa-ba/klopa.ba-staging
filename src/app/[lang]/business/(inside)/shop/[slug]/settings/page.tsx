@@ -22,7 +22,7 @@ export default async function SettingsPage(props: ShopProps) {
   return (
     <>
       <WorkTitle title={t("shop.settings")} sub={t("shop.settingsText")}>{shop.status === "active" && <a className="btn light small" href={link} target="_blank" rel="noopener">{t("services.open")}</a>}</WorkTitle>
-      <div className="grid-2">
+      <div className="grid-2 settings">
         <div className="stack">
           <section className="panel stack"><h2>{t("shop.info")}</h2><ActionForm lang={lang} action={saveDetailsAction} button="shop.save" keep>{branch}<DetailFields lang={lang} shop={shop} />{takesOrders(shop) && <Field label={t("shop.prep")} name="prep_minutes" type="number" min={5} max={120} defaultValue={kinds.prep_minutes} />}</ActionForm></section>
           <section className="panel stack"><div><h2>{t("kinds.title")}</h2><p className="sm muted">{t("data.typesText")}</p></div><KindsForm lang={lang} branch={shop.id} kinds={kinds} /></section>

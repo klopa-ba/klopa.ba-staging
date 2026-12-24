@@ -19,6 +19,7 @@ import { messageBalance, messageHide, messageMute, messagePrices, messagesBuy, m
 import * as ads from "@/core/marketing-input";
 import type { Line } from "@/core/orders";
 import { complaintAnswer, googleSetup, newComplaint, newFeedback, newReview, reviewReply, shopVisit } from "@/core/review-input";
+import { changedSuggestion, handSuggestion, newSuggestion, suggestionComment, suggestionRef } from "@/core/suggestions";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
 import type { TextKey } from "@/i18n/texts";
@@ -55,6 +56,7 @@ import { answerComplaint, countVisit, replyToReview, saveGoogle, sendComplaint, 
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { markShopSeen } from "./shop-news";
 import { saveRules, switchFilter, switchSetting } from "./settings";
+import { addSuggestion, changeSuggestion, commentSuggestion, deleteSuggestion, sendSuggestion } from "./suggestions";
 import { addTables, changeTable, deleteTable, newCode } from "./tables";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
@@ -125,6 +127,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
   adPos: "camp.needPos", start: "error.day", adDays: "camp.needDays", adPrice: "error.price", adNote: "error.tooLong", length: "camp.needDays", banTitle: "error.bannerTitle", banTitleEn: "error.bannerTitle", banText: "error.bannerText", banTextEn: "error.bannerText", banPhoto: "error.adPhoto",
   adLengths: "mk.badDays", adSlots: "mk.badSlots", adPriceList: "error.adPrices", alertRules: "mk.badAlerts", words: "mk.wordsShort", adShop: "camp.needVenue",
+  sgName: "sg.needName", sgText: "sg.needText", sgWhy: "error.tooLong", sgOutcome: "sg.needReason", sgComment: "sg.needComment", sgPlace: "sg.needPlace", sgType: "error.choose", sgPriority: "error.choose",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 
@@ -453,6 +456,13 @@ export async function showCardAction(id: string): Promise<{ no?: string; code?: 
   if (!(await allowed(`card:${me.id}`, 60))) return { error: "error.tooMany" };
   return (await showCard(me.id, card.data.id)) ?? { error: "error.notAllowed" };
 }
+
+// Change suggestions. Everybody writes them while the switch is on, only Admin reads them.
+export const suggestAction = async (_: ActionResult, data: FormData) => run({ id: "" }, newSuggestion, data, (_me, d) => sendSuggestion(d));
+export const addSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), handSuggestion, data, addSuggestion);
+export const changeSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), changedSuggestion, data, changeSuggestion);
+export const commentSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), suggestionComment, data, commentSuggestion);
+export const deleteSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), suggestionRef, data, deleteSuggestion);
 
 // Klopa
 export const answerComplaintAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), complaintAnswer, data, answerComplaint);

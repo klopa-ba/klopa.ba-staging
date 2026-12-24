@@ -1162,6 +1162,7 @@ Who may do what: own admin right (SELECT, app_member).
 | `approve_new` | boolean | no |  | False: a shop that Admin makes is active at once. |
 | `english` | boolean | no |  |  |
 | `filters_off` | text[] | no | CHECK ((filters_off <@ ARRAY['open'::text, 'price'::text, 'promo'::text, 'prep'::text, 'cuisine'::text, 'halal'::text, 'vegetarian'::text, 'vegan'::text, 'gluten_free'::text, 'distance'::text, 'free'::text, 'delivery'::text, 'rating'::text])) | Filters of the home page that guests do not see. |
+| `suggestions` | boolean | no |  | The light bulb on every page. Switch it off before real guests come. |
 
 Who may do what: admin changes the rules (UPDATE, app_member); everybody reads the public switches (SELECT, anon, authenticated); members read the rules (SELECT, app_member).
 
@@ -1394,6 +1395,48 @@ Who may do what: manager adds tables (INSERT, app_member); manager changes table
 | `created_at` | timestamp with time zone | no |  |  |
 
 Who may do what: admin adds to the subscription (INSERT, app_member); admin changes the subscription (UPDATE, app_member); admin takes from the subscription (DELETE, app_member); owner and admin read the subscription (SELECT, app_member).
+
+## suggestion_events
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `suggestion_id` | uuid | no | FOREIGN KEY (suggestion_id) REFERENCES suggestions(id) ON DELETE CASCADE |  |
+| `at` | timestamp with time zone | no |  |  |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `what` | text | no | CHECK ((what = ANY (ARRAY['comment'::text, 'type'::text, 'priority'::text, 'status'::text, 'text'::text, 'why'::text, 'outcome'::text]))) |  |
+| `before` | text | no |  |  |
+| `after` | text | no | CHECK ((length(after) <= 1500)) |  |
+
+Who may do what: admin adds to the history of suggestions (INSERT, app_member); admin reads the history of suggestions (SELECT, app_member).
+
+## suggestions
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) | Made by the page, so a second tap does not save twice. |
+| `number` | integer | no | UNIQUE (number) |  |
+| `at` | timestamp with time zone | no |  |  |
+| `portal` | text | no | CHECK ((portal = ANY (ARRAY['web'::text, 'business'::text, 'admin'::text]))) |  |
+| `target` | text | no | CHECK ((target = ANY (ARRAY['element'::text, 'section'::text, 'page'::text]))) |  |
+| `place` | text | no | CHECK (((length(TRIM(BOTH FROM place)) >= 1) AND (length(TRIM(BOTH FROM place)) <= 300))) | Where it is, in words: the page, the section and the element. |
+| `url` | text | no | CHECK ((length(url) <= 600)) |  |
+| `selector` | text | no | CHECK ((length(selector) <= 600)) | How the page finds the element again. Empty for a whole page. |
+| `code` | text | no | CHECK ((length(code) <= 300)) | The tag and classes of the element, for whoever changes the code. |
+| `viewer` | text | no | CHECK ((viewer = ANY (ARRAY[''::text, 'guest'::text, 'customer'::text, 'owner'::text, 'manager'::text, 'waiter'::text, 'kitchen'::text, 'driver'::text, 'admin'::text]))) | As whom the page was open. Not who wrote it. |
+| `branch_id` | uuid | yes | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE SET NULL |  |
+| `screen_width` | integer | yes | CHECK (((screen_width >= 1) AND (screen_width <= 20000))) |  |
+| `screen_height` | integer | yes | CHECK (((screen_height >= 1) AND (screen_height <= 20000))) |  |
+| `author` | text | no | CHECK (((length(TRIM(BOTH FROM author)) >= 2) AND (length(TRIM(BOTH FROM author)) <= 40))) | The typed name. It proves nothing, unless author_id says which Admin it was. |
+| `author_id` | uuid | yes | FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL |  |
+| `type` | text | no | CHECK ((type = ANY (ARRAY['look'::text, 'function'::text, 'text'::text, 'mistake'::text, 'idea'::text]))) |  |
+| `priority` | text | no | CHECK ((priority = ANY (ARRAY['high'::text, 'medium'::text, 'low'::text]))) |  |
+| `text` | text | no | CHECK (((length(TRIM(BOTH FROM text)) >= 3) AND (length(TRIM(BOTH FROM text)) <= 1500))) |  |
+| `why` | text | no | CHECK ((length(why) <= 600)) |  |
+| `status` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM outcome)) >= 3))); CHECK ((status = ANY (ARRAY['new'::text, 'agreed'::text, 'progress'::text, 'done'::text, 'rejected'::text]))) |  |
+| `outcome` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM outcome)) >= 3))); CHECK ((length(outcome) <= 600)) | What was done, or why it was rejected. |
+
+Who may do what: admin adds suggestions (INSERT, app_member); admin changes suggestions (UPDATE, app_member); admin deletes suggestions (DELETE, app_member); admin reads suggestions (SELECT, app_member).
 
 ## two_factors
 

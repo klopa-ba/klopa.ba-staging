@@ -18,7 +18,7 @@ type Group = { title?: TextKey; items: (Item | false | undefined)[] };
 type Props = { lang: Lang; person: string; role: string; english: boolean; children: ReactNode } &
   ({ portal: "business"; shops: ShopFrame[]; isOwner: boolean;
     /** Admin looks at this one shop with the eyes of the shop. */
-    asShop?: boolean } | { portal: "admin"; waiting: number; reported: number; complaints: number; ads: number; news: { n: number; latest: number } });
+    asShop?: boolean } | { portal: "admin"; waiting: number; reported: number; complaints: number; ads: number; suggestions: number; news: { n: number; latest: number } });
 
 /** The frame of Business and Admin: menu on the left, a drawer on phones, and the head with the shop and the account. */
 export function Workspace(props: Props) {
@@ -60,7 +60,7 @@ export function Workspace(props: Props) {
       props.isOwner && { href: "/activity", icon: "history", text: "log.title" },
     ] },
   ] : [
-    { items: [{ href: "/", icon: "grid", text: "adm.overview" }] },
+    { items: [{ href: "/", icon: "grid", text: "adm.overview" }, { href: "/suggestions", icon: "bulb", text: "nav.suggestions", n: props.suggestions }] },
     { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }, { href: "/invoices", icon: "receipt", text: "adm.invoices" }, { href: "/plans", icon: "percent", text: "adm.plans" }] },
     { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }, { href: "/complaints", icon: "flag", text: "adm.complaints", n: props.complaints }] },
     { title: "nav.frontGroup", items: [{ href: "/marketing", icon: "megaphone", text: "adm.marketing", n: props.ads }, { href: "/catalog", icon: "tags", text: "cat.title" }] },

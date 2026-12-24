@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 29. Change suggestions (2026-12-24)
+
+- **Guests:** Every page has a yellow light bulb. Click it, choose an element, a section or the whole page, and write what should change.
+- **Business:** The same light bulb is on the pages of a shop. It also works on a phone and in open windows, and it can be dragged aside.
+- **Admin:** New page “Change Suggestions” in the menu: all suggestions with their place, priority, status, comments and history.
+- **Admin:** “Copy for plan” copies the chosen suggestions as tidy text, and “Open and show the element” leads straight to the place.
+- **Admin:** At the bottom of the same page the light bulb can be switched off for everybody.
+
 ## 28. Safer forms (2026-12-24)
 
 - **Guests:** Fixed: if you press a button before the page has loaded, the password and other details can no longer end up in the web address.

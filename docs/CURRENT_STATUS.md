@@ -4,6 +4,8 @@ Start here when you continue this project, as a person or as an AI agent. It say
 
 **Last update: 23 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
 
+**Change suggestions:** since 24 December 2026 a light bulb on every page collects what the owners want to change. The list is in Admin under "Prijedlozi" (Change Suggestions). When they paste a plan from there, the line "Za programiranje" names the element in the code.
+
 **The redesign:** since 23 December 2026 a fresher look lies on top of the look of the prototype. All five parts are done: shared parts, home page and overview of a shop, then ordering and QR, then reservations and the floor plan, then the other pages of a shop, then Admin. See [DESIGN.md](DESIGN.md).
 
 ## In short
@@ -46,6 +48,8 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | What | Why it matters | When |
 |---|---|---|
 | **Invoices are only a test and no email is sent** | "Send" gives the number, freezes the invoice and shows it in the shop's portal. An accountant has to say what a real invoice needs here, such as the fiscal rules, VAT and numbering | Before the first real invoice |
+| Everybody who opens staging can send a change suggestion under any name | The owners chose this for the test. There is a limit for each address, and only Admin reads them | Switch the light bulb off in Admin before real guests |
+| Shops cannot follow their own reports | The owners want a simple version for shops later: report a problem, see only the own reports and their status, without our comments | When the owners ask for it |
 | Payments are marked by hand | Klopa does not see its bank account | If there are many shops |
 | No test shop has "Akcije i kodovi", "Vjernost" or "Izvještaji" in its subscription | The invented codes and loyalty cards and the reports appear only after Admin adds the service, or approves the request of the owner | Owners, when they try it |
 | A dish on sale counts online and at the table | The prototype lets the shop choose one of them for each dish (B-PROMO-1) | If shops ask for it |
@@ -98,6 +102,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 ## Traps
 
+- The light bulb (`src/ui/Suggest.tsx`) moves into the open window, because everything outside of a `dialog` cannot be pressed. While somebody chooses, a clear shield catches every press. `src/ui/grab.ts` describes the element and never reads what was typed into a field.
 - Everything that gives or changes a place on the home page goes through `lock` in `src/server/marketing.ts`, and the rules about positions are in `src/core/marketing.ts`. The browser and the server use the same ones. A shop never learns the names of others.
 - Texts of a shop go through `checkTexts` in `src/server/guard.ts` **before** the step that saves them, because a refused step is undone and the attempt would be lost.
 - Whatever can bring a new offer (dish, draft, zones) is wrapped in `withAlert` (`src/server/alerts.ts`), which tells the favourites.

@@ -782,6 +782,7 @@ export interface PlatformSettings {
   approve_new: Generated<boolean>;
   english: Generated<boolean>;
   filters_off: Generated<string[]>;
+  suggestions: Generated<boolean>;
 }
 
 export interface PromoCodes {
@@ -934,6 +935,40 @@ export interface SubscriptionLines {
   created_at: GeneratedTimestamp;
 }
 
+export interface SuggestionEvents {
+  id: Generated<string>;
+  suggestion_id: string;
+  at: GeneratedTimestamp;
+  user_id: string;
+  what: string;
+  before: Generated<string>;
+  after: Generated<string>;
+}
+
+export interface Suggestions {
+  id: string;
+  number: Generated<number>;
+  at: GeneratedTimestamp;
+  portal: string;
+  target: string;
+  place: string;
+  url: Generated<string>;
+  selector: Generated<string>;
+  code: Generated<string>;
+  viewer: Generated<string>;
+  branch_id: string | null;
+  screen_width: number | null;
+  screen_height: number | null;
+  author: string;
+  author_id: string | null;
+  type: string;
+  priority: string;
+  text: string;
+  why: Generated<string>;
+  status: Generated<string>;
+  outcome: Generated<string>;
+}
+
 export interface TwoFactors {
   id: string;
   user_id: string;
@@ -1053,6 +1088,8 @@ export interface Database {
   shop_seen: ShopSeen;
   shop_tables: ShopTables;
   subscription_lines: SubscriptionLines;
+  suggestion_events: SuggestionEvents;
+  suggestions: Suggestions;
   two_factors: TwoFactors;
   users: Users;
   verifications: Verifications;

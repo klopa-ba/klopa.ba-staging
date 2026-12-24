@@ -7,11 +7,15 @@ import type { TextKey } from "@/i18n/texts";
 import { NotAllowed, writeLog } from "./accounts";
 import type { Tx } from "./menu";
 
+/** The switches that every page needs, asked once for each page. */
+const readSwitches = cache(() => asVisitor((db) => db.selectFrom("platform_settings").select(["english", "suggestions"]).executeTakeFirstOrThrow()));
 /** Is the choice BS/EN shown? */
-export const englishIsOn = cache(async () => (await asVisitor((db) => db.selectFrom("platform_settings").select("english").executeTakeFirstOrThrow())).english);
+export const englishIsOn = async () => (await readSwitches()).english;
+/** Is the light bulb for change suggestions shown? */
+export const suggestionsAreOn = async () => (await readSwitches()).suggestions;
 
 export const readSettings = (me: string) =>
-  asMember(me, (db) => db.selectFrom("platform_settings").select(["radius_km", "late_minutes", "no_show_limit", "approve_new", "english", "filters_off"]).executeTakeFirstOrThrow());
+  asMember(me, (db) => db.selectFrom("platform_settings").select(["radius_km", "late_minutes", "no_show_limit", "approve_new", "english", "suggestions", "filters_off"]).executeTakeFirstOrThrow());
 type Settings = Awaited<ReturnType<typeof readSettings>>;
 
 /** The activity gets keys of texts, so everybody reads it in their own language. */

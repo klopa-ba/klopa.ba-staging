@@ -122,3 +122,5 @@ All from 21 December 2026.
 | A place is billed in the month of the approval, also in the free months. Stopping it does not change the bill | As in the prototype, and one rule for messages and places |
 | Another shop on a position is only "taken" for a shop | Who pays how long is the business of that shop. Admin sees the names |
 | Admin opens "Messages" as a tab of marketing | As in the prototype, but with its own web address, because it existed before |
+| The light bulb for change suggestions is open to everybody on staging, without a sign-in | The owners want to write quickly from every side. Only Admin reads the list, and a switch hides the light bulb |
+| Change suggestions keep no pictures | Automatic ones are often wrong and fill the free database. The place, the address and the element are saved |

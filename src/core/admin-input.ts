@@ -30,7 +30,7 @@ export const FILTER_TEXT = { open: "home.open", distance: "filter.dist", free: "
 const whole = (min: number, max: number) => z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(min).max(max));
 export const platformRules = z.object({ radius_km: whole(1, 50), late_minutes: whole(5, 120), no_show_limit: whole(1, 20) });
 const on = z.enum(["true", "false"]).transform((x) => x === "true");
-export const platformSwitch = z.object({ name: z.enum(["approve_new", "english"]), on });
+export const platformSwitch = z.object({ name: z.enum(["approve_new", "english", "suggestions"]), on });
 export const filterSwitch = z.object({ id: z.enum(FILTERS), on });
 
 export const LIST_KINDS = ["cities", "types", "foods", "cuisines"] as const;

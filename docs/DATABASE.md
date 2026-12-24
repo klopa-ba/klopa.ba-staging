@@ -10,7 +10,7 @@ PostgreSQL: Supabase online, PGlite in the folder `.local-db` on our computers. 
 |---|---|---|
 | `anon` | `asVisitor` | Guests. Only active shops, and only listed columns |
 | `app_member` | `asMember` | Staff, owners and Admin. The policies ask `app.user_id` |
-| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications, reservations and orders of guests, and everything of customers |
+| owner of the tables | `systemDb`, `asSystem` | Only sign-in, passwords, limits, new applications, change suggestions, reservations and orders of guests, and everything of customers |
 
 Helper functions for the policies are in the schema `private`, such as `private.manages_branch(id)`.
 
@@ -228,6 +228,15 @@ Buying and sending go only through `src/server/messages.ts`, which takes one mes
 | `favourite_alert_receivers` | Who got the news | Nobody through PostgreSQL, only the customer in the app |
 
 `orders.via` remembers which paid place brought the order. `private.shown_ads()` says which places are shown now, without prices and dates. A shop asks only through `src/server/marketing.ts`. A price of 0 is a gift and is not on the invoice.
+
+## Change suggestions
+
+| Table | What | Who |
+|---|---|---|
+| `suggestions` | What should change, where (words, address, path to the element), type, priority, status | Only Admin. Everybody can write one, but only through the server |
+| `suggestion_events` | Comments, and who changed what. Lines are only added | Only Admin |
+
+`platform_settings.suggestions` switches the light bulb on and off. `src/server/suggestions.ts` checks the switch and the limits, and decides itself which side, shop and role it was. The typed name proves nothing: only `author_id` says that a signed-in Admin wrote it. Searches in the address are removed before saving, because they can hold a name or a phone number.
 
 ## Rules for everything we add
 

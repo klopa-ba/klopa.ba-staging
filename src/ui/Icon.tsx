@@ -1,4 +1,7 @@
-import { art, ICONS } from "./prototype/art";
+import { art, ICONS as COPIED } from "./prototype/art";
+
+/** The drawings of the prototype, and our own ones that it does not have. */
+const ICONS = { ...COPIED, bulb: '<path d="M9 17.500h6M10 20.500h4M8.800 14.700a6.200 6.200 0 1 1 6.400 0c-.5.400-.7.900-.7 1.500v1.300h-5v-1.300c0-.6-.2-1.100-.7-1.500Z"/>' };
 
 export type IconName = keyof typeof ICONS;
 

@@ -25,3 +25,4 @@ import "./design/reservations.css";
 import "./design/shop-pages.css";
 import "./design/admin.css";
 import "./design/dashboard.css";
+import "./design/suggest.css";

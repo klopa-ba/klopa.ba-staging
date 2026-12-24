@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Prijedlozi izmjena", "Change suggestions"],
+    items: [
+      { area: "web", bs: "Na svakoj stranici je žuta sijalica. Kliknite je, izaberite element, dio stranice ili cijelu stranicu i napišite šta treba promijeniti.", en: "Every page has a yellow light bulb. Click it, choose an element, a section or the whole page, and write what should change." },
+      { area: "business", bs: "Ista sijalica je i na stranicama objekta. Radi i na telefonu i u otvorenim prozorima, a može se pomjeriti u stranu.", en: "The same light bulb is on the pages of a shop. It also works on a phone and in open windows, and it can be dragged aside." },
+      { area: "admin", bs: "Nova stranica „Prijedlozi” u meniju: svi prijedlozi s mjestom, prioritetom, statusom, komentarima i historijom.", en: "New page “Change Suggestions” in the menu: all suggestions with their place, priority, status, comments and history." },
+      { area: "admin", bs: "„Kopiraj za plan” kopira označene prijedloge kao uredan tekst, a „Otvori i pokaži element” vodi pravo na mjesto.", en: "“Copy for plan” copies the chosen suggestions as tidy text, and “Open and show the element” leads straight to the place." },
+      { area: "admin", bs: "Na dnu iste stranice sijalica se može isključiti za sve.", en: "At the bottom of the same page the light bulb can be switched off for everybody." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Sigurniji obrasci", "Safer forms"],
     items: [
       { area: "web", bs: "Popravljeno: ako pritisnete dugme prije nego što se stranica učita, lozinka i drugi podaci više ne mogu završiti u web adresi.", en: "Fixed: if you press a button before the page has loaded, the password and other details can no longer end up in the web address." },

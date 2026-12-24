@@ -1,0 +1,51 @@
+/* Change suggestions: the light bulb on every page, the grabber, and the list in Admin. */
+
+.sg-bulb { position: fixed; right: 20px; bottom: 24px; z-index: 48; }
+.sg-bulb > button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--mustard); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; touch-action: none; transition: transform var(--quick); }
+.sg-bulb > button:hover { transform: scale(1.06); }
+.sg-bulb > button .icon { width: 24px; height: 24px; }
+.sg-menu { position: absolute; right: 0; bottom: calc(100% + 10px); width: min(290px, calc(100vw - 24px)); display: grid; gap: 2px; padding: 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-lg); }
+.sg-bulb.left .sg-menu { right: auto; left: 0; }
+.sg-bulb.top .sg-menu { bottom: auto; top: calc(100% + 10px); }
+.sg-menu strong { padding: 6px 10px; }
+.sg-menu button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.sg-menu button:hover { background: var(--tint); }
+.sg-menu small { display: block; font-weight: 400; color: var(--muted); }
+.sg-menu .icon { flex: none; }
+
+/* While choosing. The shield catches every press, so nothing on the page happens by mistake. */
+.sg-shield { position: fixed; inset: 0; z-index: 1100; cursor: crosshair; touch-action: none; }
+.sg-frame { position: fixed; z-index: 1101; pointer-events: none; border: 2px dashed var(--ink); border-radius: 6px; background: #f2b33d2e; box-shadow: 0 0 0 3px var(--mustard); }
+.sg-frame.fixed { border-style: solid; }
+.sg-frame span { position: absolute; left: -5px; bottom: calc(100% + 2px); max-width: min(320px, 80vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; border-radius: 6px 6px 0 0; background: var(--mustard); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
+.sg-frame span.in { bottom: auto; top: 0; border-radius: 0 0 6px; }
+.sg-frame.show { animation: sg-show .7s ease-in-out 4 alternate; }
+@keyframes sg-show { to { background: #f2b33d80; } }
+.sg-bar { position: fixed; left: 50%; bottom: 20px; z-index: 1102; translate: -50% 0; width: max-content; max-width: calc(100vw - 24px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 10px 10px 16px; background: var(--ink); color: #fff; border-radius: var(--r-md); box-shadow: var(--shadow-lg); }
+.sg-bar.high { bottom: auto; top: 20px; }
+.sg-bar p { margin: 0 6px 0 0; font-size: var(--fs-sm); font-weight: 600; max-width: 44ch; overflow-wrap: anywhere; }
+.sg-bar :focus-visible { outline-color: var(--mustard); }
+
+/* The list */
+.sg-tools { margin: 0 0 10px; }
+.sg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sg-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; margin: 0; padding-block: 16px; }
+.sg-list input[type=checkbox] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.sg-list p { margin: 4px 0 8px; font-weight: 550; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.sg-list small { color: var(--muted); overflow-wrap: anywhere; }
+.sg-switch { margin-top: 28px; }
+.sg-switch .toggle-line { padding: 0; }
+.sg-talk { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sg-talk form { margin-top: 12px; }
+.sg-said { white-space: pre-line; }
+.sg-talk .list-line { overflow-wrap: anywhere; }
+.sg-plan { width: 100%; font-family: monospace; font-size: var(--fs-sm); }
+
+@media (max-width: 760px) {
+  .sg-bulb { right: 12px; }
+  :is(body:has(.tabbar, .cart-bar), dialog) .sg-bulb { bottom: 132px; } /* above the bar with tabs, the button of the cart, and the buttons of a window */
+  .sg-list > li { grid-template-columns: auto minmax(0, 1fr); }
+  .sg-list > li > .btn { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-frame.show { animation: none; } }
+@media print { [data-suggest] { display: none; } }

@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Izvještaj mreže i upotreba kodova", "Network report and use of codes"],
+    items: [
+      { area: "admin", bs: "Nova stranica „Izvještaj mreže” sabira sve objekte: vrijednost završenih narudžbi, broj po vrsti, prodata jela i potvrđenu naplatu.", en: "The new page “Network report” adds up all shops: the value of completed orders, the number by type, dishes sold and confirmed payments." },
+      { area: "admin", bs: "Birate period, prikaz po objektu ili po firmi, i samo jednu firmu ili objekat. Redovi tabele uvijek daju ukupan zbir.", en: "You choose the period, the view by shop or by company, and only one company or shop. The rows of the table always give the total." },
+      { area: "admin", bs: "Odbijene, otkazane i nepreuzete narudžbe su odvojene i ne povećavaju prodaju.", en: "Declined, cancelled and no-show orders are kept apart and do not raise the sales." },
+      { area: "business", bs: "Na stranici „Akcije i kodovi” novi prikaz „Upotreba kodova” pokazuje koliko se svaki kod uspješno koristio u periodu i koliko je popusta dao.", en: "On the page “Offers and codes”, the new view “Use of codes” shows how often each code was used successfully in a period and how much discount it gave." },
+      { area: "business", bs: "Ispod su narudžbe s kodom: broj, datum, popust i status. Ime i telefon kupca su skraćeni.", en: "Below are the orders with a code: number, date, discount and status. The name and phone number of the customer are shortened." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Više objekata zajedno", "Several shops together"],
     items: [
       { area: "business", bs: "Stranica „Moji objekti” sada sabira brojeve svih vaših objekata. Izaberite sve, jedan ili bilo koju kombinaciju.", en: "The page “My shops” now adds up the numbers of all your shops. Choose all, one or any combination." },

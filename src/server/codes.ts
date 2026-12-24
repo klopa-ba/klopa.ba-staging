@@ -3,11 +3,14 @@ import { sql } from "kysely";
 import type { z } from "zod";
 import type { codeCheck, codePlace, codeRef, promoCode, shopNotice } from "@/core/code-input";
 import { CODE, codeStatus, cutOf, dealProblem, type CodeKind, type Deal, type Place } from "@/core/codes";
-import { localTime } from "@/core/hours";
+import { dayPlus, localTime, moment } from "@/core/hours";
+import { maskPhone } from "@/core/loyalty";
+import { shortName } from "@/core/reviews";
 import { asMember, asVisitor, systemDb } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { checkTexts } from "./guard";
 import { logForShop, type Tx } from "./menu";
+import { closeByTime } from "./orders";
 
 /* Promo codes and the message of a shop. A code that is not shown on the page must never reach the browser of a guest who did not type it. */
 
@@ -85,6 +88,30 @@ export const readPromotions = (me: string, branch: string) =>
     };
   });
 export type ShopCode = Awaited<ReturnType<typeof readPromotions>>["codes"][number];
+
+/** Only this many orders go to the page. The numbers count all of them. */
+export const MOST_USES = 100;
+/** How often each code was used in the period, today included. A use is successful when the order was completed. `days` 0 means from the beginning.
+    Names and phone numbers are shortened here, so the whole ones never reach the browser. Only the owner, the manager and Klopa. */
+export const readCodeUses = (me: string, branch: string, days: number, wanted: string) =>
+  asMember(me, async (tx) => {
+    const { rows: [may] } = await sql<{ ok: boolean }>`select private.manages_branch(${branch}) as ok`.execute(tx);
+    if (!may.ok) throw new NotAllowed();
+    await closeByTime(tx, branch);
+    const since = days ? sql`and created_at >= ${new Date(moment(dayPlus(today(), 1 - days), 0))}` : sql``, ours = sql`branch_id = ${branch} and kind = 'order' and code <> '' ${since}`, bad = sql`('rejected', 'cancelled', 'noshow')`;
+    const { rows } = await sql<{ code: string } & Record<"n" | "cut" | "value" | "live" | "lost", string>>`select code, count(*) filter (where status = 'completed') as n, coalesce(sum(code_cut) filter (where status = 'completed'), 0) as cut,
+      coalesce(sum(total) filter (where status = 'completed'), 0) as value, count(*) filter (where status not in ('completed', 'rejected', 'cancelled', 'noshow')) as live, count(*) filter (where status in ${bad}) as lost from orders where ${ours} group by code`.execute(tx);
+    const kept = await tx.selectFrom("promo_codes").select("code").where("branch_id", "=", branch).orderBy("code").execute(), names = [...new Set([...kept.map((k) => k.code), ...rows.map((r) => r.code)])], code = names.includes(wanted) ? wanted : "";
+    const codes = names.map((name) => { const r = rows.find((x) => x.code === name); return { code: name, gone: !kept.some((k) => k.code === name), n: Number(r?.n ?? 0), cut: Number(r?.cut ?? 0), value: Number(r?.value ?? 0), live: Number(r?.live ?? 0), lost: Number(r?.lost ?? 0) }; }).sort((a, b) => b.n - a.n || b.cut - a.cut || a.code.localeCompare(b.code));
+    const { rows: list } = await sql<{ id: string; number: number; code: string; name: string; phone: string; table_name: string; channel: string; status: string; code_cut: number; total: number; created_at: Date }>`
+      select id, number, code, name, phone, table_name, channel, status, code_cut, total, created_at from orders where ${ours} ${code ? sql`and code = ${code}` : sql``} order by created_at desc, id limit ${MOST_USES}`.execute(tx);
+    const shown = codes.filter((c) => !code || c.code === code), add = (of: (c: (typeof codes)[number]) => number) => shown.reduce((n, c) => n + of(c), 0);
+    return {
+      code, codes, total: { n: add((c) => c.n), cut: add((c) => c.cut), value: add((c) => c.value), live: add((c) => c.live), lost: add((c) => c.lost) },
+      orders: list.map((o) => ({ id: o.id, number: o.number, code: o.code, name: o.name ? shortName(o.name) : "", phone: maskPhone(o.phone), table: o.table_name, channel: o.channel, status: o.status, cut: o.code_cut, total: o.total, at: o.created_at.getTime() })),
+    };
+  });
+export type CodeUses = Awaited<ReturnType<typeof readCodeUses>>;
 
 export const saveCode = (me: string, d: z.output<typeof promoCode>) =>
   asMember(me, async (tx) => {

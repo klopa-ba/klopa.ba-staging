@@ -125,6 +125,9 @@ All from 21 December 2026.
 | The light bulb for change suggestions is open to everybody on staging, without a sign-in | The owners want to write quickly from every side. Only Admin reads the list, and a switch hides the light bulb |
 | Change suggestions keep no pictures | Automatic ones are often wrong and fill the free database. The place, the address and the element are saved |
 | The page "Kasa" (Cash) is called "Stanje" (Balance). Only the name changed; the address `/cash` and the calculation stay | The owners compare it with the main till of the shop, so it must not look like that till |
+| The network report counts exactly like the report of one shop | Admin and the owner must never see two different numbers for the same days. A test compares them |
+| In the network report, dishes with the same name in two shops stay two dishes | Klopa does not know whether they are the same food. The shop is written beside each one |
+| A use of a promo code is successful when the order was completed | Declined and cancelled orders give the code back, and a no-show brought no sale. The limit of a code still counts no-shows and orders in progress, as before |
 | Shops are grouped by `business_id`, never by a name or an owner | Two companies may have the same name, and one owner may have several companies. Each keeps its own invoices |
 | "Moji objekti" shows today for every shop, but earlier days only for shops with the service "Reports" | Earlier days are what that paid service sells. Showing them free for all would give it away. Confirmed by the owners on 24 December 2026 |
 | "Value of completed orders" and "Confirmed payments" are two numbers | Guests at a table pay at the shop's own till, so Klopa knows the value of the order but not whether it was paid |

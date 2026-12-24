@@ -18,7 +18,7 @@
 | `tests/billing-rules.test.ts` | Months, days, free periods, VAT, changes of a package, agreed prices, suspended shops and the file for Excel. All amounts are calculated by hand |
 | `tests/billing.test.ts` | The invoices of a month for all test shops against a manual calculation, numbers without gaps, a sent invoice cannot change, paid and late, requests of the owner, functions on and off, and who may see and change what |
 | `tests/reviews.test.ts` | One review for each completed order, replies, rating in search, complaints and their answers, the Google link and its reminder, private messages, and who may see and change what |
-| `tests/codes.test.ts` | The discount and every reason why a code does not work, for pickup, delivery, tables and staff. Once per customer, a limit with two orders at once, hidden codes, the message, and who may see and change what |
+| `tests/codes.test.ts` | The discount and every reason why a code does not work, for pickup, delivery, tables and staff. Once per customer, a limit with two orders at once, hidden codes, the message, who may see and change what, and the report of uses with shortened names and phones |
 | `tests/loyalty.test.ts` | Stamps from orders and by hand, one a day, the bill number and the code of the guest, the reward in the cart and in the venue, what comes back after a cancelled order, printed cards, corrections, undo, warnings, and who may see and change what |
 | `tests/reports.test.ts` | Periods and the comparison, midnight in Sarajevo, sales by service, discounts, speed, late deliveries, returning guests, dishes, the Excel file, openings of the menu, who may read reports, and the invented orders of two months |
 | `tests/messages.test.ts` | Prices by number, buying once, the line on the invoice, who gets a message, turning a shop off, what a message brought in, hiding, gifts, the bells, and that a shop never learns who got it |
@@ -29,6 +29,7 @@
 | `tests/progress.test.ts` | The list of progress has every function of the prototype and says what is missing |
 | `tests/applications.test.ts` | A new shop applies: wrong input, double tap, spam, only Admin sees and decides, one shop from one request |
 | `tests/requests.test.ts` | The Admin page with all requests: every kind, the order, the answers with person and reason, filters and search, only Admin sees it, what a paid place was asked and approved for, and older records |
+| `tests/network.test.ts` | The report of all shops: sales apart from unsuccessful orders, rows and dishes that give the total, the same numbers as the report of each shop, 100 shops, and only Admin reads it |
 | `tests/together.test.ts` | Several shops together: sums, chosen shops, shops of somebody else in the web address, the same numbers as the pages of each shop, roles, and companies in Admin with the same name or the same owner |
 | `tests/contacts.test.ts` | Contacts of a shop with Klopa: people and roles, taking over, solving, opening again, wrong entries, search, only Admin sees them, and older calls survive the migration |
 | `tests/request-history.test.ts` | Requests for services and the subscription: who asked, what was there before, who answered, why, what was published, replaced requests, the bell of the shop, who may see it, and that old records survive the migration |

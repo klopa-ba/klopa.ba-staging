@@ -60,7 +60,7 @@ export function Workspace(props: Props) {
       props.isOwner && { href: "/activity", icon: "history", text: "log.title" },
     ] },
   ] : [
-    { items: [{ href: "/", icon: "grid", text: "adm.overview" }, { href: "/suggestions", icon: "bulb", text: "nav.suggestions", n: props.suggestions }] },
+    { items: [{ href: "/", icon: "grid", text: "adm.overview" }, { href: "/reports", icon: "chart", text: "net.title" }, { href: "/suggestions", icon: "bulb", text: "nav.suggestions", n: props.suggestions }] },
     { title: "nav.shopsGroup", items: [{ href: "/shops", icon: "store", text: "shops.objects" }, { href: "/applications", icon: "flag", text: "apply.list", n: props.waiting }, { href: "/invoices", icon: "receipt", text: "adm.invoices" }, { href: "/plans", icon: "percent", text: "adm.plans" }] },
     { title: "cust.title", items: [{ href: "/orders", icon: "board", text: "nav.orders" }, { href: "/customers", icon: "users", text: "cust.title", n: props.reported }, { href: "/complaints", icon: "flag", text: "adm.complaints", n: props.complaints }] },
     { title: "nav.frontGroup", items: [{ href: "/marketing", icon: "megaphone", text: "adm.marketing", n: props.ads }, { href: "/catalog", icon: "tags", text: "cat.title" }] },

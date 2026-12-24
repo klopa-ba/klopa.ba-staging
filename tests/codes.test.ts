@@ -197,3 +197,42 @@ describe("who sees and changes codes", () => {
     expect(await found()).toEqual(["pizzeria-roma"]);
   });
 });
+
+describe("the report of codes", () => {
+  const uses = (days = 30, code = "", who = "vlasnik") => codes.readCodeUses(me[who], ROMA, days, code), set = (status: string) => db.query("update orders set status = $1, closed_at = now(), taken_at = coalesce(taken_at, now()), reason = case when $1 = 'rejected' then 'busy' end where number = (select max(number) from orders)", [status]);
+  test("counts completed orders, and not the ones that were lost or still run", async () => {
+    await add({ promo: "PRVI10" }); await add({ promo: "DRUGI10" });
+    for (const [code, status] of [["PRVI10", "completed"], ["PRVI10", "completed"], ["PRVI10", "rejected"], ["PRVI10", "cancelled"], ["PRVI10", "noshow"], ["DRUGI10", "completed"], ["DRUGI10", ""]]) {
+      await byStaff({ code, cut: tenth() });
+      if (status) await set(status);
+    }
+    const cut = Number(tenth()), all = await uses(), one = await uses(30, "PRVI10");
+    expect(all.total).toEqual({ n: 3, cut: 3 * cut, value: 3 * (price * 2 - cut), live: 1, lost: 3 });
+    expect(all.codes.map((c) => [c.code, c.n, c.cut, c.live, c.lost])).toEqual([["PRVI10", 2, 2 * cut, 0, 3], ["DRUGI10", 1, cut, 1, 0]]);
+    expect([one.total.n, one.orders.length, all.orders.length]).toEqual([2, 5, 7]);
+    expect(one.orders.every((o) => o.code === "PRVI10" && o.cut === cut)).toBe(true);
+  });
+  test("never sends a whole name or phone number to the page", async () => {
+    await add();
+    await online({ code: "TEST10", cut: tenth() });
+    const d = await uses(), text = JSON.stringify(d);
+    expect(d.orders[0]).toMatchObject({ name: "Ana T.", phone: "061 ••• 001" });
+    for (const secret of ["Ana Test", "061 555 001", "061555001"]) expect(text).not.toContain(secret);
+  });
+  test("keeps to the period and also shows a deleted code", async () => {
+    await add();
+    await byStaff({ code: "TEST10", cut: tenth() }); await set("completed");
+    await db.query("update orders set created_at = created_at - interval '10 days'");
+    expect([(await uses(7)).total.n, (await uses(30)).total.n, (await uses(0)).total.n]).toEqual([0, 1, 1]);
+    await db.exec("delete from promo_codes");
+    expect((await uses(30)).codes).toMatchObject([{ code: "TEST10", gone: true, n: 1 }]);
+    expect((await uses(30, "NEMA")).code).toBe("");
+  });
+  test("is only for the owner, the manager and Klopa, and only for this shop", async () => {
+    await add();
+    await byStaff({ code: "TEST10", cut: tenth() }); await set("completed");
+    expect([(await uses(30, "", "menadzer")).total.n, (await uses(30, "", "klopa.admin")).total.n]).toEqual([1, 1]);
+    for (const who of ["konobar", "kuhinja", "sonihan.vlasnik"]) await expect(uses(30, "", who)).rejects.toThrow(NotAllowed);
+    expect((await codes.readCodeUses(me["sonihan.vlasnik"], "00000000-0000-4000-8000-000000000103", 0, "TEST10")).orders).toEqual([]);
+  });
+});

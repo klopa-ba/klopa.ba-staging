@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 35. Network report and use of codes (2026-12-24)
+
+- **Admin:** The new page “Network report” adds up all shops: the value of completed orders, the number by type, dishes sold and confirmed payments.
+- **Admin:** You choose the period, the view by shop or by company, and only one company or shop. The rows of the table always give the total.
+- **Admin:** Declined, cancelled and no-show orders are kept apart and do not raise the sales.
+- **Business:** On the page “Offers and codes”, the new view “Use of codes” shows how often each code was used successfully in a period and how much discount it gave.
+- **Business:** Below are the orders with a code: number, date, discount and status. The name and phone number of the customer are shortened.
+
 ## 34. Several shops together (2026-12-24)
 
 - **Business:** The page “My shops” now adds up the numbers of all your shops. Choose all, one or any combination.

@@ -35,6 +35,8 @@ async function readList(tx: Tx): Promise<AdList & { settings: Settings }> {
 }
 type Settings = { days: number[]; auto: boolean; guest_town: string | null; rows: string[]; alerts_on: boolean; alert_days: number; alert_cut: number; words: string[] };
 
+/** What was asked or approved, kept beside the campaign, which may change later. */
+const terms = (pos: number, days: number, price: number) => JSON.stringify({ pos, days, price });
 const rowsOf = (tx: Tx) => tx.selectFrom("ad_campaigns as c").innerJoin("branches as b", "b.id", "c.branch_id").innerJoin("cities as t", "t.id", "b.city_id").leftJoin("ad_banners as x", "x.id", "c.banner_id")
   .select(["c.id", "c.branch_id", "c.kind", "c.pos", "c.days", "c.price", "c.want_at", "c.status", "c.asked_at", "c.answered_at", "c.from_at", "c.to_at", "c.paused_at", "c.stopped_at", "c.by_klopa", "c.note", "c.reason", "c.banner_id",
     "b.name as shop", "b.slug", "b.color", "b.logo_text", "b.city_id", "t.name as town_name", "x.title_bs", "x.title_en", "x.text_bs", "x.text_en", "x.art", "x.color as banner_color", sql<boolean>`x.photo is not null`.as("photo")]);
@@ -154,9 +156,9 @@ export async function askAd(me: string, d: z.output<typeof adAsk>) {
       if (!rules.fits((await readShopOffers(tx, [d.branch])).get(d.branch), d.adKind)) throw new Refused("pos.failed");
       if (await tx.selectFrom("ad_campaigns").select("id").where("branch_id", "=", d.branch).where("kind", "=", d.adKind).where("status", "=", "pending").executeTakeFirst()) throw new Refused("pos.failed");
       const last = await tx.selectFrom("ad_campaigns").select("banner_id").where("branch_id", "=", d.branch).where("banner_id", "is not", null).orderBy("asked_at", "desc").limit(1).executeTakeFirst();
-      const banner = d.adKind === "banner" ? await saveLook(tx, d, { branch: d.branch, old: last?.banner_id }) : null, values = { id: d.once, branch_id: d.branch, kind: d.adKind, pos: d.adPos, days, price: d.price, want_at: new Date(want), banner_id: banner };
+      const banner = d.adKind === "banner" ? await saveLook(tx, d, { branch: d.branch, old: last?.banner_id }) : null, values = { id: d.once, branch_id: d.branch, kind: d.adKind, pos: d.adPos, days, price: d.price, want_at: new Date(want), banner_id: banner, asked_by: me, asked: terms(d.adPos, days, d.price) };
       const start = list.settings.auto && d.adKind !== "banner" ? rules.freeAt(await running(tx), { town: r.town, branch: d.branch, kind: d.adKind, days, want }, d.adPos, now) : Infinity;
-      await tx.insertInto("ad_campaigns").values(start === Infinity ? values : { ...values, status: "approved", answered_at: new Date(now), from_at: new Date(start), to_at: new Date(rules.plusDays(start, days)) }).execute();
+      await tx.insertInto("ad_campaigns").values(start === Infinity ? values : { ...values, status: "approved", automatic: true, approved: values.asked, answered_at: new Date(now), from_at: new Date(start), to_at: new Date(rules.plusDays(start, days)) }).execute();
       return true;
     });
     if (done) await logForShop(tx, me, d.branch, "ad_asked", `${d.adKind}, ${formatMoney(d.price)}`);
@@ -232,14 +234,14 @@ export const approveAd = (me: string, d: z.output<typeof adRef>) =>
     const r = await one(tx, d.id);
     if (r.status !== "pending") throw new NotAllowed(); // answered meanwhile
     const town = await mayGet(tx, r.branch_id, r.kind as AdKind), now = Date.now(), from = rules.freeAt(await running(tx), { town, branch: r.branch_id, kind: r.kind as AdKind, days: r.days, want: Math.max(now, r.want_at.getTime()) }, r.pos, now);
-    await tx.updateTable("ad_campaigns").set({ status: "approved", answered_at: new Date(now), from_at: new Date(from), to_at: new Date(rules.plusDays(from, r.days)) }).where("id", "=", d.id).execute();
+    await tx.updateTable("ad_campaigns").set({ status: "approved", answered_at: new Date(now), answered_by: me, approved: terms(r.pos, r.days, r.price), from_at: new Date(from), to_at: new Date(rules.plusDays(from, r.days)) }).where("id", "=", d.id).execute();
     await note(tx, me, r, "ad_approved", formatMoney(r.price));
   });
 export const rejectAd = (me: string, d: z.output<typeof adReject>) =>
   asKlopa(me, async (tx) => {
     const r = await one(tx, d.id);
     if (r.status !== "pending") throw new NotAllowed();
-    await tx.updateTable("ad_campaigns").set({ status: "rejected", answered_at: new Date(), reason: d.reason_text }).where("id", "=", d.id).execute();
+    await tx.updateTable("ad_campaigns").set({ status: "rejected", answered_at: new Date(), answered_by: me, reason: d.reason_text }).where("id", "=", d.id).execute();
     await note(tx, me, r, "ad_rejected", d.reason_text);
   });
 
@@ -264,7 +266,7 @@ export const saveCampaign = (me: string, d: z.output<typeof adSave>) =>
     if (rules.clash(others, wish, d.adPos, Math.max(now, from), end, now)) throw new Refused("pos.busyNow");
     if (c && r!.price !== d.adPrice && (await isBilled(tx, r!))) throw new Refused("camp.billed");
     const banner = kind === "banner" ? await saveLook(tx, d, { branch, old: r?.banner_id }) : null, values = { pos: d.adPos, days: d.adDays, price: d.adPrice, note: d.adNote, banner_id: banner, from_at: new Date(from), to_at: new Date(to) };
-    if (r) { await tx.updateTable("ad_campaigns").set({ ...values, ...(c ? {} : { status: "approved", answered_at: new Date(now) }) }).where("id", "=", r.id).execute(); await dropLook(tx, r.banner_id); }
+    if (r) { await tx.updateTable("ad_campaigns").set({ ...values, ...(c ? {} : { status: "approved", answered_at: new Date(now), answered_by: me, approved: terms(d.adPos, d.adDays, d.adPrice) }) }).where("id", "=", r.id).execute(); await dropLook(tx, r.banner_id); }
     else await tx.insertInto("ad_campaigns").values({ id: d.once, branch_id: branch, kind, ...values, want_at: new Date(from), by_klopa: true, status: "approved", answered_at: new Date(now) }).execute();
     await note(tx, me, { branch_id: branch, kind }, r ? (c ? "ad_changed" : "ad_approved") : "ad_made", formatMoney(d.adPrice));
   });

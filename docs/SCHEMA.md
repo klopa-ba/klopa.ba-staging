@@ -68,6 +68,11 @@ Who may do what: admin allows marketing (DELETE, app_member); admin stops market
 | `note` | text | no | CHECK ((length(note) <= 80)) | Only for Klopa. |
 | `reason` | text | no | CHECK ((length(reason) <= 160)) |  |
 | `banner_id` | uuid | yes | FOREIGN KEY (banner_id) REFERENCES ad_banners(id); CHECK (((kind = 'banner'::text) = (banner_id IS NOT NULL))) |  |
+| `asked_by` | uuid | yes | FOREIGN KEY (asked_by) REFERENCES users(id) | Null: made by Klopa, or from before it was saved and not certain. |
+| `answered_by` | uuid | yes | FOREIGN KEY (answered_by) REFERENCES users(id) | Null: it waits, it was approved automatically, or it is from before it was saved. |
+| `automatic` | boolean | no |  |  |
+| `asked` | jsonb | yes |  | pos, days and price as the shop asked. Null: made by Klopa, or not known. |
+| `approved` | jsonb | yes |  | pos, days and price at the moment of the approval. Later changes are only in the activity. |
 
 Who may do what: admin adds campaigns (INSERT, app_member); admin changes campaigns (UPDATE, app_member); owner and admin read campaigns (SELECT, app_member).
 

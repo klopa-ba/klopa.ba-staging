@@ -6,7 +6,7 @@ Start here when you continue this project, as a person or as an AI agent. It say
 
 **Change suggestions:** since 24 December 2026 a light bulb on every page collects what the owners want to change. The list is in Admin under "Prijedlozi" (Change Suggestions). When they paste a plan from there, the line "Za programiranje" names the element in the code.
 
-**Changes from the meeting:** the owners' plan is `docs/MEETING_CHANGE_PLAN.md`, done one step at a time. Finished: A3, A8, B6, and A2 (requests keep their history). Next in the same step: A7 (one page for all requests), then A1 (contacts with a shop).
+**Changes from the meeting:** the owners' plan is `docs/MEETING_CHANGE_PLAN.md`, done one step at a time. Finished: A3, A8, B6, A2 (requests keep their history) and A7 (one page for all requests). Next in the same step: A1 (contacts with a shop).
 
 **The redesign:** since 23 December 2026 a fresher look lies on top of the look of the prototype. All five parts are done: shared parts, home page and overview of a shop, then ordering and QR, then reservations and the floor plan, then the other pages of a shop, then Admin. See [DESIGN.md](DESIGN.md).
 
@@ -105,6 +105,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 ## Traps
 
 - `service_requests` keeps all requests. Whoever wants the open one filters by `status = 'pending'`. Asking, publishing and refusing go through `oneRequestAtATime` in `src/server/admin-shops.ts`.
+- The page **Zahtjevi** (`/applications`) only reads: `readRequests` in `src/server/requests.ts` joins four tables, the filters are in `src/core/requests.ts`. Every kind keeps its own action and page for the answer. It reads the newest 1000 of each kind.
 - Names of people in a history come from `peopleOf` in `src/server/request-history.ts`, which hides the names of Admins from shops. Every refusal uses the window `src/ui/Refuse.tsx`.
 - Buttons that filter the same list as a `SearchForm` belong in its `views`. A `Segment` beside the form writes its own address, and on a slow connection the later address undoes the other choice.
 - Phone numbers are searched with `hasNumber` and compared with `phoneKey`, so +387 61 and 061 are the same.

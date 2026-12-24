@@ -99,3 +99,15 @@
 .past-request .detail-list { margin-top: var(--s2); grid-template-columns: 130px minmax(0, 1fr); }
 .past-request .detail-list dd { text-align: left; }
 .past-request ~ details > summary { padding-top: var(--s2); }
+
+/* ---- The page with all requests ---- */
+.request-item { border-bottom: 1px solid var(--line); }
+.request-item:last-of-type { border-bottom: 0; }
+.request-item > summary { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; cursor: pointer; list-style: none; }
+.request-item > summary::-webkit-details-marker { display: none; }
+.request-item > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; }
+.request-item[open] > summary::after { rotate: 225deg; margin-top: 4px; }
+.request-item > summary small { display: block; color: var(--muted); }
+.request-item .detail-list { grid-template-columns: 130px minmax(0, 1fr); }
+.request-item .detail-list dd { text-align: left; }
+.request-item > .row { padding: var(--s3) 0 var(--s4); }

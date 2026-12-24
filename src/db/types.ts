@@ -55,6 +55,11 @@ export interface AdCampaigns {
   note: Generated<string>;
   reason: Generated<string>;
   banner_id: string | null;
+  asked_by: string | null;
+  answered_by: string | null;
+  automatic: Generated<boolean>;
+  asked: unknown | null;
+  approved: unknown | null;
 }
 
 export interface AdCounts {

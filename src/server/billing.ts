@@ -9,7 +9,7 @@ import { SERVICES } from "@/core/shop";
 import { asMember } from "@/db";
 import { NotAllowed, Refused, writeLog } from "./accounts";
 import { logForShop, type Tx } from "./menu";
-import { peopleOf } from "./request-history";
+import { MOST, peopleOf } from "./request-history";
 
 /* Packages, free months and requests. The rules are in src/core/billing.ts, the invoices in src/server/invoices.ts.
    PostgreSQL shows a subscription only to the owner and Admin, and only Admin changes it. */
@@ -50,19 +50,20 @@ const servicesOf = async (tx: Tx, branch: string) => { const own = await tx.sele
 const requests = (tx: Tx) => tx.selectFrom("plan_requests as r").innerJoin("branches as b", "b.id", "r.branch_id").select(["r.id", "r.branch_id", "r.kind", "r.ref", "r.at", "b.slug", "b.name", "b.logo_text", "b.color"]).where("r.status", "=", "pending").orderBy("r.at");
 export type PlanRequest = Awaited<ReturnType<ReturnType<typeof requests>["execute"]>>[number];
 
-/** Answered requests of one shop, the newest first. */
-async function answered(tx: Tx, branch: string) {
-  const list = await tx.selectFrom("plan_requests").select(["id", "kind", "ref", "at", "status", "user_id", "package_before", "answered_at", "answered_by", "reason"]).where("branch_id", "=", branch).where("status", "<>", "pending").orderBy("answered_at", "desc").limit(100).execute();
+/** Requests with their answers, the newest first. Without a shop: of all shops, for Admin. */
+export async function planRequests(tx: Tx, branch?: string) {
+  const list = await tx.selectFrom("plan_requests").select(["id", "branch_id", "kind", "ref", "at", "status", "user_id", "package_before", "answered_at", "answered_by", "reason"]).$if(Boolean(branch), (q) => q.where("branch_id", "=", branch!)).orderBy(sql`status = 'pending'`, "desc").orderBy("answered_at", "desc").limit(branch ? 100 : MOST).execute();
   const person = await peopleOf(tx, list.flatMap((r) => [r.user_id, r.answered_by]));
-  return list.map(({ user_id, answered_by, answered_at, ...r }) => ({ ...r, status: r.status as "approved" | "rejected", asked: person(user_id), answered: person(answered_by), answered_at: answered_at! }));
+  return list.map(({ user_id, answered_by, branch_id, ...r }) => ({ ...r, branch: branch_id, status: r.status as "pending" | "approved" | "rejected", asked: person(user_id), answered: person(answered_by) }));
 }
+export type PastPlan = Awaited<ReturnType<typeof planRequests>>[number];
 
 /** Everything about the subscription of one shop, for its owner and for Admin. */
 export const readBilling = (me: string, branch: string) =>
   asMember(me, async (tx) => {
     const [plan] = await readPlans(tx, branch);
     if (!plan) throw new NotAllowed();
-    return { today: todayHere(), plan, prices: await readPrices(tx), settings: await readBillingSettings(tx), services: await servicesOf(tx, branch), waiting: await requests(tx).where("r.branch_id", "=", branch).execute(), answered: await answered(tx, branch) };
+    return { today: todayHere(), plan, prices: await readPrices(tx), settings: await readBillingSettings(tx), services: await servicesOf(tx, branch), waiting: await requests(tx).where("r.branch_id", "=", branch).execute(), answered: (await planRequests(tx, branch)).filter((r) => r.status !== "pending") };
   });
 export type Billing = Awaited<ReturnType<typeof readBilling>>;
 

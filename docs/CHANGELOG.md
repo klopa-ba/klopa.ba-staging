@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 32. All requests in one place (2026-12-24)
+
+- **Admin:** The page “Requests” now shows new shops and everything existing shops ask for: services, subscription and marketing. Those waiting for an answer come first, the answered ones are below.
+- **Admin:** You can choose new or existing shops, the type and the status, and search by shop, company, person or phone.
+- **Admin:** You accept and decline new shops on the same page. For the others, “Open and answer” leads to the page where the decision was made until now.
+- **Admin:** The number beside “Requests” in the menu now counts everything that waits for an answer, not only new shops.
+- **Admin:** For marketing, Klopa now remembers who asked, what exactly was requested, what was approved and who decided.
+
 ## 31. History of shop requests (2026-12-24)
 
 - **Admin:** “Shop services” shows for every request who asked and in which role, what was there before, what was requested, who decided and what was published in the end. Requests are no longer deleted, and replaced ones stay with the mark “Replaced”.

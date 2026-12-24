@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Svi zahtjevi na jednom mjestu", "All requests in one place"],
+    items: [
+      { area: "admin", bs: "Stranica „Zahtjevi” sada pokazuje nove objekte i sve što postojeći objekti traže: usluge, pretplatu i marketing. Prvo su oni koji čekaju odgovor, a ispod su riješeni.", en: "The page “Requests” now shows new shops and everything existing shops ask for: services, subscription and marketing. Those waiting for an answer come first, the answered ones are below." },
+      { area: "admin", bs: "Možete izabrati nove ili postojeće objekte, vrstu i status, i tražiti po objektu, firmi, osobi ili telefonu.", en: "You can choose new or existing shops, the type and the status, and search by shop, company, person or phone." },
+      { area: "admin", bs: "Nove objekte prihvatate i odbijate na istoj stranici. Kod ostalih „Otvori i odgovori” vodi na stranicu na kojoj se i do sada odlučivalo.", en: "You accept and decline new shops on the same page. For the others, “Open and answer” leads to the page where the decision was made until now." },
+      { area: "admin", bs: "Broj pored „Zahtjevi” u meniju sada broji sve što čeka odgovor, a ne samo nove objekte.", en: "The number beside “Requests” in the menu now counts everything that waits for an answer, not only new shops." },
+      { area: "admin", bs: "Kod marketinga se od sada pamti ko je tražio, šta je tačno traženo, šta je odobreno i ko je odlučio.", en: "For marketing, Klopa now remembers who asked, what exactly was requested, what was approved and who decided." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Historija zahtjeva objekata", "History of shop requests"],
     items: [
       { area: "admin", bs: "U „Uslugama objekta” za svaki zahtjev piše ko je tražio i u kojoj ulozi, šta je bilo, šta je traženo, ko je odlučio i šta je na kraju objavljeno. Zahtjevi se više ne brišu, a zamijenjeni ostaju s oznakom „Zamijenjen”.", en: "“Shop services” shows for every request who asked and in which role, what was there before, what was requested, who decided and what was published in the end. Requests are no longer deleted, and replaced ones stay with the mark “Replaced”." },

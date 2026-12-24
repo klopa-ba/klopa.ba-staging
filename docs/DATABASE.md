@@ -220,7 +220,7 @@ Buying and sending go only through `src/server/messages.ts`, which takes one mes
 | `ad_places` | For each kind of place: is it sold, how many positions, three prices | Admin. The owner sees the prices only through the app |
 | `ad_towns` | Own banner prices and own order of the rows of a town | Visitors only the order, Admin everything |
 | `ad_banners` | Text and look of banners. Without a shop it is Klopa's own | Visitors only those that are shown now, owner and manager their own, Admin |
-| `ad_campaigns` | Requests, and approved places with their time and position | The owner without Klopa's note, Admin |
+| `ad_campaigns` | Requests, and approved places with their time and position. Also who asked and answered, and the terms as `asked` and as `approved`, because the campaign itself may change later | The owner without Klopa's note, the people and the kept terms; Admin |
 | `ad_counts` | Views and clicks for each shop, day and kind. No persons | Owner and manager of the shop, Admin |
 | `ad_attempts` | Refused texts that advertise past Klopa | Admin, and the shop only answered ones |
 | `ad_blocks` | Shops whose marketing Klopa stopped | Owner and manager of the shop, Admin |

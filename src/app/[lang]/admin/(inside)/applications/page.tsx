@@ -1,38 +1,36 @@
 import Link from "next/link";
-import { translator, type Lang, type TextKey } from "@/i18n/texts";
+import { fitsRequest, readRequestFilter, REQUEST_STATUS, REQUEST_TYPES, SOURCES } from "@/core/requests";
+import { fill, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
-import { deleteApplicationAction } from "@/server/actions";
-import { listApplications } from "@/server/applications";
-import { ActionButton } from "@/ui/ActionButton";
-import { ApplicationLine } from "@/ui/ApplicationLine";
-import { Count, Empty, Pill, WorkTitle } from "@/ui/kit";
+import { readRequests } from "@/server/requests";
+import { Count, Empty, WorkTitle } from "@/ui/kit";
+import { RequestItem } from "@/ui/RequestItem";
+import { SearchForm } from "@/ui/SearchForm";
 
 export const instant = false; // private page: read fresh for each person
+type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+const FIRST = 30;
 
-/** Shops that applied with the form on the guest website. */
-export default async function ApplicationsPage({ params }: { params: Promise<{ lang: Lang }> }) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), { open, decided, types } = await listApplications(me.id);
-  const day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { dateStyle: "medium", timeZone: "Europe/Sarajevo" });
+/** All requests in one place: new shops, and what existing shops ask for. Waiting ones first. */
+export default async function RequestsPage({ params, searchParams }: Props) {
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), query = await searchParams, filter = readRequestFilter(query), { list, prices, types } = await readRequests(me.id);
+  const found = list.filter((r) => fitsRequest(r, filter)), open = found.filter((r) => r.status === "pending"), done = found.filter((r) => r.status !== "pending"), shown = query.all ? done : done.slice(0, FIRST);
+  const waiting = (from: (typeof SOURCES)[number]) => list.filter((r) => fitsRequest(r, { from, type: "", status: "open", q: "" })).length, both = !filter.status;
+  const more = new URLSearchParams(Object.entries({ ...filter, from: filter.from === "all" ? "" : filter.from, all: "1" }).filter(([, v]) => v));
+  const item = (r: (typeof list)[number]) => <RequestItem key={`${r.id}-${r.status}`} lang={lang} r={r} prices={prices} types={types} />;
   return (
     <>
-      <WorkTitle title={t("apply.list")} />
-      {open.length ? <section className="panel spaced attention"><h2 style={{ marginBottom: 8 }}>{t("admin.newOnes")} <Count n={open.length} /></h2>{open.map((a) => <ApplicationLine key={a.id} lang={lang} a={a} types={types} />)}</section>
-        : <Empty title={t("apply.none")} text="" />}
-      {decided.length > 0 && (
-        <section className="panel">
-          <h2 style={{ marginBottom: 8 }}>{t("apply.decided")}</h2>
-          {decided.map((a) => (
-            <div key={a.id} className="list-line wrap">
-              <div className="grow" style={{ minWidth: 190 }}>
-                {a.slug ? <Link href={`/shop/${a.slug}`} className="link strong">{a.name || a.shop}</Link> : <strong>{a.name || t("apply.cleared")}</strong>}<br />
-                <small>{[[a.city, a.owner, a.phone].filter(Boolean).join(", "), a.decided_at && day.format(a.decided_at), `${t("req.by")}: ${a.by ?? t("req.unknown")}`].filter(Boolean).join(" · ")}</small>
-                {a.status === "rejected" && !a.cleared_at && <><br /><small>{t("req.reason")}: {a.reason || t("req.unknown")}</small></>}
-              </div>
-              <Pill tone={a.status === "accepted" ? "green" : ""}>{t(`apply.${a.status}` as TextKey)}</Pill>
-              {a.cleared_at ? <small className="muted">{t("apply.clearedOn")} {day.format(a.cleared_at)}</small> : <ActionButton lang={lang} action={deleteApplicationAction} fields={{ id: a.id }} label="apply.delete" about={a.name} look="light small" ask={{ title: t("apply.delete"), text: t("apply.deleteAsk") }} said="done.deleted" />}
-            </div>
-          ))}
-        </section>
+      <WorkTitle title={t("apply.list")} sub={t("reqs.sub")} />
+      <SearchForm path="/applications" views={{ name: "from", label: t("reqs.source"), chosen: filter.from, usual: "all", options: SOURCES.map((id) => ({ id, text: `${t(`reqs.${id}`)}${waiting(id) ? ` (${waiting(id)})` : ""}` })) }}>
+        <input className="input grow" type="search" name="q" defaultValue={filter.q} placeholder={t("reqs.search")} aria-label={t("reqs.search")} />
+        {filter.from !== "new" && <select className="input" name="type" aria-label={t("reqs.allTypes")} defaultValue={filter.type}><option value="">{t("reqs.allTypes")}</option>{REQUEST_TYPES.map((id) => <option key={id} value={id}>{t(`reqs.type.${id}`)}</option>)}</select>}
+        <select className="input" name="status" aria-label={t("admin.filter")} defaultValue={filter.status}><option value="">{t("admin.allStatuses")}</option>{REQUEST_STATUS.map((id) => <option key={id} value={id}>{t(`reqs.${id}`)}</option>)}</select>
+      </SearchForm>
+      {!found.length ? <Empty title={t(list.length ? "reqs.none" : "apply.none")} text="" /> : (
+        <div className="stack">
+          {(open.length > 0 || both) && <section className={`panel ${open.length ? "attention" : ""}`}><h2 style={{ marginBottom: 8 }}>{t("reqs.open")} <Count n={open.length} /></h2>{open.map(item)}{!open.length && <p className="muted sm">{t("reqs.noneOpen")}</p>}</section>}
+          {done.length > 0 && <section className="panel"><h2 style={{ marginBottom: 8 }}>{t("reqs.done")}</h2>{shown.map(item)}{done.length > shown.length && <Link className="btn light block" href={`?${more}`} scroll={false}>{fill(t("crm.more"), { n: done.length - shown.length })}</Link>}</section>}
+        </div>
       )}
     </>
   );

@@ -9,7 +9,7 @@ const browser = vi.hoisted(() => ({ address: "1.1.1.1" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-real-ip": browser.address }), cookies: async () => ({ getAll: () => [] }) }));
 
-const { countApplications, deleteApplication, getApplication, listApplications, mayApply, rejectApplication, sendApplication, suggestPassword } = await import("@/server/applications");
+const { deleteApplication, getApplication, listApplications, mayApply, rejectApplication, sendApplication, suggestPassword } = await import("@/server/applications");
 const { createShop } = await import("@/server/manage-shops");
 const { NotAllowed } = await import("@/server/accounts");
 
@@ -35,7 +35,7 @@ describe("the form", () => {
   test("arrives once, also after a double tap, and only Admin sees it", async () => {
     await send();
     await send({ name: "KAFE proba" });
-    expect(await countApplications(admin)).toBe(1);
+    expect((await listApplications(admin)).open).toHaveLength(1);
     expect((await listApplications(owner)).open).toEqual([]);
     expect(await getApplication(owner, (await newest("Kafe Proba")).id)).toBeNull();
   });

@@ -8,7 +8,8 @@ import type { application } from "@/core/shop";
 import { asMember, asVisitor, systemDb } from "@/db";
 import { NotAllowed, writeLog } from "./accounts";
 import { allowed, visitorAddress } from "./limits";
-import { peopleOf } from "./request-history";
+import type { Tx } from "./menu";
+import { MOST, peopleOf } from "./request-history";
 
 const MAX_OPEN = 200;
 
@@ -40,21 +41,18 @@ export async function sendApplication(a: z.output<typeof application>) {
   }).onConflict((c) => c.doNothing()).execute();
 }
 
-/** New ones first, the oldest of them on top, because they wait the longest. Then the last 30 that were decided. */
-export const listApplications = (me: string) =>
-  asMember(me, async (db) => {
-    const all = db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").leftJoin("branches as b", "b.id", "a.branch_id")
-      .select(["a.id", "a.status", "a.name", "a.owner", "a.company", "a.phone", "a.address", "a.description", "a.types", "a.services", "a.listed", "a.created_at", "a.decided_at", "a.decided_by", "a.reason", "a.cleared_at", "c.name as city", "b.slug", "b.name as shop"]);
-    const decided = await all.where("a.status", "<>", "new").orderBy("a.decided_at", "desc").limit(30).execute(), person = await peopleOf(db, decided.map((a) => a.decided_by));
-    return {
-      open: await all.where("a.status", "=", "new").orderBy("a.created_at").execute(),
-      decided: decided.map((a) => ({ ...a, by: person(a.decided_by)?.name ?? null })),
-      types: await db.selectFrom("business_types").select(["id", "name_bs", "name_en"]).execute(),
-    };
-  });
-
-export const countApplications = (me: string) =>
-  asMember(me, async (db) => Number((await db.selectFrom("applications").select((e) => e.fn.countAll<string>().as("n")).where("status", "=", "new").executeTakeFirstOrThrow()).n));
+/** New ones first, the oldest of them on top, because they wait the longest. Then those that were decided. */
+export const listApplications = (me: string) => asMember(me, readApplications);
+export async function readApplications(db: Tx) {
+  const all = db.selectFrom("applications as a").innerJoin("cities as c", "c.id", "a.city_id").leftJoin("branches as b", "b.id", "a.branch_id")
+    .select(["a.id", "a.status", "a.name", "a.owner", "a.company", "a.phone", "a.address", "a.description", "a.types", "a.services", "a.listed", "a.created_at", "a.decided_at", "a.decided_by", "a.branch_id", "a.reason", "a.cleared_at", "c.name as city", "b.slug", "b.name as shop"]);
+  const decided = await all.where("a.status", "<>", "new").orderBy("a.decided_at", "desc").limit(MOST).execute(), person = await peopleOf(db, decided.map((a) => a.decided_by));
+  return {
+    open: await all.where("a.status", "=", "new").orderBy("a.created_at").execute(),
+    decided: decided.map((a) => ({ ...a, by: person(a.decided_by)?.name ?? null })),
+    types: await db.selectFrom("business_types").select(["id", "name_bs", "name_en"]).execute(),
+  };
+}
 
 /** A new application, to fill in the form for a new shop. */
 export const getApplication = (me: string, id: string) =>

@@ -2,6 +2,10 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 28. Safer forms (2026-12-24)
+
+- **Guests:** Fixed: if you press a button before the page has loaded, the password and other details can no longer end up in the web address.
+
 ## 27. New look, fifth part: Admin (2026-12-24)
 
 - **Admin:** Tables are calmer: “Block” and “Send” in the rows are no longer red boxes. Red stays for the main button of a page.

@@ -4,6 +4,13 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-24",
+    title: ["Sigurniji obrasci", "Safer forms"],
+    items: [
+      { area: "web", bs: "Popravljeno: ako pritisnete dugme prije nego što se stranica učita, lozinka i drugi podaci više ne mogu završiti u web adresi.", en: "Fixed: if you press a button before the page has loaded, the password and other details can no longer end up in the web address." },
+    ],
+  },
+  {
+    date: "2026-12-24",
     title: ["Novi izgled, peti dio: Admin", "New look, fifth part: Admin"],
     items: [
       { area: "admin", bs: "Tabele su mirnije: „Blokiraj” i „Pošalji” u redovima više nisu crvena polja. Crveno ostaje za glavno dugme na stranici.", en: "Tables are calmer: “Block” and “Send” in the rows are no longer red boxes. Red stays for the main button of a page." },

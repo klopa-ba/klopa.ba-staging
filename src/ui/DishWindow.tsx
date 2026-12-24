@@ -43,7 +43,7 @@ export function DishWindow({ lang, dish: d, groups, color, order, onClose }: Pro
     );
   return (
     <Modal lang={lang} title={say(lang, d)} onClose={onClose}>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); order.onPut({ dish: d.id, qty, choices, without, note: note.trim() }); }}>
+      <form method="post" className="form" onSubmit={(e) => { e.preventDefault(); order.onPut({ dish: d.id, qty, choices, without, note: note.trim() }); }}>
         {about}
         {mine.map((g) => (
           <fieldset key={g.id} className="option-group">

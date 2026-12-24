@@ -36,7 +36,7 @@ export function NewMessage({ lang, shop, left, counts, codes, open, owner }: New
   const send = () => run(sendMessageAction, { branch: shop.id, once: asking!, who: m.who, msgTitle: title, msgText: text, msgCode: code }, () => { setAsking(undefined); setM(EMPTY); toast(fill(t("msg.done"), { n: who })); router.refresh(); });
   return (
     <div className="stack">
-      <form className="panel stack" onSubmit={check} noValidate>
+      <form method="post" className="panel stack" onSubmit={check} noValidate>
         <h2>{t("msg.new")}</h2>
         <fieldset className="stack tight"><legend className="label">{t("msg.who")}</legend><div className="radio-cards">{AUDIENCES.map((k) => (
           <label key={k} className="radio-card"><input type="radio" name="who" value={k} checked={m.who === k} onChange={() => change({ who: k })} /><span><strong>{t(`msg.who.${k}`)} ({counts[k]})</strong><br /><small>{t(`msg.hint.${k}`)}</small></span></label>
@@ -70,7 +70,7 @@ export function BuyMessages({ lang, branch, left, prices, open }: { lang: Lang; 
   const more = ok ? better(prices, n) : undefined, named = plural(lang, n, "messages"), total = ok ? totalPrice(prices, n) : 0;
   const buy = () => run(buyMessagesAction, { branch, once: asking!, howMany: String(n), price: String(total) }, () => { setAsking(undefined); toast(fill(t("msg.bought"), { n: named })); router.refresh(); });
   return (
-    <form className="panel stack" onSubmit={(e) => { e.preventDefault(); if (ok) setAsking(newId()); }} noValidate>
+    <form method="post" className="panel stack" onSubmit={(e) => { e.preventDefault(); if (ok) setAsking(newId()); }} noValidate>
       {head}
       <Field label={t("msg.howMany")} name="howMany" type="number" inputMode="numeric" min={1} max={MESSAGE_MAX} value={typed} onChange={(e) => setTyped(e.target.value)} />
       <div><p className="label">{t("msg.priceList")}</p><div className="price-list">{prices.map((p, i) => (

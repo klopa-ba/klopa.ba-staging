@@ -46,7 +46,7 @@ export function Entry({ lang, branch, menu, daily, groups, tables, orders, servi
   return (
     <>
       <WorkTitle title={t("entry.title")} sub={t("entry.sub")} />
-      <form className="entry" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <form method="post" className="entry" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <div className="stack">
           <section className="panel stack">{services.length > 1 && <Choice label={t("order.type")} chosen={type} options={services.map((s) => ({ id: s, text: t(WAYS[s][0]), icon: WAYS[s][1] }))} onPick={(id) => { setType(id as Channel); setWrong(""); }} />}<div className="field-row">
             {type === "tables" && <div className="field"><label htmlFor="entry-table">{t("table.one")}</label><select id="entry-table" value={table} onChange={(e) => setTable(e.target.value)}>{tables.map((x) => <option key={x.id} value={x.id}>{fill(t("table.n"), { n: x.name })}{x.area && `, ${x.area}`}</option>)}</select></div>}

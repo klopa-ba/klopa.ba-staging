@@ -35,7 +35,7 @@ export function ActionForm({ lang, action, button, look = "", children, classNam
   }, [result, keep, lang, said]);
   const submit = <button type="submit" className={`btn ${look}`} disabled={busy || Boolean(result.go)}>{t(button)}</button>;
   return (
-    <form ref={form} className={className} onSubmit={(e) => {
+    <form ref={form} method="post" className={className} onSubmit={(e) => {
       e.preventDefault();
       const data = new FormData(e.currentTarget);
       startTransition(() => send(data));

@@ -41,7 +41,7 @@ function Form({ lang, button, block, beside, onSend, children }: { lang: Lang; b
     start(async () => { setWrong(undefined); setWrong((await onSend(data)).error); });
   };
   const submit = <button type="submit" className={`btn ${block ? "block" : ""}`} disabled={busy}>{t(button)}</button>;
-  return <form className="stack" noValidate onSubmit={send}>{children}{wrong && <p className="form-error" role="alert">{t(wrong)}</p>}{block ? submit : <div className="modal-foot">{beside}{submit}</div>}</form>;
+  return <form method="post" className="stack" noValidate onSubmit={send}>{children}{wrong && <p className="form-error" role="alert">{t(wrong)}</p>}{block ? submit : <div className="modal-foot">{beside}{submit}</div>}</form>;
 }
 
 /** Email, then the code, and the first time also the name and phone. The first step is a part of the page or a window. */

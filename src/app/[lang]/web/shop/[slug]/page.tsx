@@ -32,7 +32,7 @@ import { OfferStrip } from "@/ui/Promos";
 import { SignInButton } from "@/ui/SignIn";
 import { StampCard, StampInvite } from "@/ui/StampCard";
 import { TableBar } from "@/ui/TableBar";
-import { WayPicker, type Way } from "@/ui/WayPicker";
+import type { Way } from "@/ui/WayPicker";
 import { ZoneTable } from "@/ui/Zones";
 import { ZonesMap } from "@/ui/ZonesMap";
 
@@ -88,7 +88,6 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
         {table && <TableBar lang={lang} state={table} />}
         <BookBox lang={lang} shop={shop} box={box} />
         {shop.menu.length + shop.daily.length > 0 && <LangPick lang={lang} shop={shop} />}
-        {online && <WayPicker lang={lang} ways={ways} />}
         <OfferStrip lang={lang} shop={{ slug: shop.slug, name: shop.name }} table={Boolean(table)} ways={online ? ways : []} tables={shop.services.includes("tables")} free={online && rides && !(here && !zone) ? free : null} codes={offers.codes} notice={offers.notice && worksFor(offers.notice.place, online ? "pickup" : "tables") ? (lang === "en" ? offers.notice.text_en || offers.notice.text_bs : offers.notice.text_bs || offers.notice.text_en) : ""} />
         {!table && loyal}
         <div className="mix-catalog">

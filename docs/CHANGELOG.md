@@ -2,6 +2,10 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 45. A simpler shop page (2026-12-25)
+
+- **Guests:** Choose delivery or pickup in the cart. Delivery zones now appear directly on the shop page map, without opening a window.
+
 ## 44. The bell opens a small window (2026-12-25)
 
 - **Guests:** A click on the bell opens a small window with the last 8 notifications. At the bottom is the button “See all notifications”.

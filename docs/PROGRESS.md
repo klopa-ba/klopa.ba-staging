@@ -43,7 +43,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-SHOP-8 | Daily offer page | 2 | Done | Done |  |
 | C-SHOP-9 | Share the shop | 2 | Done | Done |  |
 | C-SHOP-10 | Closed or paused | 2 | Done | Done |  |
-| C-SHOP-11 | Delivery zones | 6 | Done | Done |  |
+| C-SHOP-11 | Delivery zones | 6 | Done | Done | At the owners' request, the map is on the shop page instead of in a window. |
 | C-SHOP-12 | Reviews | 8 | Done | Done |  |
 | C-SHOP-13 | Public promo codes | 8 | Done | Done |  |
 | C-DISH-1 | Dish window | 2 | Done | Done |  |
@@ -54,7 +54,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-DISH-6 | Add to cart | 4 | Done | Done |  |
 | C-CART-1 | Cart | 4 | Done | Done |  |
 | C-CART-2 | Change quantity, empty the cart | 4 | Done | Done |  |
-| C-CART-3 | Delivery or pickup | 5 | Done | Done |  |
+| C-CART-3 | Delivery or pickup | 5 | Done | Done | At the owners' request, the choice is only in the cart, not before the menu on the shop page. |
 | C-CART-4 | Promo code | 8 | Done | Done |  |
 | C-CART-5 | Use a loyalty reward | 8 | Done | Done |  |
 | C-CHECKOUT-1 | One-page order | 5 | Done | Done |  |

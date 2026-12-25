@@ -7,6 +7,13 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Jednostavnija stranica objekta", "A simpler shop page"],
+    items: [
+      { area: "web", bs: "Dostavu ili preuzimanje birate u korpi. Na stranici objekta zone dostave sada se vide odmah na karti, bez otvaranja prozora.", en: "Choose delivery or pickup in the cart. Delivery zones now appear directly on the shop page map, without opening a window." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Zvonce otvara prozorčić", "The bell opens a small window"],
     items: [
       { area: "web", bs: "Klik na zvonce otvara prozorčić sa zadnjih 8 obavještenja. Na dnu je dugme „Pogledaj sva obavještenja”.", en: "A click on the bell opens a small window with the last 8 notifications. At the bottom is the button “See all notifications”." },

@@ -32,7 +32,7 @@
 | C-SHOP-8 | Daily offer page | Dishes by weekday for one shop. Today's dishes are also on the shop page. | 2 | `Pages.customer.daily` |
 | C-SHOP-9 | Share the shop | Shares or copies the link. | 2 | `Actions.shareVenue` |
 | C-SHOP-10 | Closed or paused | The shop, or one service, can be paused. The guest sees why ordering is off. | 2 | `Pages.customer.venue` |
-| C-SHOP-11 | Delivery zones | Price, minimum and time of each zone. The guest's own zone is marked. Real map in a window. | 6 | `Actions.geoView` |
+| C-SHOP-11 | Delivery zones | Price, minimum and time of each zone. The guest's own zone is marked. Real map inside the shop page. | 6 | `Actions.geoView` |
 | C-SHOP-12 | Reviews | The latest reviews. | 8 | `Pages.customer.venue` |
 | C-SHOP-13 | Public promo codes | Codes that the shop shows. One tap puts the code in the cart. | 8 | `Actions.useCode` |
 

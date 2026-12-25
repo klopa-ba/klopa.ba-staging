@@ -1,4 +1,5 @@
 /* Everything a guest passes on the way to an order: page of a shop, dish, cart, table, tracking. */
+.venue-zones-map .live-street-map { height: clamp(240px, 36vh, 400px); }
 
 /* ---- Page of a shop: one width from top to bottom, and the menu comes sooner ---- */
 .venue-hero .cover { height: 150px; border-radius: 20px; }

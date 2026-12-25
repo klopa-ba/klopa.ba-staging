@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { Kysely, PGliteDialect } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { dayPlus, localTime, moment } from "@/core/hours";
+import { sameDish } from "@/core/reports";
 import { readChoice, tapShop } from "@/core/together";
 import { migrate, seed } from "../scripts/local-db";
 import { seedAccounts } from "../scripts/seed-accounts";
@@ -70,6 +71,28 @@ describe("the dashboard of an owner", () => {
     expect(d.shops.map((s) => s.id)).toEqual([PANONIKA]);
     expect(d).toMatchObject({ all: false, days: 14, total: { today: { n: 1, value: 2000 }, now: { n: 2, value: 4500 } } });
   });
+  test("four shops: the second and the fourth together, with the same report as each of them", async () => {
+    await fill();
+    const TWO = randomUUID(), FOUR = randomUUID();
+    for (const [id, slug] of [[TWO, "roma-2"], [FOUR, "roma-4"]]) {
+      await db.query("insert into branches (id, business_id, city_id, slug, name, address, phone, status) select $1, business_id, city_id, $2, $2, address, phone, status from branches where id = $3", [id, slug, ROMA]);
+      await reports(id, true);
+      await db.query("insert into shop_counts (branch_id, day, what, n) values ($1, $2, 'menu', 10), ($1, $2, 'qr', 4)", [id, dayPlus(TODAY, -1)]);
+    }
+    await add(TWO, 1, 1100); await add(TWO, 8, 600); await add(FOUR, 1, 2200, "tables"); await add(FOUR, 2, 900, "pickup", "rejected"); await add(FOUR, 0, 300);
+    const d = (await readTogether(owner(), { shops: "roma-2,roma-4" }))!, each = await Promise.all([TWO, FOUR].map((id) => readReport(owner(), id, 7, "")));
+    expect(d.mine).toHaveLength(4);
+    expect(d.shops.map((s) => [s.slug, s.now.value, s.visits])).toEqual([["roma-2", 1100, 10], ["roma-4", 2200, 10]]);
+    const both = (of: (r: (typeof each)[number]) => number) => of(each[0]) + of(each[1]);
+    expect(d.report!.now).toMatchObject({ n: both((r) => r.now.n), revenue: both((r) => r.now.revenue), lost: 1, byGuests: both((r) => r.now.byGuests), average: 1650 });
+    expect(d.report!.now.revenue).toBe(d.total.now.value);
+    expect(d.report!.slots.map((x) => x.value)).toEqual(each[0].slots.map((x, i) => x.value + each[1].slots[i].value));
+    expect(d.report!.visits).toEqual({ menu: 20, qr: 8 });
+    await reports(FOUR, false); await db.query("delete from shop_billing where branch_id = $1", [FOUR]);
+    const less = (await readTogether(owner(), { shops: "roma-2,roma-4" }))!;
+    expect([less.report!.now.revenue, less.report!.visits.menu, less.total.today.value]).toEqual([1100, 10, 300]); // earlier days only with the service
+    expect((await readTogether(owner(), { shops: "roma-4" }))!.report).toBeNull();
+  });
   test("never reads a shop of somebody else, whatever the address says", async () => {
     await fill();
     const { rows: [han] } = await db.query<{ slug: string }>("select slug from branches where id = $1", [HAN]);
@@ -99,6 +122,11 @@ test("seven shops: all, or only two of them", () => {
   expect(readChoice(mine, { shops: two.join(","), days: "30" })).toEqual({ chosen: [{ slug: "b" }, { slug: "f" }], all: false, days: 30 });
   expect([tapShop(["b"], "b", all), tapShop(["a", "b", "c", "d", "e", "f"], "g", all)]).toEqual([[], []]); // none and all are the same: everything
   expect(readChoice(mine, { shops: ["a"], days: "5" })).toMatchObject({ all: true, days: 7 });
+});
+
+test("dishes with the same name in several shops count as one", () => {
+  const dish = (id: string, name_bs: string, qty: number) => ({ dish: id, name_bs, name_en: name_bs, qty, value: qty * 100, was: 1 });
+  expect(sameDish([dish("a", "Margarita", 2), dish("b", "Čaj", 1), dish("c", " margarita", 3)])).toEqual([{ ...dish("a", "Margarita", 5), was: 2 }, dish("b", "Čaj", 1)]);
 });
 
 describe("companies in Admin", () => {

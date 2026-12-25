@@ -2,10 +2,11 @@ import "server-only";
 import { sql } from "kysely";
 import { dayPlus, localTime, moment } from "@/core/hours";
 import { CHANNELS, CLOSED, type Channel } from "@/core/orders";
-import { periodOf } from "@/core/reports";
+import { periodOf, report, sameDish } from "@/core/reports";
 import { readChoice, together, type ShopNumbers } from "@/core/together";
 import { asMember } from "@/db";
 import { closeByTime } from "./orders";
+import { readRows } from "./reports";
 
 /* The small dashboard on "Moji objekti". It adds the same orders that the first page and the reports of each shop show. */
 
@@ -34,7 +35,11 @@ export const readTogether = (me: string, query: { shops?: unknown; days?: unknow
         parts: CHANNELS.flatMap((channel) => { const r = list.find((x) => x.channel === channel); return r ? [{ channel, today: { n: Number(r.today_n), value: Number(r.today_value) }, now: { n: Number(r.now_n), value: Number(r.now_value) }, was: { n: Number(r.was_n), value: Number(r.was_value) } }] : []; }) };
       return { ...s, numbers };
     });
-    return { mine: mine.map(({ slug, name }) => ({ slug, name })), all, days, from: p.from, to: dayPlus(p.to, -1), firms: new Set(mine.map((s) => s.firm)).size,
-      total: together(shops.map((s) => s.numbers)), shops: shops.map(({ numbers, ...s }) => ({ ...s, ...together([numbers]) })) };
+    // The parts of the report, for the shops with that service.
+    const past = chosen.filter((s) => s.reports), found = past.length ? await readRows(tx, past.map((s) => s.id), p, "") : null;
+    const whole = found && report(found.list, past.length > 1 ? sameDish(found.pieces) : found.pieces, p);
+    const visits = (id?: string) => ({ menu: found?.visits("menu", id) ?? 0, qr: found?.visits("qr", id) ?? 0 });
+    return { report: whole && { now: whole.now, before: whole.before, slots: whole.slots, heat: whole.heat, dishes: whole.dishes.slice(0, 10), visits: visits() }, mine: mine.map(({ slug, name }) => ({ slug, name })), all, days, from: p.from, to: dayPlus(p.to, -1), firms: new Set(mine.map((s) => s.firm)).size,
+      total: together(shops.map((s) => s.numbers)), shops: shops.map(({ numbers, ...s }) => ({ ...s, ...together([numbers]), visits: visits(s.id).menu })) };
   });
 export type Together = NonNullable<Awaited<ReturnType<typeof readTogether>>>;

@@ -2,6 +2,11 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 43. Choice of shops and a combined report (2026-12-25)
+
+- **Business:** On the page “My shops” you now choose shops with tick boxes. Tick all or only some, e.g. the second and the fourth, and all numbers are the total of the ticked ones.
+- **Business:** For the chosen shops together you also see sales by day or hour, when orders come in, the top 10 dishes and menu visits. A shop needs the service “Reports” for this.
+
 ## 42. Change suggestions in a table (2026-12-25)
 
 - **Admin:** The page “Suggestions” is now a table with columns: number, suggestion, side, type, priority, status and who sent it. The button “Details” opens the rest, and every row still has its tick box.

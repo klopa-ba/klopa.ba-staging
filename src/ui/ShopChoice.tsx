@@ -3,8 +3,7 @@ import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { REPORT_DAYS } from "@/core/reports";
 import { tapShop } from "@/core/together";
-import { translator, type Lang } from "@/i18n/texts";
-import { Chip } from "./Chip";
+import { fill, translator, type Lang } from "@/i18n/texts";
 import { Choice } from "./Segment";
 
 /** Which shops and which days are added up. Both stay in one web address, so one does not undo the other. */
@@ -17,9 +16,12 @@ export function ShopChoice({ lang, shops, chosen, days, part }: { lang: Lang; sh
   });
   if (part === "days") return <Choice label={t("loy.period")} chosen={String(now.days)} options={REPORT_DAYS.map((d) => ({ id: String(d), text: t(`rep.days${d}`) }))} onPick={(id) => go({ ...now, days: Number(id) })} />;
   return (
-    <div className="chips spaced" role="group" aria-label={t("tog.choose")} aria-busy={busy}>
-      <Chip on={!now.chosen.length} onClick={() => go({ ...now, chosen: [] })}>{t("tog.all")}</Chip>
-      {shops.map((s) => <Chip key={s.slug} on={now.chosen.includes(s.slug)} onClick={() => go({ ...now, chosen: tapShop(now.chosen, s.slug, shops.map((x) => x.slug)) })}>{s.name}</Chip>)}
-    </div>
+    <section className="panel tog-choice" aria-busy={busy}>
+      <div className="panel-head wrap"><div><h2>{t("tog.choose")}</h2><p>{t("tog.chooseText")}</p></div><strong className="num" role="status">{fill(t("tog.chosen"), { a: now.chosen.length || shops.length, b: shops.length })}</strong></div>
+      <div className="tog-shops" role="group" aria-label={t("tog.choose")}>
+        <label className="check"><input type="checkbox" checked={!now.chosen.length} onChange={() => go({ ...now, chosen: [] })} />{t("tog.all")}</label>
+        {shops.map((s) => <label key={s.slug} className="check"><input type="checkbox" checked={now.chosen.includes(s.slug)} onChange={() => go({ ...now, chosen: tapShop(now.chosen, s.slug, shops.map((x) => x.slug)) })} />{s.name}</label>)}
+      </div>
+    </section>
   );
 }

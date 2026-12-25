@@ -7,6 +7,14 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Izbor objekata i zajednički izvještaj", "Choice of shops and a combined report"],
+    items: [
+      { area: "business", bs: "Na stranici „Moji objekti” objekti se sada biraju kućicama. Označite sve ili samo neke, npr. drugi i četvrti, i svi brojevi su zbir označenih.", en: "On the page “My shops” you now choose shops with tick boxes. Tick all or only some, e.g. the second and the fourth, and all numbers are the total of the ticked ones." },
+      { area: "business", bs: "Za izabrane objekte zajedno vide se i promet po danima ili satima, kada stižu narudžbe, top 10 jela i posjete menija. Objekat za to treba uslugu „Izvještaji”.", en: "For the chosen shops together you also see sales by day or hour, when orders come in, the top 10 dishes and menu visits. A shop needs the service “Reports” for this." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Prijedlozi izmjena u tabeli", "Change suggestions in a table"],
     items: [
       { area: "admin", bs: "Stranica „Prijedlozi” je sada tabela s kolonama: broj, prijedlog, strana, vrsta, prioritet, status i ko ga je poslao. Dugme „Detalji” otvara sve ostalo, a kućice za označavanje su ostale u svakom redu.", en: "The page “Suggestions” is now a table with columns: number, suggestion, side, type, priority, status and who sent it. The button “Details” opens the rest, and every row still has its tick box." },

@@ -43,7 +43,7 @@ const Panel = ({ title, sub, look = "", children }: { title: string; sub?: strin
 const Line = ({ name, value, strong }: { name: string; value: ReactNode; strong?: boolean }) => <div className="list-line"><span className="grow">{strong ? <strong>{name}</strong> : name}</span>{strong ? <strong className="num">{value}</strong> : <span className="num">{value}</span>}</div>;
 
 /** Sales of each day or hour, stacked by service. The pale bar behind shows the period before. */
-function StackedBars({ lang, slots, only }: { lang: Lang; slots: Slot[]; only: Channel | "" }) {
+export function StackedBars({ lang, slots, only }: { lang: Lang; slots: Slot[]; only: Channel | "" }) {
   const t = translator(lang), max = niceMax(Math.max(100, ...slots.map((s) => Math.max(s.value, s.was)))), every = Math.ceil(slots.length / 10), top = slots.reduce((best, s, i) => (s.value > slots[best].value ? i : best), 0), high = (x: number) => ({ height: `${(x / max) * 100}%` });
   return (
     <>
@@ -71,7 +71,7 @@ function StackedBars({ lang, slots, only }: { lang: Lang; slots: Slot[]; only: C
 }
 
 /** Weekday and hour: darker means more orders. */
-function Heat({ lang, heat }: { lang: Lang; heat: ReportView["heat"] }) {
+export function Heat({ lang, heat }: { lang: Lang; heat: ReportView["heat"] }) {
   const t = translator(lang);
   return (
     <>

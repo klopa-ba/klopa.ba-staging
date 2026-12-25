@@ -113,6 +113,12 @@ function findings(done: Row[], slots: Slot[], channels: { channel: Channel; valu
   return out;
 }
 
+/** Every shop has its own menu. For several shops together, dishes with the same name count as one. */
+export function sameDish(sold: Sold[]): Sold[] {
+  const one = new Map<string, Sold>();
+  for (const s of sold) { const key = s.name_bs.trim().toLowerCase(), x = one.get(key); one.set(key, x ? { ...x, qty: x.qty + s.qty, value: x.value + s.value, was: x.was + s.was } : s); }
+  return [...one.values()];
+}
 /** The dishes on the menu that sell worst, for a new price or for taking them off. */
 export const slowest = (menu: Dish[], sold: Sold[], n = 5) => menu.map((d) => ({ ...d, qty: sold.find((s) => s.dish === d.id)?.qty ?? 0 })).sort((a, b) => a.qty - b.qty).slice(0, n);
 /** Sales of each category of today's menu. Dishes that were deleted belong to none. */

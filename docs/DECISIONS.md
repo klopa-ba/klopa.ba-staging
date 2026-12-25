@@ -145,6 +145,7 @@ All from 21 December 2026.
 | The shop delivers in a zone only when it is switched on **and** drawn on the published map | A price alone is only preparation. Switching off keeps the price and the border |
 | A zone that is off is not replaced by the larger zone around it | Whoever switches off a zone wants no delivery there, not delivery at another price |
 | Shops are grouped by `business_id`, never by a name or an owner | Two companies may have the same name, and one owner may have several companies. Each keeps its own invoices |
+| The combined report on "Moji objekti" adds dishes with the same name | Every shop has its own menu, so the same pizza is a different dish in each of them |
 | "Moji objekti" shows today for every shop, but earlier days only for shops with the service "Reports" | Earlier days are what that paid service sells. Showing them free for all would give it away. Confirmed by the owners on 24 December 2026 |
 | "Value of completed orders" and "Confirmed payments" are two numbers | Guests at a table pay at the shop's own till, so Klopa knows the value of the order but not whether it was paid |
 | Contacts with a shop extend the notes that were already there. They are never deleted, and every Admin can take one over | One place for everything about a shop. A mistake is marked “Pogrešan unos”, so the history stays reliable |

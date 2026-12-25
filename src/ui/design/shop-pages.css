@@ -122,6 +122,11 @@
 @media (max-width: 900px) { .to-form { display: inline-flex; } }
 
 /* ---- Moji objekti: the numbers of several shops ---- */
+.tog-choice { margin-bottom: 20px; }
+.tog-shops { display: flex; flex-wrap: wrap; gap: 8px; }
+.tog-shops .check { min-height: 44px; padding: 6px 14px 6px 12px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line-strong); overflow-wrap: anywhere; }
+.tog-shops .check:hover { background: var(--tint); }
+.tog-shops .check:has(:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; }
 .tog-title { margin-bottom: var(--s3); }
 .tog-kpis .kpi { background: var(--tint-2); box-shadow: none; }
 tfoot :is(th, td) { font-weight: 700; border-top: 2px solid var(--line-strong); text-align: left; }

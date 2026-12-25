@@ -2,6 +2,12 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 44. The bell opens a small window (2026-12-25)
+
+- **Guests:** A click on the bell opens a small window with the last 8 notifications. At the bottom is the button “See all notifications”.
+- **Business:** A shop has the same window, separate for each shop. A click on a notification goes straight to the orders, reservations or reviews.
+- **Admin:** Admin has the same window. When there are more than 8 new ones, it says how many are left, and the number on the bell stays until you open all notifications.
+
 ## 43. Choice of shops and a combined report (2026-12-25)
 
 - **Business:** On the page “My shops” you now choose shops with tick boxes. Tick all or only some, e.g. the second and the fourth, and all numbers are the total of the ticked ones.

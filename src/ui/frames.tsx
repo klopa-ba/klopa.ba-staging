@@ -4,15 +4,15 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { googleKey } from "@/config/google";
 import { isMenuLang, MENU_LANG_COOKIE } from "@/core/languages";
-import { fill, translator, type Lang } from "@/i18n/texts";
+import { translator, type Lang } from "@/i18n/texts";
 import { getCustomer } from "@/server/access";
 import { readMyNews } from "@/server/customer-news";
 import { myPulse } from "@/server/customer-orders";
 import { englishIsOn } from "@/server/settings";
+import { Bell } from "./Bell";
 import { CartLink } from "./CartLink";
 import { CartButton, CustomerMenu, LiveOrders, SaidOut, TabBar, type Tab } from "./HeadParts";
-import { Icon } from "./Icon";
-import { Count, Logo } from "./kit";
+import { Logo } from "./kit";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { AfterGoogle, GoogleSwitch, SignInButton } from "./SignIn";
 
@@ -29,16 +29,16 @@ async function AskedLanguages({ lang }: { lang: Lang }) {
 const readHead = cache(async () => {
   await connection();
   const me = await getCustomer();
-  if (!me?.ready) return { me: null, half: me?.half, live: 0, version: "", news: 0 };
+  if (!me?.ready) return { me: null, half: me?.half, live: 0, version: "", news: 0, latest: 0 };
   const [pulse, news] = await Promise.all([myPulse(me.id), readMyNews(me)]);
-  return { me: { id: me.id, name: me.name, email: me.email, photo: me.photo }, half: undefined, ...pulse, news: news.filter((n) => n.fresh).length };
+  return { me: { id: me.id, name: me.name, email: me.email, photo: me.photo }, half: undefined, ...pulse, news: news.filter((n) => n.fresh).length, latest: news[0]?.at ?? 0 };
 });
 async function Tools({ lang, at }: { lang: Lang; at?: Place }) {
-  const t = translator(lang), { me, half, live, version, news } = await readHead(), n = at === "news" ? 0 : news, bell = n ? fill(t("feed.newN"), { n }) : t("feed.title");
+  const { me, half, live, version, news, latest } = await readHead();
   if (!me) return <SignInButton lang={lang} look="small light sign-in" icon half={half} />;
   return (
     <>
-      <Link href="/notifications" className={`icon-btn bell ${at === "news" ? "active" : ""}`} aria-label={bell} title={bell} aria-current={at === "news" ? "page" : undefined}><Icon name="bell" /><Count n={n} /></Link>
+      <Bell lang={lang} href="/notifications" active={at === "news"} n={news} latest={latest} />
       <CustomerMenu lang={lang} me={me} />
       {live > 0 && <LiveOrders version={version} />}
     </>

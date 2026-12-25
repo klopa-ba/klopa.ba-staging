@@ -7,6 +7,7 @@ import { acceptingAction, signOutAction } from "@/server/actions";
 import type { ShopFrame } from "@/server/shop-frame";
 import { AccountMenu } from "./AccountMenu";
 import { useAction } from "./ActionButton";
+import { Bell } from "./Bell";
 import { Icon, type IconName } from "./Icon";
 import { Count, Logo, Pill, STATUS_TONE } from "./kit";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -30,10 +31,7 @@ export function Workspace(props: Props) {
   const shops = props.portal === "business" ? props.shops : [], shop = shops.find((s) => s.slug === (slug ?? last)) ?? shops[0], asShop = props.portal === "business" && props.asShop, base = shop && `/${asShop ? "as" : "shop"}/${shop.slug}`;
   const inShop = segments[0] === "shop", at = asShop ? `${base}${segments[0] ? `/${segments[0]}` : ""}` : !inShop ? (segments[0] === "new" || segments[0] === "companies" ? "/shops" : segments[0] === "messages" ? "/marketing" : `/${segments[0] ?? ""}`) : shop ? `${base}${segments[2] ? `/${segments[2]}` : ""}` : "/shops";
   const page = asShop ? segments[0] ?? "" : inShop ? segments[2] ?? "" : "-", live = useLive(lang, (shop?.serves && (shop.orders || shop.books)) || shop?.drives ? shop.id : undefined, page), newOrders = live?.waiting ?? shop?.newOrders ?? 0, bookings = live?.bookings ?? shop?.waiting ?? 0;
-  // The bell is quiet as soon as the page was opened, until something newer arrives.
-  const news = props.portal === "admin" ? props.news : shop?.news ?? null, onNews = (props.portal === "admin" ? segments[0] : page) === "notifications", [heard, setHeard] = useState(0);
-  if (news && onNews && heard !== news.latest) setHeard(news.latest);
-  const unread = news && !onNews && heard !== news.latest ? news.n : 0, bell = unread ? fill(t("feed.newN"), { n: unread }) : t("feed.title");
+  const news = props.portal === "admin" ? props.news : shop?.news ?? null, onNews = (props.portal === "admin" ? segments[0] : page) === "notifications";
 
   const groups: Group[] = props.portal === "business" ? [
     { items: [
@@ -97,7 +95,7 @@ export function Workspace(props: Props) {
           <span className="grow" />
           {shop?.status === "active" && shop.sells && <Link className="btn small ink" href={`${base}/new`}><Icon name="plus" />{t("entry.title")}</Link>}
           {shop?.status === "active" && <a className="link hide-mobile" href={shop.link} target="_blank" rel="noopener">{t("services.asGuest")}</a>}
-          <div className="head-tools"><LanguageSwitch lang={lang} english={props.english} />{news && <Link href={shop ? `${base}/notifications` : "/notifications"} className={`icon-btn bell ${onNews ? "active" : ""}`} aria-label={bell} title={bell} aria-current={onNews ? "page" : undefined}><Icon name="bell" /><Count n={unread} /></Link>}<Account lang={lang} name={person} sub={role} /></div>
+          <div className="head-tools"><LanguageSwitch lang={lang} english={props.english} />{news && <Bell key={shop?.slug} lang={lang} href={shop ? `${base}/notifications` : "/notifications"} shop={shop?.slug} active={onNews} n={news.n} latest={news.latest} />}<Account lang={lang} name={person} sub={role} /></div>
         </header>
         <main className="work-body">
           {shop?.status === "pending" && <p className="notice amber" style={{ marginBottom: 16 }}>{t("shop.waiting")}</p>}

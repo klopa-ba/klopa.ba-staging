@@ -7,6 +7,15 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Zvonce otvara prozorčić", "The bell opens a small window"],
+    items: [
+      { area: "web", bs: "Klik na zvonce otvara prozorčić sa zadnjih 8 obavještenja. Na dnu je dugme „Pogledaj sva obavještenja”.", en: "A click on the bell opens a small window with the last 8 notifications. At the bottom is the button “See all notifications”." },
+      { area: "business", bs: "Isti prozorčić ima i objekat, za svaki objekat posebno. Klik na obavještenje vodi pravo na narudžbu, rezervaciju ili recenziju.", en: "A shop has the same window, separate for each shop. A click on a notification goes straight to the orders, reservations or reviews." },
+      { area: "admin", bs: "Isti prozorčić ima i Admin. Ako ima više od 8 novih, piše koliko ih još ima, a broj na zvoncu ostaje dok ne otvorite sva obavještenja.", en: "Admin has the same window. When there are more than 8 new ones, it says how many are left, and the number on the bell stays until you open all notifications." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Izbor objekata i zajednički izvještaj", "Choice of shops and a combined report"],
     items: [
       { area: "business", bs: "Na stranici „Moji objekti” objekti se sada biraju kućicama. Označite sve ili samo neke, npr. drugi i četvrti, i svi brojevi su zbir označenih.", en: "On the page “My shops” you now choose shops with tick boxes. Tick all or only some, e.g. the second and the fourth, and all numbers are the total of the ticked ones." },

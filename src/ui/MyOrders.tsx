@@ -16,9 +16,6 @@ import { orderDate } from "./order-text";
 const TONE: Record<Status, Tone> = { new: "amber", accepted: "blue", preparing: "blue", ready: "green", delivering: "blue", completed: "green", rejected: "red", unfulfilled: "red", cancelled: "", noshow: "red" };
 export const StatusPill = ({ lang, order: o }: { lang: Lang; order: Parameters<typeof outcomeOf>[0] & { status: Status; workflow: string } }) => <Pill tone={TONE[o.status]}>{translator(lang)(`col.${o.workflow === "simple" && ["accepted", "preparing", "ready", "delivering"].includes(o.status) ? "inprogress" : outcomeOf(o)}` as TextKey)}</Pill>;
 
-/** Why there was no food, in the words of the customer's language: what the shop wrote, or what went wrong on the side of the customer. */
-export const reasonText = (lang: Lang, o: { status?: string; reason: string | null; reasonText: string; issueType?: string | null }) => (o.issueType && o.issueType !== "other" ? translator(lang)(`ended.${o.issueType}` as TextKey) : o.reason && o.reason !== "other" ? [translator(lang)(`reject.${o.reason}` as TextKey), o.reasonText].filter(Boolean).join(": ") : o.reasonText);
-
 export function MyOrders({ lang, list }: { lang: Lang; list: MyOrder[] }) {
   const t = translator(lang), today = localTime(new Date()).day, live = list.filter((o) => isOpen(o.status)), past = list.filter((o) => !isOpen(o.status));
   const card = (o: MyOrder) => (

@@ -24,7 +24,7 @@ import { googleSetup, newFeedback, newReview, reviewReply, shopVisit } from "@/c
 import { changedSuggestion, handSuggestion, newSuggestion, suggestionComment, suggestionRef } from "@/core/suggestions";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
-import type { TextKey } from "@/i18n/texts";
+import { isLang, type TextKey } from "@/i18n/texts";
 import { rulesLine } from "@/ui/loyalty-text";
 import { getAdmin, getAdminPassword, getCustomer, getMember, getReadyCustomer } from "./access";
 import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
@@ -55,6 +55,7 @@ import { acceptOrder, addOrderNote, assignDriver, collectCash, failDelivery, fai
 import { allowAds, answerAttempt, saveWords } from "./guard";
 import { approveAd, askAd, countSeen, deleteOwnBanner, moveAd, moveRowOf, pauseAd, rejectAd, sameRows, saveAdPrices, saveAlertRules, saveAuto, saveCampaign, saveGuestTown, saveOwnBanner, stopAd, switchOwnBanner } from "./marketing";
 import { buyMessages, hideMessage, muteShop, saveMessagePrices, sendMessage, setBalance } from "./messages";
+import { readLatest, type LatestNews } from "./latest-news";
 import { markSeen } from "./overview";
 import { sendCase, sendComplaint, sendShopCase, stepCase, stepComplaint } from "./cases";
 import { countVisit, replyToReview, saveGoogle, sendFeedback, writeReview } from "./reviews";
@@ -312,6 +313,10 @@ export const deleteAddressAction = async (_: ActionResult, data: FormData) => ru
 export async function signOutCustomerAction(): Promise<ActionResult> {
   await signOut();
   return { go: "/?out=1" };
+}
+/** The window under the bell. Without refresh(), so the page below stays as it is. */
+export async function latestNewsAction(lang: unknown, shop: unknown): Promise<LatestNews | null> {
+  return readLatest((await headers()).get("host"), isLang(lang) ? lang : "bs", typeof shop === "string" ? shop.slice(0, 80) : "");
 }
 /** Without refresh(), so the marks "new" stay until the page is left. */
 export async function markMySeenAction(): Promise<void> {

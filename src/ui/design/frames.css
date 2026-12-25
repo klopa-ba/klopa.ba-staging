@@ -29,3 +29,21 @@
   .work-head > .btn { order: 3; }
   .work-head .lang-switch button { padding-inline: 7px; }
 }
+
+/* ---- The window under the bell ---- */
+.bell-wrap { position: relative; flex: none; }
+.bell-box { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 390px; max-height: min(600px, calc(100dvh - 130px)); display: flex; flex-direction: column; background: var(--paper); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-lg); font-size: var(--fs-sm); text-align: left; }
+.bell-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); font-size: 1rem; }
+.bell-head .icon-btn { box-shadow: none; }
+.bell-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px; scrollbar-width: thin; }
+.bell-list > p { margin: 0; padding: 24px 8px; text-align: center; }
+.bell-list .feed-main { padding: 10px 8px 2px; }
+.bell-list .feed-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.bell-list time { display: block; padding: 0 8px 10px 58px; color: var(--muted); font-size: var(--fs-xs); }
+.bell-foot { display: grid; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); text-align: center; }
+/* On a phone the window hangs from the whole head, so it never leaves the screen. */
+@media (max-width: 760px) {
+  .site-head .inner { position: relative; }
+  .bell-wrap { position: static; }
+  .bell-box { left: 12px; right: 12px; width: auto; max-height: calc(100dvh - 230px); }
+}

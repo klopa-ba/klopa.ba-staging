@@ -2,6 +2,8 @@
 
 `npm run check` runs everything below. GitHub runs the same, and the build, for every push (`.github/workflows`).
 
+Each test file has one database open at a time. `tests/setup.ts` closes the one before, because open databases once took 18 GB and GitHub stopped the tests. If a check on GitHub ends as "cancelled" after less than a minute, look at the memory first.
+
 | Test | Proves |
 |---|---|
 | `tests/access.test.ts` | The right portal opens for each address. The test password works. Every text has two languages |

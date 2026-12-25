@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseMoney } from "./menu";
-import { ADDRESS_KINDS, isBorder, MOST_POINTS, ZONES, type Point, type Rings, type Zone } from "./delivery";
+import { ADDRESS_KINDS, isBorder, MOST_POINTS, ZONES, type Point, type Rings, type ZoneNo, type ZonePrice } from "./delivery";
 
 /* What the server accepts for zones and addresses. Kept apart from delivery.ts, so the pages of guests stay small. */
 
@@ -18,13 +18,15 @@ export const zoneMap = z.object({
 const minutes = z.string().trim().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().max(120));
 /** An empty "free from" means never. */
 export const zonePrices = z.object({ branch: z.uuid() }).catchall(z.string().max(12)).transform((d, ctx) => {
-  const zones = ZONES.map((n): Zone | null => {
+  const zones = ZONES.map((n): ZonePrice | null => {
     const of = (name: string) => String(d[name + n] ?? "").trim(), fee = parseMoney(of("fee"), 3), min = parseMoney(of("min"), 4), time = minutes.safeParse(of("mins")), free = of("free") ? parseMoney(of("free"), 4) : null;
     return fee === null || min === null || !time.success || (of("free") !== "" && !free) ? null : { n, fee, min, minutes: time.data, free };
   });
   if (zones.some((x) => x === null)) { ctx.addIssue({ code: "custom", path: ["zones"], message: "zones" }); return z.NEVER; }
-  return { branch: d.branch as string, zones: zones as Zone[] };
+  return { branch: d.branch as string, zones: zones as ZonePrice[] };
 });
+
+export const zoneSwitch = z.object({ branch: z.uuid(), n: z.enum(["1", "2", "3"]).transform((x) => Number(x) as ZoneNo), on: z.enum(["true", "false"]).transform((x) => x === "true") });
 
 export const address = z.object({
   id: z.union([z.uuid(), z.literal("")]).default(""), kind: z.enum(ADDRESS_KINDS), label: text(0, 24).default(""), city: text(1, 40), address: text(4, 100), note: text(0, 160).default(""), pin,

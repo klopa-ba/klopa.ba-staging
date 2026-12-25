@@ -498,6 +498,7 @@ Who may do what: admin removes the map (DELETE, app_member); everybody reads the
 | `min_order` | integer | no | CHECK (((min_order >= 0) AND (min_order <= 999999))) |  |
 | `minutes` | integer | no | CHECK (((minutes >= 0) AND (minutes <= 120))) | The drive. It is added to the preparation time. |
 | `free_from` | integer | yes | CHECK (((free_from >= 1) AND (free_from <= 999999))) | Delivery is free from this amount. Empty: never. |
+| `enabled` | boolean | no |  | The shop delivers in a zone only when it is switched on and has a border on the published map. Prices are kept while it is off. |
 
 Who may do what: everybody reads the prices of shops that deliver (SELECT, anon, authenticated); manager adds zone prices (INSERT, app_member); manager changes zone prices (UPDATE, app_member); staff read zone prices (SELECT, app_member).
 
@@ -1075,9 +1076,9 @@ END); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <>
 CASE
     WHEN (channel = 'delivery'::text) THEN ((length(address) >= 4) AND (zone IS NOT NULL) AND (lat IS NOT NULL) AND (lng IS NOT NULL))
     ELSE ((address = ''::text) AND (zone IS NULL) AND (fee = 0) AND (driver = ''::text) AND (failed = ''::text) AND (status <> 'delivering'::text))
-END); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))); CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'delivering'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text, 'noshow'::text]))) |  |
-| `reason` | text | yes | CHECK ((reason = ANY (ARRAY['missing'::text, 'zone'::text, 'busy'::text, 'closing'::text, 'other'::text]))) |  |
-| `reason_text` | text | no | CHECK ((length(reason_text) <= 200)) |  |
+END); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))); CHECK ((status = ANY (ARRAY['new'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'delivering'::text, 'completed'::text, 'rejected'::text, 'unfulfilled'::text, 'cancelled'::text, 'noshow'::text]))); CHECK (((status <> 'unfulfilled'::text) OR ((reason IS NOT NULL) AND ((reason <> 'other'::text) OR (length(TRIM(BOTH FROM reason_text)) >= 3))))) | rejected: the shop said no to a new order. unfulfilled: the shop accepted it but could not do it. noshow: the customer did not take it or did not pay. cancelled: by the customer, before the shop answered. |
+| `reason` | text | yes | CHECK ((reason = ANY (ARRAY['missing'::text, 'zone'::text, 'busy'::text, 'closing'::text, 'delivery'::text, 'other'::text]))); CHECK (((status <> 'unfulfilled'::text) OR ((reason IS NOT NULL) AND ((reason <> 'other'::text) OR (length(TRIM(BOTH FROM reason_text)) >= 3))))) | Why the shop declined or did not fulfil the order. The customer sees it. |
+| `reason_text` | text | no | CHECK ((length(reason_text) <= 200)); CHECK (((status <> 'unfulfilled'::text) OR ((reason IS NOT NULL) AND ((reason <> 'other'::text) OR (length(TRIM(BOTH FROM reason_text)) >= 3))))) |  |
 | `issue` | text | no | CHECK ((length(issue) <= 200)) | What the staff wrote when a completed order did not reach the guest. |
 | `total` | integer | no | CHECK ((change_from >= total)); CHECK (((fee >= 0) AND (fee <= total))); CHECK ((total >= 0)) | In feninga. A copy: later changes of the menu do not change old orders. |
 | `prep` | integer | yes | CHECK (((prep >= 1) AND (prep <= 600))) |  |
@@ -1097,7 +1098,7 @@ END); CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <>
 | `scheduled_at` | timestamp with time zone | yes |  | The customer wants the food at this time. Empty: as soon as possible. |
 | `change_from` | integer | yes | CHECK ((change_from >= total)) | The banknote that the customer will pay with, in feninga. |
 | `missing` | uuid[] | no |  | Dishes that ran out, when the shop declined the order because of them. |
-| `issue_type` | text | yes | CHECK ((issue_type = ANY (ARRAY['noAnswer'::text, 'wrongAddress'::text, 'refused'::text, 'payment'::text, 'other'::text]))) |  |
+| `issue_type` | text | yes | CHECK ((issue_type = ANY (ARRAY['noAnswer'::text, 'absent'::text, 'wrongAddress'::text, 'refused'::text, 'payment'::text, 'other'::text]))) | What went wrong with the customer. The customer sees the kind, but not the text in "issue". |
 | `paid_at` | timestamp with time zone | yes | CHECK (((paid_at IS NULL) OR ((status = 'completed'::text) AND (channel <> 'tables'::text)))) | When the staff confirmed the money of a pickup order. Klopa does not know who paid at a table. |
 | `paid_by` | uuid | yes | FOREIGN KEY (paid_by) REFERENCES users(id) ON DELETE SET NULL |  |
 | `address` | text | no | CHECK ((length(address) <= 160)); CHECK (

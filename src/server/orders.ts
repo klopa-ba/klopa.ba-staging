@@ -7,13 +7,13 @@ import type { Allergen } from "@/core/menu";
 import { cutOf, feeWith, type Deal } from "@/core/codes";
 import { zoneAt, type Zone } from "@/core/delivery";
 import type { driverName, failedDelivery } from "@/core/delivery-input";
-import type { accepting, lateLimit, orderAccept, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, qrRules, screens, sound, staffOrder, timedSwitch, unpaid, workflow } from "@/core/order-input";
+import type { accepting, lateLimit, orderAccept, orderFail, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, qrRules, screens, sound, staffOrder, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import {
   canReject, CLOSED, DEFAULT_ORDER_RULES, isOpen, nextStep, PAGE, priceLine,
   type Channel, type Kind, type Line, type Named, type OrderRules, type OrderSearch, type Part, type Priced, type Status,
 } from "@/core/orders";
 import { phoneKey } from "@/core/bookings";
-import { canMiss, CASH_DAYS, cashDue } from "@/core/pickup";
+import { canFail, CASH_DAYS, cashDue, faultsFor, isShopFault } from "@/core/pickup";
 import { asMember, asSystem } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { takeCode } from "./codes";
@@ -225,19 +225,20 @@ export const moreTime = (me: string, a: z.output<typeof orderRef>) =>
     await change(tx, who, o, { prep: Math.min(600, (o.prep ?? 0) + MORE), due_at: new Date(o.due_at!.getTime() + MORE * MIN) }, { what: "time", text: `+${MORE} min` });
   });
 
-/** Says no. Dishes that ran out can leave the menu at once. */
+/** The dishes of the order that ran out. They can leave the menu at once. */
+async function ranOut(tx: Tx, o: Row, wanted: string[], off: boolean) {
+  const items = wanted.length ? await tx.selectFrom("order_items").select(["dish_id", "name_bs"]).where("order_id", "=", o.id).where("dish_id", "in", wanted).orderBy("position").execute() : [], missing = [...new Set(items.map((i) => i.dish_id!))];
+  if (!missing.length) throw new Refused("error.missing");
+  if (off) for (const id of missing) await sql`select private.set_dish_available(${id}, false)`.execute(tx);
+  return { missing, text: [...new Set(items.map((i) => i.name_bs))].join(", ").slice(0, 200) };
+}
+/** Says no to a new order or call. After the shop accepted, only failOrder can close it without a sale. */
 export const rejectOrder = (me: string, a: z.output<typeof orderReject>) =>
   work(me, a.branch, async (tx, who) => {
     const o = await find(tx, a, canReject);
     if ((o.kind !== "order" && a.reason !== "other") || (a.reason === "zone" && o.channel !== "delivery")) throw new Refused("error.reason");
     let missing: string[] = [], text = a.reason === "other" ? a.reason_text : "";
-    if (a.reason === "missing") {
-      const items = await tx.selectFrom("order_items").select(["dish_id", "name_bs"]).where("order_id", "=", o.id).where("dish_id", "in", a.missing).orderBy("position").execute();
-      if (!items.length) throw new Refused("error.missing");
-      text = [...new Set(items.map((i) => i.name_bs))].join(", ").slice(0, 200);
-      missing = [...new Set(items.map((i) => i.dish_id!))];
-      if (a.off) for (const id of new Set(items.map((i) => i.dish_id))) await sql`select private.set_dish_available(${id}, false)`.execute(tx);
-    }
+    if (a.reason === "missing") ({ missing, text } = await ranOut(tx, o, a.missing, a.off));
     await change(tx, who, o, { status: "rejected", reason: a.reason, reason_text: text, missing, closed_at: new Date() }, { what: "status", text });
     if (o.kind === "order") await logForShop(tx, me, a.branch, "order_rejected", `K-${o.number}`);
   });
@@ -246,11 +247,11 @@ const DAY = 24 * 60 * MIN;
 /** The clock or a person completed it, but that was not right. */
 export const fixOrder = (me: string, a: z.output<typeof orderFix>) =>
   work(me, a.branch, async (tx, who) => {
-    const o = await find(tx, a, (x) => x.kind === "order" && x.channel === "tables" && x.status === "completed");
-    if (a.result === "issue") await change(tx, who, o, { issue: a.reason_text }, { what: "fixed", text: a.reason_text });
+    const o = await find(tx, a, (x) => x.kind === "order" && x.channel === "tables" && (x.status === "completed" || (x.status === "unfulfilled" && a.result === "progress")));
+    if (a.result === "issue") await change(tx, who, o, { status: "unfulfilled", reason: "other", reason_text: a.reason_text }, { what: "fixed", text: a.reason_text }); // no sale
     else {
       if (Date.now() - o.created_at.getTime() > DAY) throw new Refused("board.tooOld");
-      await change(tx, who, o, { status: "preparing", issue: "", closed_at: null, by_timer: false, due_at: new Date(Date.now() + MORE * MIN) }, { what: "fixed", text: a.reason_text });
+      await change(tx, who, o, { status: "preparing", reason: null, reason_text: "", missing: [], closed_at: null, by_timer: false, due_at: new Date(Date.now() + MORE * MIN) }, { what: "fixed", text: a.reason_text });
     }
     await logForShop(tx, me, a.branch, "order_fixed", `K-${o.number}`);
   });
@@ -267,11 +268,17 @@ export const fixOutcome = (me: string, a: z.output<typeof outcomeFix>) =>
     await logForShop(tx, me, a.branch, "order_fixed", `K-${o.number}`);
   });
 
-/** Nobody came for the order, or nobody took it at the door. It counts for the customer. */
-export const missedOrder = (me: string, a: z.output<typeof orderRef>) =>
+/** An accepted order will not be completed. When the shop could not do it, nothing counts against the customer. When nobody came, took or paid it, it does. */
+export const failOrder = (me: string, a: z.output<typeof orderFail>) =>
   work(me, a.branch, async (tx, who) => {
-    const { workflow } = await readOrderRules(tx, a.branch), o = await find(tx, a, (x) => canMiss(x, workflow));
-    await change(tx, who, o, { status: "noshow", closed_at: new Date() }, { what: "status" });
+    const { workflow } = await readOrderRules(tx, a.branch), o = await find(tx, a, canFail), closed_at = new Date();
+    if (!faultsFor(o, workflow).includes(a.reason)) throw new Refused("error.reason");
+    if (isShopFault(a.reason)) {
+      const { missing, text } = a.reason === "missing" ? await ranOut(tx, o, a.missing, a.off) : { missing: [], text: a.reason === "other" ? a.reason_text : "" };
+      await change(tx, who, o, { status: "unfulfilled", reason: a.reason, reason_text: text, missing, closed_at }, { what: "status", text });
+      return logForShop(tx, me, a.branch, "order_unfulfilled", `K-${o.number}`);
+    }
+    await change(tx, who, o, { status: "noshow", issue_type: a.reason, issue: o.failed, closed_at }, { what: "status" });
     await logForShop(tx, me, a.branch, "order_noshow", `K-${o.number}`);
   });
 

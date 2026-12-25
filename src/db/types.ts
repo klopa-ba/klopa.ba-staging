@@ -365,6 +365,7 @@ export interface DeliveryZones {
   min_order: number;
   minutes: number;
   free_from: number | null;
+  enabled: Generated<boolean>;
 }
 
 export interface DishPrices {

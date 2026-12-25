@@ -119,11 +119,11 @@ export async function payReward(tx: Tx, branch: string, r: Reward, order: { id: 
 }
 
 /** After every change of an order for pickup or delivery: a completed and paid order gives a stamp, one that is not paid after all loses it,
-    and a declined or cancelled one returns the reward. Needs all rights. */
+    and a declined, unfulfilled or cancelled one returns the reward. Needs all rights. */
 export async function followOrder(tx: Tx, id: string) {
   const o = await tx.selectFrom("orders").select(["id", "branch_id", "number", "channel", "customer_id", "status", "paid_at", "total", "fee", "reward_card", "reward_stamps", "reward_cut", "stamped"]).where("id", "=", id).executeTakeFirst();
   if (!o || o.channel === "tables") return;
-  const paid = o.status === "completed" && o.paid_at !== null, lost = o.reward_stamps > 0 && (o.status === "rejected" || o.status === "cancelled");
+  const paid = o.status === "completed" && o.paid_at !== null, lost = o.reward_stamps > 0 && ["rejected", "unfulfilled", "cancelled"].includes(o.status);
   if (paid === o.stamped && !lost) return;
   await oneAtATime(tx, o.branch_id);
   const bill = orderNo(o.number), now = new Date();

@@ -2,6 +2,16 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 37. Orders that failed and delivery zones (2026-12-25)
+
+- **Business:** After a shop accepts an order, the button “Decline” is gone. The button “Did not succeed” closes the order with the exact outcome and reason.
+- **Business:** It makes a difference whether the shop could not finish the order or the customer did not take or pay it. Only the second one is noted for the customer.
+- **Business:** A failed order is no sale. This now also holds for earlier table orders marked “not completed”, so older reports can be a little lower.
+- **Business:** Each delivery zone has a switch. The price and boundary stay saved while the zone is off.
+- **Business:** Each zone says whether the price is saved, whether it is drawn on the map and whether customers can order.
+- **Guests:** The customer sees what happened to an order: not fulfilled, not delivered or not paid, and why. They also see when a delivery has not succeeded so far.
+- **Guests:** Delivery is offered only in zones that are switched on and drawn on the map.
+
 ## 36. Complaints of customers and reports to Klopa (2026-12-24)
 
 - **Guests:** A problem with an order now goes to the shop, not to Klopa. Before sending you see who gets the report, and later its status and answer.

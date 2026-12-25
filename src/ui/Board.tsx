@@ -2,26 +2,26 @@
 import { useState } from "react";
 import { MIN } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
-import { canMiss, cashDue } from "@/core/pickup";
+import { canFail, cashDue } from "@/core/pickup";
 import { canReject, CHANNELS, isOpen, nextStep, SOUND_NAMES, unanswered, waiting, type Channel, type Status } from "@/core/orders";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { timeLabel } from "@/i18n/when";
-import { acceptOrderAction, missedOrderAction, moreTimeAction, soundAction, stepOrderAction, timedAction, workflowAction } from "@/server/actions";
+import { acceptOrderAction, moreTimeAction, soundAction, stepOrderAction, timedAction, workflowAction } from "@/server/actions";
 import type { BoardData, OrderView } from "@/server/orders";
-import { ActionButton, useAction } from "./ActionButton";
+import { useAction } from "./ActionButton";
 import { Icon } from "./Icon";
 import { Empty, WorkTitle } from "./kit";
 import { Modal } from "./Modal";
-import { AtTable, Items, OrderNote, Print, reasonOf, Slip } from "./OrderParts";
+import { AtTable, endText, Items, OrderNote, Print, Slip } from "./OrderParts";
 import { orderTitle } from "./order-text";
 import { Dispatch, DropPlace } from "./Dispatch";
-import { AcceptWindow, CashButton, FixWindow, OrderWindow, RejectWindow } from "./OrderWindows";
+import { AcceptWindow, CashButton, FailWindow, FixWindow, OrderWindow, RejectWindow } from "./OrderWindows";
 import { Choice } from "./Segment";
 import { play, setSound, useSound } from "./sounds";
 import { useNow } from "./useNow";
 
 type Props = { lang: Lang; shop: { id: string; name: string }; data: BoardData; manages: boolean };
-type Open = { what: "accept" | "reject" | "fix" | "show"; id: string };
+type Open = { what: "accept" | "reject" | "fail" | "fix" | "show"; id: string };
 const COLUMNS = { full: ["new", "accepted", "preparing", "ready", "delivering", "completed"], simple: ["new", "inprogress", "completed"] } as const;
 /** Finished orders on the board. The rest is in the history. */
 const DONE = 8;
@@ -34,8 +34,9 @@ function useOrders({ lang, shop, data }: Omit<Props, "manages">) {
     <>
       {common && open.what === "accept" && order.status === "new" && <AcceptWindow {...common} prep={data.prep} timed={data.rules.timed && data.rules.workflow === "simple"} place={data.place} />}
       {common && open.what === "reject" && canReject(order) && <RejectWindow {...common} off={data.off} />}
-      {common && open.what === "fix" && order.status === "completed" && <FixWindow {...common} />}
-      {common && open.what === "show" && <OrderWindow {...common} shop={shop.name} off={data.off} place={data.place} drivers={data.rules.screens.includes("driver")} />}
+      {common && open.what === "fail" && canFail(order) && <FailWindow {...common} off={data.off} workflow={data.rules.workflow} />}
+      {common && open.what === "fix" && (order.status === "completed" || order.status === "unfulfilled") && <FixWindow {...common} />}
+      {common && open.what === "show" && <OrderWindow {...common} shop={shop.name} off={data.off} workflow={data.rules.workflow} place={data.place} drivers={data.rules.screens.includes("driver")} />}
       {print && <Print onDone={() => setPrint(undefined)}><Slip lang={lang} order={print} /></Print>}
     </>
   );
@@ -76,20 +77,19 @@ function Ticket(props: TicketProps) {
       )}
       {call && o.area && <small>{o.area}</small>}
       {live && o.takenName && <small className="muted">{fill(t("board.takenBy"), { n: o.takenName })}</small>}
-      {o.status === "rejected" && <p className="notice red">{t("col.rejected")}: {reasonOf(lang, o)}</p>}
-      {(o.status === "cancelled" || o.status === "noshow") && <p className="notice">{t(`col.${o.status}`)}</p>}
-      {o.issue && <p className="notice amber">{t(o.issueType ? `mix.issue.${o.issueType as "other"}` : "board.fixIssue")}: {o.issue}</p>}
+      {!live && o.status !== "completed" && <p className={`notice ${o.status === "cancelled" || o.status === "noshow" ? "" : "red"}`}>{endText(lang, o)}</p>}
+      {o.status === "completed" && o.issue && <p className="notice amber">{t(o.issueType ? `mix.issue.${o.issueType as "other"}` : "board.fixIssue")}: {o.issue}</p>}
       {!live && o.byTimer && !o.issue && <small className="muted">{t(call && !o.takenAt ? "board.missed" : "board.byTimer")}</small>}
       {live && <Dispatch lang={lang} branch={branch} order={o} assign={data.rules.screens.includes("driver")} />}
       {live && (
         <div className="actions">
           {isNew ? <button type="button" className="btn green" disabled={tools.busy} onClick={() => (call ? tools.run(acceptOrderAction, { branch, id: o.id }) : tools.open("accept", o))}>{t(call ? "board.take" : "board.accept")}</button> : <StepButton {...props} />}
           {!call && timed && <button type="button" className="btn light" disabled={tools.busy} title={t("board.moreTime")} aria-label={`${t("board.moreTime")}: ${orderTitle(lang, o)}`} onClick={() => tools.run(moreTimeAction, { branch, id: o.id })}>+5 min</button>}
-          {canReject(o) && (isNew ? <button type="button" className="btn danger" onClick={() => tools.open("reject", o)}>{t("board.reject")}</button> : <button type="button" className="icon-btn" aria-label={`${t("board.reject")}: ${orderTitle(lang, o)}`} title={t("board.reject")} onClick={() => tools.open("reject", o)}><Icon name="x" /></button>)}
-          {canMiss(o, data.rules.workflow) && <ActionButton lang={lang} action={missedOrderAction} fields={{ branch, id: o.id }} label="board.noshow" about={orderTitle(lang, o)} icon="flag" small said="board.noshowDone" ask={{ title: t("board.noshow"), text: t("board.noshowText") }} />}
+          {canReject(o) && <button type="button" className="btn danger" onClick={() => tools.open("reject", o)}>{t("board.reject")}</button>}
+          {canFail(o) && <button type="button" className="btn light small" aria-label={`${t("board.fail")}: ${orderTitle(lang, o)}`} onClick={() => tools.open("fail", o)}><Icon name="flag" />{t("board.fail")}</button>}
         </div>
       )}
-      {!call && o.status === "completed" && <div className="actions"><CashButton lang={lang} branch={branch} order={o} look="green small" /><button type="button" className="btn light small" onClick={() => tools.open("fix", o)}>{t(o.channel === "tables" ? "board.fix" : "mix.correctOutcome")}</button></div>}
+      {!call && (o.status === "completed" || (o.status === "unfulfilled" && o.channel === "tables")) && <div className="actions"><CashButton lang={lang} branch={branch} order={o} look="green small" /><button type="button" className="btn light small" onClick={() => tools.open("fix", o)}>{t(o.channel === "tables" ? "board.fix" : "mix.correctOutcome")}</button></div>}
     </article>
   );
 }

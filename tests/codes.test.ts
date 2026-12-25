@@ -199,17 +199,17 @@ describe("who sees and changes codes", () => {
 });
 
 describe("the report of codes", () => {
-  const uses = (days = 30, code = "", who = "vlasnik") => codes.readCodeUses(me[who], ROMA, days, code), set = (status: string) => db.query("update orders set status = $1, closed_at = now(), taken_at = coalesce(taken_at, now()), reason = case when $1 = 'rejected' then 'busy' end where number = (select max(number) from orders)", [status]);
+  const uses = (days = 30, code = "", who = "vlasnik") => codes.readCodeUses(me[who], ROMA, days, code), set = (status: string) => db.query("update orders set status = $1, closed_at = now(), taken_at = coalesce(taken_at, now()), reason = case $1 when 'rejected' then 'busy' when 'unfulfilled' then 'missing' end where number = (select max(number) from orders)", [status]);
   test("counts completed orders, and not the ones that were lost or still run", async () => {
     await add({ promo: "PRVI10" }); await add({ promo: "DRUGI10" });
-    for (const [code, status] of [["PRVI10", "completed"], ["PRVI10", "completed"], ["PRVI10", "rejected"], ["PRVI10", "cancelled"], ["PRVI10", "noshow"], ["DRUGI10", "completed"], ["DRUGI10", ""]]) {
+    for (const [code, status] of [["PRVI10", "completed"], ["PRVI10", "completed"], ["PRVI10", "rejected"], ["PRVI10", "cancelled"], ["PRVI10", "noshow"], ["PRVI10", "unfulfilled"], ["DRUGI10", "completed"], ["DRUGI10", ""]]) {
       await byStaff({ code, cut: tenth() });
       if (status) await set(status);
     }
     const cut = Number(tenth()), all = await uses(), one = await uses(30, "PRVI10");
-    expect(all.total).toEqual({ n: 3, cut: 3 * cut, value: 3 * (price * 2 - cut), live: 1, lost: 3 });
-    expect(all.codes.map((c) => [c.code, c.n, c.cut, c.live, c.lost])).toEqual([["PRVI10", 2, 2 * cut, 0, 3], ["DRUGI10", 1, cut, 1, 0]]);
-    expect([one.total.n, one.orders.length, all.orders.length]).toEqual([2, 5, 7]);
+    expect(all.total).toEqual({ n: 3, cut: 3 * cut, value: 3 * (price * 2 - cut), live: 1, lost: 4 });
+    expect(all.codes.map((c) => [c.code, c.n, c.cut, c.live, c.lost])).toEqual([["PRVI10", 2, 2 * cut, 0, 4], ["DRUGI10", 1, cut, 1, 0]]);
+    expect([one.total.n, one.orders.length, all.orders.length]).toEqual([2, 6, 8]);
     expect(one.orders.every((o) => o.code === "PRVI10" && o.cut === cut)).toBe(true);
   });
   test("never sends a whole name or phone number to the page", async () => {

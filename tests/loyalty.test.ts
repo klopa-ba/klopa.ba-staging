@@ -121,6 +121,10 @@ describe("orders for pickup and delivery", () => {
     await shop.rejectOrder(me.konobar, input.orderReject.parse({ branch: ROMA, id: next, reason: "busy", missing: [], reason_text: "" }));
     expect(await card(c)).toMatchObject({ stamps: 9, redeemed: 0 });
     expect((await log()).map((l) => [l.what, l.change])).toEqual([["back", 8]]);
+    const failed = await order(use);
+    await shop.acceptOrder(me.konobar, { branch: ROMA, id: failed, minutes: 20 });
+    await shop.failOrder(me.konobar, input.orderFail.parse({ branch: ROMA, id: failed, reason: "other", reason_text: "Kvar na peći", missing: [] }));
+    expect(await card(c)).toMatchObject({ stamps: 9, redeemed: 0 }); // also when the shop could not do it
   });
   test("a used reward still earns a stamp for the full price of the food", async () => {
     const c = await withCard(8), cut = Math.min(1000, price * 2);

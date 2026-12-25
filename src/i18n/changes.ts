@@ -3,6 +3,19 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
+    date: "2026-12-25",
+    title: ["Narudžbe koje nisu uspjele i zone dostave", "Orders that failed and delivery zones"],
+    items: [
+      { area: "business", bs: "Kad objekat prihvati narudžbu, dugme „Odbij” više ne postoji. Dugme „Nije uspjelo” zatvara narudžbu s tačnim ishodom i razlogom.", en: "After a shop accepts an order, the button “Decline” is gone. The button “Did not succeed” closes the order with the exact outcome and reason." },
+      { area: "business", bs: "Razlikuje se da li objekat nije mogao završiti narudžbu ili je kupac nije preuzeo ili platio. Samo ovo drugo se bilježi kupcu.", en: "It makes a difference whether the shop could not finish the order or the customer did not take or pay it. Only the second one is noted for the customer." },
+      { area: "business", bs: "Neuspjela narudžba ne ulazi u prodaju. To sada vrijedi i za ranije narudžbe za stolom s oznakom „Nije završeno”, pa stariji izvještaji mogu biti malo manji.", en: "A failed order is no sale. This now also holds for earlier table orders marked “not completed”, so older reports can be a little lower." },
+      { area: "business", bs: "Svaka zona dostave ima prekidač. Cijena i granica ostaju sačuvane i kad je zona isključena.", en: "Each delivery zone has a switch. The price and boundary stay saved while the zone is off." },
+      { area: "business", bs: "Kod svake zone piše da li je cijena upisana, da li je nacrtana na mapi i da li kupci mogu naručiti.", en: "Each zone says whether the price is saved, whether it is drawn on the map and whether customers can order." },
+      { area: "web", bs: "Kupac vidi šta se desilo s narudžbom: nije ispunjena, nije dostavljena ili nije plaćena, i zašto. Vidi i kad dostava zasad nije uspjela.", en: "The customer sees what happened to an order: not fulfilled, not delivered or not paid, and why. They also see when a delivery has not succeeded so far." },
+      { area: "web", bs: "Dostava se nudi samo u zonama koje su uključene i nacrtane na mapi.", en: "Delivery is offered only in zones that are switched on and drawn on the map." },
+    ],
+  },
+  {
     date: "2026-12-24",
     title: ["Prijave kupaca i prijave Klopi", "Complaints of customers and reports to Klopa"],
     items: [

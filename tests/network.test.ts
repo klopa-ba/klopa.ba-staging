@@ -31,16 +31,16 @@ afterAll(() => { vi.useRealTimers(); });
 type Made = { channel?: string; status?: string; qty?: number; fee?: number; cut?: number; paid?: boolean; dish?: string | null; name?: string; at?: number };
 /** One order so many days ago, at 5 KM for a piece. */
 async function add(branch: string, ago: number, { channel = "pickup", status = "completed", qty = 2, fee = 0, cut = 0, paid = false, dish = null, name = "Jelo", at = 11 * 60 }: Made = {}) {
-  const id = randomUUID(), when = new Date(moment(dayPlus(TODAY, -ago), at)), closed = ["completed", "rejected", "cancelled", "noshow"].includes(status), ride = channel === "delivery", table = channel === "tables";
+  const id = randomUUID(), when = new Date(moment(dayPlus(TODAY, -ago), at)), closed = ["completed", "rejected", "unfulfilled", "cancelled", "noshow"].includes(status), ride = channel === "delivery", table = channel === "tables";
   await db.query(`insert into orders (id, branch_id, number, kind, channel, source, table_name, name, phone, phone_key, status, reason, total, prep, created_at, taken_at, closed_at, paid_at, address, lat, lng, zone, zone_minutes, fee, code, code_cut)
-    values ($1, $2, $3, 'order', $4, 'guest', $5, $6, $7, $8, $9, $10, $11, 20, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`, [id, branch, ++number, channel, table ? "4" : "", table ? "" : "Gost", table ? "" : "061 1", table ? "" : "0611", status, status === "rejected" ? "busy" : null, qty * 500 + fee - cut, when,
+    values ($1, $2, $3, 'order', $4, 'guest', $5, $6, $7, $8, $9, $10, $11, 20, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`, [id, branch, ++number, channel, table ? "4" : "", table ? "" : "Gost", table ? "" : "061 1", table ? "" : "0611", status, status === "rejected" ? "busy" : status === "unfulfilled" ? "missing" : null, qty * 500 + fee - cut, when,
     status === "completed" ? when : null, closed ? when : null, paid ? when : null, ride ? "Ulica 1" : "", ride ? 44.5 : null, ride ? 18.6 : null, ride ? 1 : null, ride ? 10 : 0, fee, cut ? "TEST" : "", cut]);
   await db.query("insert into order_items (order_id, branch_id, position, dish_id, name_bs, name_en, qty, unit) values ($1, $2, 0, $3, $4, 'Dish', $5, 500)", [id, branch, dish, name, qty]);
 }
 const fill = async () => {
   await add(ROMA, 1, { dish: MARGHERITA, qty: 3, paid: true }); await add(ROMA, 2, { channel: "delivery", fee: 300, cut: 200, paid: true }); await add(ROMA, 3, { channel: "tables" });
   await add(PANONIKA, 2, { qty: 4 }); await add(HAN, 1, { qty: 10 });
-  await add(ROMA, 1, { status: "rejected", qty: 20 }); await add(HAN, 1, { status: "cancelled", qty: 20 }); await add(HAN, 2, { status: "noshow", channel: "delivery", qty: 20 });
+  await add(ROMA, 1, { status: "rejected", qty: 20 }); await add(ROMA, 1, { status: "unfulfilled", qty: 20 }); await add(HAN, 1, { status: "cancelled", qty: 20 }); await add(HAN, 2, { status: "noshow", channel: "delivery", qty: 20 });
   await add(ROMA, 0, { qty: 50 }); await add(HAN, 9, { qty: 1 }); // today, and the period before
 };
 const read = (days: 1 | 7 | 14 | 30 = 7, only = {}, who = "klopa.admin") => readNetwork(me[who], days, only);
@@ -51,7 +51,7 @@ describe("the report of all shops", () => {
     const { total } = await read();
     expect(total).toMatchObject({ done: { n: 5, value: 1500 + 1100 + 1000 + 2000 + 5000 }, was: { n: 1, value: 500 }, pieces: 21, fees: 300, cuts: 200, paid: 2600 });
     expect(total.by).toEqual({ tables: { n: 1, value: 1000 }, pickup: { n: 3, value: 8500 }, delivery: { n: 1, value: 1100 } });
-    expect(total.lost).toEqual({ rejected: { n: 1, value: 10_000 }, cancelled: { n: 1, value: 10_000 }, noshow: { n: 1, value: 10_000 } });
+    expect(total.lost).toEqual({ rejected: { n: 1, value: 10_000 }, unfulfilled: { n: 1, value: 10_000 }, cancelled: { n: 1, value: 10_000 }, noshow: { n: 1, value: 10_000 } });
   });
   test("the rows give the total, by shop and by company, and the dishes give the value of the food", async () => {
     await fill();

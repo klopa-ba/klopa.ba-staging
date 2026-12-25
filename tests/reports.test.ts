@@ -66,11 +66,12 @@ describe("one shop", () => {
   test("only completed orders are sales, today is not included, and the period before is compared", async () => {
     await add({ ago: 0 }); await add({ ago: 1 }); await add({ ago: 7, qty: 4 }); await add({ ago: 8 }); await add({ ago: 14 }); await add({ ago: 15 });
     await add({ ago: 2, status: "rejected", reason: "busy" }); await add({ ago: 2, status: "cancelled" }); await add({ ago: 2, status: "noshow", qty: 1 });
+    await add({ ago: 2, status: "unfulfilled", reason: "missing", qty: 1 }); // accepted, but no sale
     const r = await read();
-    expect(r.now).toEqual({ n: 2, revenue: 3000, average: 1500, all: 5, lost: 3, lostValue: 2500, byGuests: 5 });
+    expect(r.now).toEqual({ n: 2, revenue: 3000, average: 1500, all: 6, lost: 4, lostValue: 3000, byGuests: 6 });
     expect(r.before).toEqual({ n: 2, revenue: 2000, average: 1000 });
     expect(r.slots.map((s) => [s.value, s.was])).toEqual([[2000, 1000], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1000, 1000]]);
-    expect(r.lost.map((x) => [x.status, x.reason, x.value]).sort()).toEqual([["cancelled", null, 1000], ["noshow", null, 500], ["rejected", "busy", 1000]]);
+    expect(r.lost.map((x) => [x.status, x.reason, x.value]).sort()).toEqual([["cancelled", null, 1000], ["noshow", null, 500], ["rejected", "busy", 1000], ["unfulfilled", "missing", 500]]);
     expect(r.dishes).toMatchObject([{ dish: MARGHERITA, qty: 6, value: 3000, was: 4 }]);
   });
   test("midnight in Sarajevo decides the day", async () => {

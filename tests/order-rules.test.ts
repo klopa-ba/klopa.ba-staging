@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { orderSearch, qrRules, staffOrder } from "@/core/order-input";
-import { canReject, DEFAULT_ORDER_RULES, isAllergy, nextStep, priceLine, putLine, readVisit, unanswered, waiting, type Group, type Line } from "@/core/orders";
+import { canReject, DEFAULT_ORDER_RULES, isAllergy, nextStep, priceLine, putLine, readVisit, STATUS_IDS, unanswered, waiting, type Group, type Line } from "@/core/orders";
+import { canFail, faultsFor, outcomeOf } from "@/core/pickup";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`, MIN = 60_000;
 const size: Group = { id: id(1), kind: "single", name_bs: "Veličina", name_en: "Size", choices: [{ id: id(2), name_bs: "Mala", name_en: "Small", price: 0 }, { id: id(3), name_bs: "Velika", name_en: "Large", price: 400 }] };
@@ -38,8 +39,17 @@ test("steps with a few and with all steps", () => {
   expect(["new", "accepted", "preparing", "ready", "completed", "rejected"].map((s) => next(s, "full"))).toEqual([null, "preparing", "ready", "completed", null, null]);
   expect(["accepted", "preparing", "ready"].map((s) => next(s, "simple"))).toEqual(["completed", "completed", "completed"]);
   expect(next("preparing", "full", "waiter")).toBe("completed");
-  expect(canReject({ kind: "order", status: "ready" })).toBe(false);
-  expect(canReject({ kind: "bill", status: "preparing" })).toBe(false);
+  expect(STATUS_IDS.filter((status) => canReject({ status }))).toEqual(["new"]);
+  expect(STATUS_IDS.filter((status) => canFail({ kind: "order", status }))).toEqual(["accepted", "preparing", "ready", "delivering"]);
+  expect(canFail({ kind: "bill", status: "preparing" })).toBe(false);
+});
+test("why an accepted order may fail", () => {
+  const f = (channel: string, status: string, flow = "full") => faultsFor({ channel, status }, flow);
+  expect([f("tables", "ready"), f("tables", "preparing", "simple")]).toEqual([["missing", "other"], ["missing", "other"]]);
+  expect([f("pickup", "preparing"), f("pickup", "ready")]).toEqual([["missing", "other"], ["missing", "other", "absent", "refused", "payment"]]);
+  expect([f("delivery", "ready"), f("delivery", "delivering")]).toEqual([["missing", "delivery", "other"], ["missing", "delivery", "other", "noAnswer", "wrongAddress", "refused", "payment"]]);
+  const o = (status: string, channel: string, more = {}) => outcomeOf({ status, channel, ...more });
+  expect([o("noshow", "pickup"), o("noshow", "delivery"), o("noshow", "delivery", { issueType: "payment" }), o("unfulfilled", "delivery", { reason: "delivery" }), o("unfulfilled", "delivery", { reason: "missing" }), o("completed", "delivery")]).toEqual(["noshow", "undelivered", "unpaid", "undelivered", "unfulfilled", "completed"]);
 });
 test("colours of waiting", () => {
   const o = { status: "new", createdAt: 0 };

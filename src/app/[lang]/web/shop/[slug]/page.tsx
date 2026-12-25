@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { localTime, openUntil, WEEK } from "@/core/hours";
-import { currentIn, freeFrom, lowestFee, lowestMin, zoneAt } from "@/core/delivery";
+import { currentIn, freeFrom, lowestFee, lowestMin, openRings, zoneAt } from "@/core/delivery";
 import { takesOrders } from "@/core/find";
 import { inVenue, isOn } from "@/core/loyalty";
 import { formatMoney } from "@/core/menu";
@@ -103,7 +103,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
               </ul>
             )}
           </section>
-          {rides && <section className="panel" style={{ marginTop: 20 }}><h2 style={{ marginBottom: 12 }}>{t("venue.zones")}</h2><ZonesMap lang={lang} shop={{ name: shop.name, city: shop.city_id }} area={{ shop: shop.area.shop, rings: shop.area.rings }} pin={here?.at} /><ZoneTable lang={lang} area={shop.area} prep={shop.prep_minutes} mine={zone} /></section>}
+          {rides && <section className="panel" style={{ marginTop: 20 }}><h2 style={{ marginBottom: 12 }}>{t("venue.zones")}</h2><ZonesMap lang={lang} shop={{ name: shop.name, city: shop.city_id }} area={{ shop: shop.area.shop, rings: openRings(shop.area) }} pin={here?.at} /><ZoneTable lang={lang} area={shop.area} prep={shop.prep_minutes} mine={zone} /></section>}
           {(takesOrders(shop) || reviews.rating.n > 0 || (reviews.google && reviews.link)) && (
             <section className="panel" id={`profile-reviews-${shop.slug}`} style={{ marginTop: 20 }}>
               <div className="panel-head"><h2>{t("biz.reviews")}</h2><Stars lang={lang} rating={reviews.rating} /></div>

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { localTime } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { isAllergy, orderNo } from "@/core/orders";
+import { outcomeOf } from "@/core/pickup";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { timeLabel, whenLabel } from "@/i18n/when";
 import type { OrderView } from "@/server/orders";
@@ -14,8 +15,8 @@ import { Pill, say, type Tone } from "./kit";
 /* Parts of an order that the board, the kitchen, the history and Admin share. */
 
 type Item = OrderView["items"][number];
-const STATUS_TONES: Record<string, Tone> = { new: "red", accepted: "blue", preparing: "amber", ready: "green", delivering: "blue", completed: "", rejected: "red", cancelled: "", noshow: "red" };
-export const OrderStatus = ({ lang, order: o }: { lang: Lang; order: { status: string } }) => <Pill tone={STATUS_TONES[o.status]}>{translator(lang)(`col.${o.status}` as TextKey)}</Pill>;
+const STATUS_TONES: Record<string, Tone> = { new: "red", accepted: "blue", preparing: "amber", ready: "green", delivering: "blue", completed: "", rejected: "red", unfulfilled: "red", cancelled: "", noshow: "red" };
+export const OrderStatus = ({ lang, order: o }: { lang: Lang; order: Parameters<typeof outcomeOf>[0] }) => <Pill tone={STATUS_TONES[o.status]}>{translator(lang)(`col.${outcomeOf(o)}` as TextKey)}</Pill>;
 /** Where the order goes: a table, a zone, or the customer picks it up, perhaps at a chosen time. */
 export const AtTable = ({ lang, order: o, wide }: { lang: Lang; order: { channel?: string; table: string; area?: string; zone?: number | null; scheduledAt?: number | null }; wide?: boolean }) => o.channel === "pickup" || o.channel === "delivery" ? <span className={`channel ${o.channel} ${wide ? "wide" : ""}`}><Icon name={o.channel === "pickup" ? "bag" : "bike"} />{o.channel === "delivery" && o.zone ? `${translator(lang)("type.delivery")}, ${fill(translator(lang)("zone.n"), { n: o.zone }).toLowerCase()}` : translator(lang)(`type.${o.channel}`)}{wide && o.scheduledAt ? `, ${fill(translator(lang)("order.for"), { n: whenLabel(lang, o.scheduledAt, localTime(new Date()).day) })}` : ""}</span> : <span className={`channel dinein ${wide ? "wide" : ""}`}><Icon name="table" />{fill(translator(lang)("table.n"), { n: o.table })}{wide && o.area ? `, ${o.area}` : ""}</span>;
 /** What differs from the menu: size, what to add (green), what to leave out (red) and the note (yellow). */
@@ -45,7 +46,12 @@ export function OrderNote({ lang, order: o }: { lang: Lang; order: Pick<OrderVie
   if (!o.note) return allergy ? <p className="order-note allergy"><Icon name="flag" /><strong>{translator(lang)("board.allergy")}</strong></p> : null;
   return <p className={`order-note ${allergy ? "allergy" : ""}`}><Icon name={allergy ? "flag" : "edit"} /><span><strong>{translator(lang)(allergy ? "board.allergy" : "order.guest")}:</strong> {o.note}</span></p>;
 }
-/** Why it was declined, in words. */
+/** How an order without a sale ended and why, for the staff. */
+export function endText(lang: Lang, o: Pick<OrderView, "status" | "channel" | "reason" | "reasonText" | "issueType" | "issue">): string {
+  const t = translator(lang), why = o.status === "noshow" ? [o.issueType && o.issueType !== "other" && t(`mix.issue.${o.issueType}` as TextKey), o.issue].filter(Boolean).join(": ") : reasonOf(lang, o);
+  return [t(`col.${outcomeOf(o)}` as TextKey), why].filter(Boolean).join(". ");
+}
+/** Why the shop declined or did not fulfil it, in words. */
 export function reasonOf(lang: Lang, o: Pick<OrderView, "reason" | "reasonText">): string {
   if (!o.reason) return "";
   return o.reason === "other" ? o.reasonText : [translator(lang)(`reject.${o.reason}` as TextKey), o.reasonText].filter(Boolean).join(": ");

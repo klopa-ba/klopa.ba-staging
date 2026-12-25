@@ -57,16 +57,19 @@ export const DEFAULT_ORDER_RULES = {
 export type OrderRules = typeof DEFAULT_ORDER_RULES;
 
 // ---------- Steps ----------
-export type Status = "new" | "accepted" | "preparing" | "ready" | "delivering" | "completed" | "rejected" | "cancelled" | "noshow";
+export type Status = "new" | "accepted" | "preparing" | "ready" | "delivering" | "completed" | "rejected" | "unfulfilled" | "cancelled" | "noshow";
 export type Kind = "order" | "waiter" | "bill";
-export const STATUS_IDS = ["new", "accepted", "preparing", "ready", "delivering", "completed", "rejected", "cancelled", "noshow"] as const;
+export const STATUS_IDS = ["new", "accepted", "preparing", "ready", "delivering", "completed", "rejected", "unfulfilled", "cancelled", "noshow"] as const;
 /** Nothing happens with these any more. The index "orders_open" in the database knows the same list. */
-export const CLOSED: Status[] = ["completed", "rejected", "cancelled", "noshow"];
+/** Finished without a sale: the shop said no, the shop accepted but could not do it, the customer cancelled, the customer did not take or pay it. */
+export const LOST = ["rejected", "unfulfilled", "cancelled", "noshow"] as const satisfies Status[];
+export const CLOSED: Status[] = ["completed", ...LOST];
 export const isOpen = (s: string) => !(CLOSED as string[]).includes(s);
 /** How an order reaches the guest. */
 export const CHANNELS = ["tables", "pickup", "delivery"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const canReject = (o: { kind: string; status: string }) => (o.kind === "order" ? ["new", "accepted", "preparing"].includes(o.status) : o.status === "new");
+/** Only while nobody accepted it. An accepted order that fails gets an outcome with a reason, see canFail in pickup.ts. */
+export const canReject = (o: { status: string }) => o.status === "new";
 /** The step after this one. A new order needs a time first, so it is accepted in its own way. */
 export function nextStep(o: { kind: string; status: string; channel?: string }, workflow: string): Status | null {
   if (!isOpen(o.status) || o.status === "new") return null;

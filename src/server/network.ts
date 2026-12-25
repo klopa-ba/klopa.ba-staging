@@ -38,7 +38,7 @@ export const readNetwork = (me: string, days: ReportDays, only: { firm?: string;
       const add = (x: typeof rows): Count => x.reduce((a, r) => ({ n: a.n + Number(r.n), value: a.value + Number(r.value) }), NONE), lost = (status: string) => add(now.filter((r) => r.status === status));
       return {
         ...s, done: add(done), was: add(own.filter((r) => r.before && r.status === "completed")), by: Object.fromEntries(CHANNELS.map((c) => [c, add(done.filter((r) => r.channel === c))])) as Record<Channel, Count>,
-        lost: { rejected: lost("rejected"), cancelled: lost("cancelled"), noshow: lost("noshow") }, live: lost("live").n, pieces: sold.filter((d) => d.branch === s.id).reduce((n, d) => n + Number(d.qty), 0),
+        lost: { rejected: lost("rejected"), unfulfilled: lost("unfulfilled"), cancelled: lost("cancelled"), noshow: lost("noshow") }, live: lost("live").n, pieces: sold.filter((d) => d.branch === s.id).reduce((n, d) => n + Number(d.qty), 0),
         fees: done.reduce((n, r) => n + Number(r.fees), 0), cuts: done.reduce((n, r) => n + Number(r.cuts), 0), paid: Number(paid.find((r) => r.branch === s.id)?.value ?? 0),
       };
     });

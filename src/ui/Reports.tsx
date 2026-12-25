@@ -94,7 +94,7 @@ function findingText(lang: Lang, f: Finding): [IconName, string] {
   return ["star", fill(t("rep.find.dish"), { n: say(lang, f.dish), d: f.more })];
 }
 /** Why an order was lost: the reason of the shop, or that the guest cancelled or did not come. */
-const lostText = (lang: Lang, x: { status: string; reason: string | null }) => translator(lang)((x.reason ? `reject.${x.reason}` : `col.${x.status}`) as TextKey);
+const lostText = (lang: Lang, x: { status: string; reason: string | null }) => translator(lang)((x.reason ? (x.status === "unfulfilled" ? `fail.${x.reason}` : `reject.${x.reason}`) : `col.${x.status}`) as TextKey);
 export const periodText = (lang: Lang, days: ReportDays) => translator(lang)(`rep.period${days}`);
 
 /** `plan` is what the subscription costs for this period. Null for managers, who do not see what the shop pays, and while only one service is shown. */
@@ -171,7 +171,7 @@ export function ReportBody({ lang, r, only, plan }: { lang: Lang; r: ReportView;
           {r.money.rewards > 0 && <Line name={t("loy.receipt")} value={`−${formatMoney(r.money.rewards)}`} />}{r.money.codes > 0 && <Line name={t("rep.codes")} value={`−${formatMoney(r.money.codes)}`} />}{plan !== null && plan > 0 && <Line name={t("rep.plan")} value={`−${formatMoney(plan)}`} />}
           <Line name={t(plan === null ? "rep.revenue" : "rep.left")} value={`${now.revenue < (plan ?? 0) ? "−" : ""}${formatMoney(Math.abs(now.revenue - (plan ?? 0)))}`} strong />
         </Panel>
-        <Panel title={t("rep.lostWhy")}>{r.lost.map((x) => <Line key={x.reason ?? x.status} name={`${lostText(lang, x)} (${x.n})`} value={formatMoney(x.value)} />)}{!r.lost.length && <p className="muted sm">{t("rep.lostNone")}</p>}</Panel>
+        <Panel title={t("rep.lostWhy")}>{r.lost.map((x) => <Line key={x.status + x.reason} name={`${lostText(lang, x)} (${x.n})`} value={formatMoney(x.value)} />)}{!r.lost.length && <p className="muted sm">{t("rep.lostNone")}</p>}</Panel>
       </div>
       <details className="panel rep-table">
         <summary>{t(many ? "rep.tableDays" : "rep.tableHours")}</summary>

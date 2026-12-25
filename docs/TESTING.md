@@ -56,6 +56,8 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - With the real key: sign in with Google as a test user, once as a new customer and once again. Press "Cancel" at Google once. Nobody could try this automatically.
 - On a phone, put a dish of Pizzeria Roma in the cart, sign in with an invented email and the code on the screen, and order for pickup. Accept it as `roma.konobar`: the page of the guest changes by itself. Finish it, confirm the payment, and see it as the owner under **Kasa**.
 - Under **Zone dostave** draw a zone, publish it, and see it on the page of the shop. Save an address inside and one outside: the cart shows the price for the first and refuses the second.
+- Accept a pickup order and close it with **Nije uspjelo**, once because a dish is missing and once because nobody came. The customer sees another outcome each time, and none of them counts as a sale.
+- Under **Zone dostave** switch off the zone of a saved address: the shop no longer delivers there. Switch it on again: the price is the same as before.
 - Finish a delivery on a phone as `sonihan.vozac`: on the way, failed, try again, delivered, payment.
 - As `klopa.admin` under **Računi** choose the last month, prepare the invoices, add a discount to one, send it and mark it as paid. `roma.vlasnik` sees it under **Paket i računi** and can print it.
 - With an open order, the first page of the shop, the kitchen screen and "Sve narudžbe" also open.

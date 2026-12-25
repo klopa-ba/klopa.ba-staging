@@ -17,7 +17,7 @@ export default async function DeliveryPage(props: ShopProps) {
       {!on ? <p className="notice amber spaced">{t("zone.off")}</p> : !openZones(area).length && <p className="notice amber spaced">{t("zone.noneOpen")}</p>}
       <div className="grid-2 wide-left">
         <ZoneEditor key={area.version} lang={lang} shop={{ id: shop.id, address: shop.address, city: shop.city_id, town: shop.city }} area={area} />
-        <ZonePrices lang={lang} branch={shop.id} zones={area.zones} rings={area.rings} />
+        <ZonePrices lang={lang} branch={shop.id} zones={area.zones} rings={area.rings} priced={area.priced} />
       </div>
     </>
   );

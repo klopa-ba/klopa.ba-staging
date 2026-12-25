@@ -8,7 +8,9 @@ export const ZONES = [1, 2, 3] as const;
 export type ZoneNo = (typeof ZONES)[number];
 export const isZone = (n: unknown): n is ZoneNo => ZONES.includes(n as ZoneNo);
 /** Prices of a zone, in feninga. `free`: delivery costs nothing from this amount. */
-export type Zone = { n: ZoneNo; fee: number; min: number; minutes: number; free: number | null };
+export type ZonePrice = { n: ZoneNo; fee: number; min: number; minutes: number; free: number | null };
+/** `on`: the shop has switched the zone on. */
+export type Zone = ZonePrice & { on: boolean };
 export type Rings = Partial<Record<ZoneNo, Point[]>>;
 /** Everything about the delivery of a shop. `radius` is the greatest distance that Klopa allows, in km. */
 export type Area = { shop: Point | null; rings: Rings; zones: Zone[]; radius: number };
@@ -21,7 +23,7 @@ export const centerOf = (city: string | undefined, shop?: Point | null): { at: P
   return at ? { at, zoom: 13 } : { at: [44.15, 17.78], zoom: 8 };
 };
 /** Prices until the shop writes its own. */
-export const usualZone = (n: ZoneNo): Zone => ({ n, fee: 100 + n * 100, min: 1000, minutes: 5 + n * 5, free: null });
+export const usualZone = (n: ZoneNo): Zone => ({ n, fee: 100 + n * 100, min: 1000, minutes: 5 + n * 5, free: null, on: true });
 
 /** In a straight line, in km. */
 export function distance(a: Point, b: Point): number {
@@ -58,11 +60,16 @@ export function isBorder(ring: Point[]): boolean {
 /** A shop may not deliver farther than Klopa allows. */
 export const tooFar = (shop: Point, rings: Rings, radius: number) => Object.values(rings).flat().some((p) => distance(shop, p) > radius);
 
-/** The zones that guests can use: with a border on the map. */
-export const openZones = (a: Area): Zone[] => (a.shop ? a.zones.filter((z) => a.rings[z.n]?.length) : []);
-/** The zone of a place. Where borders overlap, the lower number wins. */
-export const zoneAt = (a: Area, p: Point | null | undefined): Zone | null =>
-  (p && a.shop && distance(a.shop, p) <= a.radius && openZones(a).sort((x, y) => x.n - y.n).find((z) => contains(a.rings[z.n]!, p))) || null;
+/** The zones that guests can use: switched on and with a border on the published map. A price alone does not make a zone. */
+export const openZones = (a: Area): Zone[] => (a.shop ? a.zones.filter((z) => z.on && a.rings[z.n]?.length) : []);
+/** Only the borders of these zones, for a map that customers look at. */
+export const openRings = (a: Area): Rings => Object.fromEntries(openZones(a).map((z) => [z.n, a.rings[z.n]!]));
+/** The zone of a place. Where borders overlap, the lower number wins, also when that zone is off: then the shop does not deliver there, and the larger zone around it does not take over. */
+export function zoneAt(a: Area, p: Point | null | undefined): Zone | null {
+  if (!p || !a.shop || distance(a.shop, p) > a.radius) return null;
+  const zone = [...a.zones].sort((x, y) => x.n - y.n).find((z) => a.rings[z.n]?.length && contains(a.rings[z.n]!, p));
+  return zone?.on ? zone : null;
+}
 export const feeOf = (z: Zone, food: number) => (z.free !== null && food >= z.free ? 0 : z.fee);
 const least = (list: number[]) => (list.length ? Math.min(...list) : null);
 export const lowestFee = (a: Area) => least(openZones(a).map((z) => z.fee));

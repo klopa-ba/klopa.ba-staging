@@ -45,9 +45,9 @@ async function Order({ lang, params }: Props & { lang: Lang }) {
       <Link className="back" href="/orders"><Icon name="back" />{t("orders.mine")}</Link>
       <section className="track-head">
         <p>{orderNo(o.number)}, {o.shop.name}{table && `, ${fill(t("table.n"), { n: o.table })}`}</p>
-        <h1 role="status">{t(`track.now.${trackKey(o)}` as TextKey)}</h1>
-        {live && <><p>{t(table ? "track.etaTable" : o.channel === "delivery" ? "track.etaDelivery" : "track.etaPickup")}</p><div className="eta num">{o.scheduledAt ? whenLabel(lang, ready, localTime(new Date(now)).day) : timeLabel(ready)}</div></>}
-        {o.status === "rejected" && <p>{t("order.reason")}: {reasonText(lang, o)}</p>}
+        <h1 role="status">{t(o.failedRide ? "track.now.failedRide" : `track.now.${trackKey(o)}` as TextKey)}</h1>
+        {live && !o.failedRide && <><p>{t(table ? "track.etaTable" : o.channel === "delivery" ? "track.etaDelivery" : "track.etaPickup")}</p><div className="eta num">{o.scheduledAt ? whenLabel(lang, ready, localTime(new Date(now)).day) : timeLabel(ready)}</div></>}
+        {bad && reasonText(lang, o) && <p>{t("order.reason")}: {reasonText(lang, o)}</p>}
       </section>
       <div className="two-col" style={{ marginTop: 20 }}>
         <div className="stack">
@@ -64,6 +64,7 @@ async function Order({ lang, params }: Props & { lang: Lang }) {
               })}
             </ol></section>
           )}
+          {o.failedRide && <p className="notice amber">{t("track.failedRide")}</p>}
           {live && (table ? <p className="notice">{t("table.payText")}</p> : <div className="cash-box"><Icon name="cash" /><div><strong>{fill(t("track.prepare"), { n: formatMoney(o.total) })}</strong><p className="sm">{o.changeFrom ? fill(t("track.change"), { n: formatMoney(o.changeFrom), c: formatMoney(o.changeFrom - o.total) }) : t(o.channel === "delivery" ? "checkout.cashRide" : "checkout.cashText")}</p></div></div>)}
           {live && !table && <p className="sm muted">{o.channel === "delivery" ? <>{t("track.toAddress")} <strong>{o.address}</strong>{o.addressNote && `, ${o.addressNote}`}</> : <>{t("checkout.pickupAt")} <strong>{o.shop.address}</strong></>}</p>}
           {o.stamped && loyal && <p className="notice green row"><Icon name="gift" />{t("loy.gotStamp")}</p>}{loyal}

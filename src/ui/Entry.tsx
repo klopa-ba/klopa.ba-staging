@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cutOf, dealProblem, feeWith, worksFor, type Deal } from "@/core/codes";
-import { driveTo, zoneAt, type Area, type Point } from "@/core/delivery";
+import { driveTo, openRings, zoneAt, type Area, type Point } from "@/core/delivery";
 import { formatMoney, plain } from "@/core/menu";
 import { MOST, orderNo, priceLine, putLine, type Channel, type Group, type Line } from "@/core/orders";
 import { fill, translator, type Lang } from "@/i18n/texts";
@@ -92,7 +92,7 @@ export function Entry({ lang, branch, menu, daily, groups, tables, orders, servi
           <button type="submit" className="btn green block" disabled={busy || !lines.length}>{t("entry.send")}</button>
         </aside>
       </form>
-      {map && <Modal lang={lang} title={t("geo.pickPin")} wide onClose={() => setMap(false)}><StreetMap lang={lang} label={t("geo.pickPin")} city={shop.city} shop={area.shop} rings={area.rings} pin={drop.pin} message={t("geo.pinHint")} onPick={(pin) => { setDrop({ ...drop, pin }); setWrong(""); setMap(false); }} /></Modal>}
+      {map && <Modal lang={lang} title={t("geo.pickPin")} wide onClose={() => setMap(false)}><StreetMap lang={lang} label={t("geo.pickPin")} city={shop.city} shop={area.shop} rings={openRings(area)} pin={drop.pin} message={t("geo.pinHint")} onPick={(pin) => { setDrop({ ...drop, pin }); setWrong(""); setMap(false); }} /></Modal>}
       {open && <DishWindow lang={lang} dish={open.dish} groups={groups} color="" onClose={() => setOpen(undefined)} order={{ staff: true, line: open.at === undefined ? undefined : lines[open.at], onPut: (line) => { put(putLine(lines, line, MOST.staff, open.at)); setOpen(undefined); } }} />}
     </>
   );

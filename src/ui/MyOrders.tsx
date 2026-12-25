@@ -2,6 +2,7 @@ import Link from "next/link";
 import { localTime } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { isOpen, orderNo, type Status } from "@/core/orders";
+import { outcomeOf } from "@/core/pickup";
 import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { whenLabel } from "@/i18n/when";
 import type { MyOrder } from "@/server/customer-orders";
@@ -12,11 +13,11 @@ import { OrderAgain } from "./OrderAgain";
 import { ReviewButton } from "./Reviews";
 import { orderDate } from "./order-text";
 
-const TONE: Record<Status, Tone> = { new: "amber", accepted: "blue", preparing: "blue", ready: "green", delivering: "blue", completed: "green", rejected: "red", cancelled: "", noshow: "red" };
-export const StatusPill = ({ lang, order: o }: { lang: Lang; order: { status: Status; workflow: string } }) => <Pill tone={TONE[o.status]}>{translator(lang)(`col.${o.workflow === "simple" && ["accepted", "preparing", "ready", "delivering"].includes(o.status) ? "inprogress" : o.status}` as TextKey)}</Pill>;
+const TONE: Record<Status, Tone> = { new: "amber", accepted: "blue", preparing: "blue", ready: "green", delivering: "blue", completed: "green", rejected: "red", unfulfilled: "red", cancelled: "", noshow: "red" };
+export const StatusPill = ({ lang, order: o }: { lang: Lang; order: Parameters<typeof outcomeOf>[0] & { status: Status; workflow: string } }) => <Pill tone={TONE[o.status]}>{translator(lang)(`col.${o.workflow === "simple" && ["accepted", "preparing", "ready", "delivering"].includes(o.status) ? "inprogress" : outcomeOf(o)}` as TextKey)}</Pill>;
 
-/** Why the shop said no, in the words of the customer's language. */
-export const reasonText = (lang: Lang, o: { reason: string | null; reasonText: string }) => (o.reason && o.reason !== "other" ? [translator(lang)(`reject.${o.reason}` as TextKey), o.reasonText].filter(Boolean).join(": ") : o.reasonText);
+/** Why there was no food, in the words of the customer's language: what the shop wrote, or what went wrong on the side of the customer. */
+export const reasonText = (lang: Lang, o: { status?: string; reason: string | null; reasonText: string; issueType?: string | null }) => (o.issueType && o.issueType !== "other" ? translator(lang)(`ended.${o.issueType}` as TextKey) : o.reason && o.reason !== "other" ? [translator(lang)(`reject.${o.reason}` as TextKey), o.reasonText].filter(Boolean).join(": ") : o.reasonText);
 
 export function MyOrders({ lang, list }: { lang: Lang; list: MyOrder[] }) {
   const t = translator(lang), today = localTime(new Date()).day, live = list.filter((o) => isOpen(o.status)), past = list.filter((o) => !isOpen(o.status));

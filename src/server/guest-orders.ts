@@ -67,10 +67,10 @@ export async function tableState(slug?: string) {
     const last = await tx.selectFrom("orders").select(["kind", "status", "due_at", "closed_at", "created_at"]).where("branch_id", "=", v.branch).where("table_id", "=", v.id).where("source", "=", "guest").where("created_at", ">=", new Date(v.at - MIN))
       .orderBy("created_at", "desc").limit(10).execute();
     // A refusal stays until the guest sends something after it. A call sent meanwhile must not hide it.
-    const refused = last.find((o) => o.status === "rejected" && Date.now() - o.closed_at!.getTime() < SHOW_ANSWER && last[0].created_at <= o.closed_at!);
+    const refused = last.find((o) => (o.status === "rejected" || o.status === "unfulfilled") && Date.now() - o.closed_at!.getTime() < SHOW_ANSWER && last[0].created_at <= o.closed_at!);
     const open = last.filter((o) => isOpen(o.status)), shown = refused ?? open.find((o) => o.kind === "order") ?? open[0];
-    const answer = !shown ? null : shown.status === "rejected" ? "rejected" : shown.status === "new" ? "sent" : shown.kind === "order" ? "accepted" : "coming";
-    return { slug: v.slug, shop: v.shop, table: v.name, stopped: await stopped(tx, v), answer: answer as "rejected" | "sent" | "accepted" | "coming" | null, ready: answer === "accepted" ? (shown!.due_at?.getTime() ?? null) : null };
+    const answer = !shown ? null : shown === refused ? shown.status : shown.status === "new" ? "sent" : shown.kind === "order" ? "accepted" : "coming";
+    return { slug: v.slug, shop: v.shop, table: v.name, stopped: await stopped(tx, v), answer: answer as "rejected" | "unfulfilled" | "sent" | "accepted" | "coming" | null, ready: answer === "accepted" ? (shown!.due_at?.getTime() ?? null) : null };
   });
 }
 export type TableState = NonNullable<Awaited<ReturnType<typeof tableState>>>;

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { Kysely, PGliteDialect } from "kysely";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
@@ -193,8 +194,42 @@ describe("the staff", () => {
     expect(await last()).toMatchObject({ status: "preparing", byTimer: false, closedAt: null });
     later(6);
     await shop.fixOrder(me.konobar, { ...ref(await last()), result: "issue", reason_text: "Gost je otišao" });
-    expect(await last()).toMatchObject({ status: "completed", issue: "Gost je otišao" });
+    expect(await last()).toMatchObject({ status: "unfulfilled", reason: "other", reasonText: "Gost je otišao" });
     expect((await shop.readToday(me.vlasnik, branch)).value).toBe(0);
+    await shop.fixOrder(me.konobar, { ...ref(await last()), result: "progress", reason_text: "Ipak je tu" }); // chosen by mistake
+    expect(await last()).toMatchObject({ status: "preparing", reason: null, reasonText: "", closedAt: null });
+  });
+  test("an accepted order cannot be declined, it fails with a reason and the guest sees it", async () => {
+    await order();
+    await accept();
+    const o = await last(), fail = (change: object) => shop.failOrder(me.konobar, input.orderFail.parse({ ...ref(o), missing: [], ...change }));
+    for (const status of ["accepted", "preparing", "ready"] as const) {
+      expect((await last()).status).toBe(status);
+      await expect(shop.rejectOrder(me.vlasnik, { ...ref(o), reason: "busy", reason_text: "", missing: [], off: false })).rejects.toEqual(refused("board.changed"));
+      if (status !== "ready") await step(status);
+    }
+    await expect(fail({ reason: "payment" })).rejects.toEqual(refused("error.reason")); // a table pays at the shop's own till
+    await expect(fail({ reason: "delivery" })).rejects.toEqual(refused("error.reason"));
+    expect(input.orderFail.safeParse({ ...ref(o), missing: [], reason: "other", reason_text: " " }).success).toBe(false);
+    await expect(fail({ reason: "missing", missing: [id(3002)] })).rejects.toEqual(refused("error.missing"));
+    await fail({ reason: "missing", missing: [MARGHERITA], off: "1" });
+    expect(await last()).toMatchObject({ status: "unfulfilled", reason: "missing", reasonText: "Margarita" });
+    expect((await board()).off).toContain(MARGHERITA);
+    expect((await guest.tableState())?.answer).toBe("unfulfilled");
+    await expect(fail({ reason: "other", reason_text: "Još jednom" })).rejects.toEqual(refused("board.changed"));
+  });
+  test("a new order is declined and does not fail", async () => {
+    await order();
+    await expect(shop.failOrder(me.konobar, input.orderFail.parse({ ...ref(await last()), missing: [], reason: "other", reason_text: "Kvar" }))).rejects.toEqual(refused("board.changed"));
+  });
+  test("tables marked as not completed before this change are no sales any more", async () => {
+    await order();
+    await accept(10);
+    later(11);
+    const o = await last(), file = readFileSync("supabase/migrations/20270114090000_outcomes_and_zones.sql", "utf8");
+    await db.query("update orders set issue = 'Gost je otišao' where id = $1", [o.id]);
+    await db.exec(file.match(/^update orders .*;$/m)![0]);
+    expect(await last()).toMatchObject({ status: "unfulfilled", reason: "other", reasonText: "Gost je otišao", issue: "" });
   });
   test("an order that nobody answers stays, a call ends by itself", async () => {
     await order(); await call();

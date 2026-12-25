@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import type { z } from "zod";
 import { dayPlus, localTime, moment } from "@/core/hours";
 import type { cashClose, cashDay } from "@/core/order-input";
-import { CLOSED } from "@/core/orders";
+import { CLOSED, LOST } from "@/core/orders";
 import { CASH_DAYS } from "@/core/pickup";
 import { asMember } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
@@ -23,7 +23,7 @@ export const readCash = (me: string, branch: string, wanted: string) =>
     const { rows: paid } = await sql<{ day: string; n: string; rides: string; fees: string; total: string }>`select ${cashOf}::text as day, count(*) as n, count(*) filter (where channel = 'delivery') as rides, sum(fee) as fees, sum(total) as total from orders where branch_id = ${branch} and paid_at >= ${new Date(moment(first, 0))} group by 1`.execute(tx);
     const closings = await tx.selectFrom("cash_days").select([sql<string>`day::text`.as("day"), "counted", "note", "closed_at", "who"]).where("branch_id", "=", branch).where("day", ">=", sql<string>`${first}::date`).execute();
     // Everything else about the chosen day: orders that were made or finished on it.
-    const { rows: [x] } = await sql<{ lost: string; live: string; unpaid: string }>`select count(*) filter (where status in ('rejected', 'cancelled', 'noshow') and closed_at >= ${from}) as lost,
+    const { rows: [x] } = await sql<{ lost: string; live: string; unpaid: string }>`select count(*) filter (where status in (${sql.join([...LOST])}) and closed_at >= ${from}) as lost,
       count(*) filter (where status not in (${sql.join(CLOSED)})) as live, coalesce(sum(total) filter (where status = 'completed' and paid_at is null and closed_at >= ${from}), 0) as unpaid
       from orders where branch_id = ${branch} and channel <> 'tables' and coalesce(closed_at, created_at) < ${to} and (closed_at >= ${from} or status not in (${sql.join(CLOSED)}))`.execute(tx);
     const list = Array.from({ length: CASH_DAYS }, (_, n) => {

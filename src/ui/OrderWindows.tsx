@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { driveTo, type Point } from "@/core/delivery";
 import { formatMoney } from "@/core/menu";
-import { cashDue, ISSUES, UNPAID_WHY } from "@/core/pickup";
-import { canReject, orderNo, PREP_TIMES, reasonsFor } from "@/core/orders";
+import { canFail, cashDue, faultsFor, issuesFor, isShopFault, UNPAID_WHY } from "@/core/pickup";
+import { canReject, isOpen, orderNo, PREP_TIMES, reasonsFor } from "@/core/orders";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
-import { acceptOrderAction, collectCashAction, fixOrderAction, fixOutcomeAction, orderNoteAction, rejectOrderAction, uncollectCashAction } from "@/server/actions";
+import { acceptOrderAction, collectCashAction, failOrderAction, fixOrderAction, fixOutcomeAction, orderNoteAction, rejectOrderAction, uncollectCashAction } from "@/server/actions";
 import type { FoundOrders, OrderView } from "@/server/orders";
 import { ActionButton, useAction } from "./ActionButton";
 import { ActionForm } from "./ActionForm";
@@ -14,12 +14,23 @@ import { Field, Select, TextField } from "./Field";
 import { Icon } from "./Icon";
 import { Pill, say } from "./kit";
 import { Modal } from "./Modal";
-import { AtTable, OrderNote, OrderStatus, Print, PrintedReceipt, reasonOf, Receipt, Slip } from "./OrderParts";
+import { AtTable, endText, OrderNote, OrderStatus, Print, PrintedReceipt, Receipt, Slip } from "./OrderParts";
 import { orderDate, orderTitle } from "./order-text";
 import { driveText } from "./Zones";
 
 type Common = { lang: Lang; branch: string; order: OrderView; onClose: () => void };
 const Ids = ({ branch, order }: Pick<Common, "branch" | "order">) => <><input type="hidden" name="branch" value={branch} /><input type="hidden" name="id" value={order.id} /></>;
+
+type Dish = OrderView["items"][number];
+/** The dishes of an order, each once. */
+const dishesOf = (o: OrderView): Dish[] => [...new Map(o.items.filter((i) => i.dish).map((i) => [i.dish!, i])).values()];
+const Missing = ({ lang, dishes, off }: { lang: Lang; dishes: Dish[]; off: string[] }) => (
+  <fieldset className="missing-box">
+    <legend className="label">{translator(lang)("reject.which")}</legend>
+    {dishes.map((i) => <label key={i.dish} className="check"><input type="checkbox" name="missing" value={i.dish!} defaultChecked={dishes.length === 1 || off.includes(i.dish!)} />{say(lang, i)}</label>)}
+    <label className="check"><input type="checkbox" name="off" value="1" defaultChecked />{translator(lang)("reject.switchOff")}</label>
+  </fieldset>
+);
 
 /** One tap on the time accepts the order. */
 export function AcceptWindow({ lang, branch, order: o, prep, timed, place, onClose }: Common & { prep: number; timed: boolean; place: Point | null }) {
@@ -37,7 +48,7 @@ export function AcceptWindow({ lang, branch, order: o, prep, timed, place, onClo
 }
 
 export function RejectWindow({ lang, branch, order: o, off, onClose }: Common & { off: string[] }) {
-  const t = translator(lang), dishes = [...new Map(o.items.filter((i) => i.dish).map((i) => [i.dish!, i])).values()], call = o.kind !== "order", reasons = call ? (["other"] as const) : reasonsFor(o.channel).filter((r) => r !== "missing" || dishes.length > 0);
+  const t = translator(lang), dishes = dishesOf(o), call = o.kind !== "order", reasons = call ? (["other"] as const) : reasonsFor(o.channel).filter((r) => r !== "missing" || dishes.length > 0);
   return (
     <Modal lang={lang} title={fill(t("board.rejectTitle"), { id: orderTitle(lang, o) })} sub={t(o.channel === "tables" ? "board.rejectSub" : "board.rejectPickup")} onClose={onClose}>
       <ActionForm lang={lang} action={rejectOrderAction} button="board.reject" look="danger" keep onDone={onClose} beside={<button type="button" className="btn light" onClick={onClose}>{t("app.back")}</button>}>
@@ -45,16 +56,30 @@ export function RejectWindow({ lang, branch, order: o, off, onClose }: Common & 
         <div className="stack tight" hidden={call}>
           {reasons.map((r, n) => [
             <label key={r} className="radio-card"><input type="radio" name="reason" value={r} defaultChecked={n === 0} />{t(`reject.${r}`)}</label>,
-            r === "missing" && (
-              <fieldset key="box" className="missing-box">
-                <legend className="label">{t("reject.which")}</legend>
-                {dishes.map((i) => <label key={i.dish} className="check"><input type="checkbox" name="missing" value={i.dish!} defaultChecked={dishes.length === 1 || off.includes(i.dish!)} />{say(lang, i)}</label>)}
-                <label className="check"><input type="checkbox" name="off" value="1" defaultChecked />{t("reject.switchOff")}</label>
-              </fieldset>
-            ),
+            r === "missing" && <Missing key="box" lang={lang} dishes={dishes} off={off} />,
           ])}
         </div>
         <div className="other-box"><Field label={t(call ? "order.reason" : "board.rejectOther")} name="reason_text" maxLength={120} required={false} /></div>
+      </ActionForm>
+    </Modal>
+  );
+}
+
+/** An accepted order that will not be completed: what happened decides the outcome. Nothing is chosen at first, because it may count against the customer. */
+export function FailWindow({ lang, branch, order: o, off, workflow, onClose }: Common & { off: string[]; workflow: string }) {
+  const t = translator(lang), dishes = dishesOf(o), all = faultsFor(o, workflow).filter((f) => f !== "missing" || dishes.length > 0), ours = all.filter(isShopFault), theirs = all.filter((f) => !isShopFault(f));
+  const choice = (f: string, text: TextKey) => <label key={f} className="radio-card"><input type="radio" name="reason" value={f} required />{t(text)}</label>;
+  return (
+    <Modal lang={lang} title={fill(t("fail.title"), { id: orderTitle(lang, o) })} sub={t(o.channel === "tables" ? "fail.subTable" : "fail.sub")} onClose={onClose}>
+      {o.failed && <p className="notice red">{t("mix.failed")}: {o.failed}</p>}
+      <ActionForm lang={lang} action={failOrderAction} button="fail.close" look="danger" keep said="fail.done" onDone={onClose} beside={<button type="button" className="btn light" onClick={onClose}>{t("app.back")}</button>}>
+        <Ids branch={branch} order={o} />
+        <div className="stack tight" role="group" aria-label={t("fail.ours")}>
+          <div><p className="label">{t("fail.ours")}</p><p className="sm muted">{t("fail.oursText")}</p></div>
+          {ours.map((f) => [choice(f, `fail.${f}`), f === "missing" && <Missing key="box" lang={lang} dishes={dishes} off={off} />])}
+          <div className="other-box"><Field label={t("fail.why")} name="reason_text" maxLength={120} required={false} /></div>
+        </div>
+        {theirs.length > 0 && <div className="stack tight" role="group" aria-label={t("fail.theirs")}><div><p className="label">{t("fail.theirs")}</p><p className="sm muted">{t("fail.theirsText")}</p></div>{theirs.map((f) => choice(f, `mix.issue.${f}` as TextKey))}</div>}
       </ActionForm>
     </Modal>
   );
@@ -89,7 +114,7 @@ function OutcomeWindow({ lang, branch, order: o, onClose }: Common) {
       <ActionForm lang={lang} action={fixOutcomeAction} button="shop.save" keep onDone={onClose} beside={<button type="button" className="btn light" onClick={onClose}>{t("app.back")}</button>}>
         <Ids branch={branch} order={o} />
         <Select label={t("mix.correctOutcome")} name="result" defaultValue="noshow">{!o.paidAt && <option value="preparing">{t("mix.stillWorking")}</option>}<option value="noshow">{t("mix.notReceived")}</option></Select>
-        <Select label={t("mix.issueType")} name="issue_type">{ISSUES.map((i) => <option key={i} value={i}>{t(`mix.issue.${i}`)}</option>)}</Select>
+        <Select label={t("mix.issueType")} name="issue_type">{issuesFor(o.channel).map((i) => <option key={i} value={i}>{t(`mix.issue.${i}`)}</option>)}</Select>
         <TextField label={t("board.fixReason")} name="reason_text" required minLength={3} maxLength={200} />
       </ActionForm>
     </Modal>
@@ -105,7 +130,7 @@ function TableFix({ lang, branch, order: o, onClose }: Common) {
     <Modal lang={lang} title={fill(t("board.fixTitle"), { id: orderNo(o.number) })} onClose={onClose}>
       <ActionForm lang={lang} action={fixOrderAction} button="shop.save" keep onDone={onClose} beside={<button type="button" className="btn light" onClick={onClose}>{t("app.back")}</button>}>
         <Ids branch={branch} order={o} />
-        <Select label={t("board.fix")} name="result"><option value="progress">{t("board.fixProgress")}</option><option value="issue">{t("board.fixIssue")}</option></Select>
+        <Select label={t("board.fix")} name="result"><option value="progress">{t("board.fixProgress")}</option>{o.status === "completed" && <option value="issue">{t("board.fixIssue")}</option>}</Select>
         <TextField label={t("board.fixReason")} name="reason_text" required minLength={3} maxLength={200} />
       </ActionForm>
     </Modal>
@@ -119,9 +144,10 @@ const stepText = (lang: Lang, l: { what: string; text: string }) => {
 };
 
 /** Everything about one order: what, who, when, the internal notes, and printing. Without `branch` it is only for reading (Admin). */
-export function OrderWindow({ lang, branch, order: o, shop, off = [], same, place, drivers = false, onClose }: Omit<Common, "branch"> & { branch?: string; shop: string; off?: string[]; place?: Point | null; drivers?: boolean; /** Other orders of the same customer. */ same?: Pick<FoundOrders["orders"][number], "same" | "before"> }) {
-  const t = translator(lang), [print, setPrint] = useState<"slip" | "copy">(), [next, setNext] = useState<"fix" | "reject">(), notes = o.log.filter((l) => l.what === "note"), steps = o.log.filter((l) => l.what !== "note"), why = reasonOf(lang, o);
+export function OrderWindow({ lang, branch, order: o, shop, off = [], workflow = "full", same, place, drivers = false, onClose }: Omit<Common, "branch"> & { branch?: string; shop: string; off?: string[]; workflow?: string; place?: Point | null; drivers?: boolean; /** Other orders of the same customer. */ same?: Pick<FoundOrders["orders"][number], "same" | "before"> }) {
+  const t = translator(lang), [print, setPrint] = useState<"slip" | "copy">(), [next, setNext] = useState<"fix" | "reject" | "fail">(), notes = o.log.filter((l) => l.what === "note"), steps = o.log.filter((l) => l.what !== "note"), ended = !isOpen(o.status) && o.status !== "completed";
   if (branch && next === "fix") return <FixWindow lang={lang} branch={branch} order={o} onClose={onClose} />;
+  if (branch && next === "fail") return <FailWindow lang={lang} branch={branch} order={o} off={off} workflow={workflow} onClose={onClose} />;
   if (branch && next === "reject") return <RejectWindow lang={lang} branch={branch} order={o} off={off} onClose={onClose} />;
   return (
     <Modal lang={lang} title={orderTitle(lang, o)} sub={`${orderDate(o.createdAt)} · ${o.source === "staff" ? t("order.byStaff") : t("order.byGuest")}`} onClose={onClose}>
@@ -130,8 +156,8 @@ export function OrderWindow({ lang, branch, order: o, shop, off = [], same, plac
         {o.changeFrom && <p className="notice">{t("checkout.changeFrom")}: <strong>{formatMoney(o.changeFrom)}</strong> · {fill(t("board.change"), { n: formatMoney(o.changeFrom - o.total) })}</p>}
         {o.channel === "delivery" && <div className="stack tight"><p className="label">{t("track.toAddress")}</p><DropPlace lang={lang} order={o} place={place} />{o.driver && <small>{t("course.driver")}: {o.driver}</small>}{branch ? <Dispatch lang={lang} branch={branch} order={o} assign={drivers} /> : o.failed && <p className="notice red">{t("mix.failed")}: {o.failed}</p>}</div>}
         <OrderNote lang={lang} order={o} />
-        {why && <p className="notice red">{t("order.reason")}: {why}</p>}
-        {o.issue && <p className="notice amber">{t(o.issueType ? `mix.issue.${o.issueType as "other"}` : "board.fixIssue")}: {o.issue}</p>}
+        {ended && <p className="notice red">{endText(lang, o)}</p>}
+        {!ended && o.issue && <p className="notice amber">{t(o.issueType ? `mix.issue.${o.issueType as "other"}` : "board.fixIssue")}: {o.issue}</p>}
         <div className="receipt-shadow"><Receipt lang={lang} order={o} shop={shop} /></div>
         <div><p className="label">{t("hist.course")}</p>{steps.map((l) => <div key={l.id} className="receipt-line"><span>{l.what === "status" ? t(`col.${l.status}` as TextKey) : stepText(lang, l)}<small>{l.who || t(l.status === "completed" ? "order.clock" : "order.byGuest")}</small></span><span className="num">{orderDate(l.at)}</span></div>)}</div>
         {same && same.same > 0 && <div><p className="label">{fill(t("hist.same"), { n: same.same })}</p>{same.before.map((b) => <div key={b.id} className="receipt-line"><span>{orderNo(b.number)} <small>{orderDate(b.at)}, {t(`col.${b.status}` as TextKey)}</small></span><span className="num">{formatMoney(b.total)}</span></div>)}</div>}
@@ -147,6 +173,7 @@ export function OrderWindow({ lang, branch, order: o, shop, off = [], same, plac
       </div>
       <div className="modal-foot">
         <button type="button" className="btn light" onClick={onClose}>{t("order.close")}</button>
+        {branch && canFail(o) && <button type="button" className="btn light" onClick={() => setNext("fail")}><Icon name="flag" />{t("board.fail")}</button>}
         {branch && canReject(o) && <button type="button" className="btn danger" onClick={() => setNext("reject")}>{t("board.reject")}</button>}
         {branch && o.status === "completed" && <button type="button" className="btn light" onClick={() => setNext("fix")}>{t(o.channel === "tables" ? "board.fix" : "mix.correctOutcome")}</button>}
         <button type="button" className="btn light" onClick={() => setPrint("slip")}><Icon name="printer" />{t("hist.slip")}</button>

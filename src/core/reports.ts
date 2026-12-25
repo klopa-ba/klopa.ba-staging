@@ -1,5 +1,5 @@
 import { dayPlus, WEEK } from "./hours";
-import { CHANNELS, type Channel, type Named } from "./orders";
+import { CHANNELS, LOST, type Channel, type Named } from "./orders";
 
 /* The numbers of the reports. No database and no texts here. Money is in feninga, days are "YYYY-MM-DD" in Sarajevo.
    A period ends yesterday, so a half-finished day never makes a comparison wrong. */
@@ -24,7 +24,6 @@ export type Row = {
 export type Sold = Named & { dish: string | null; qty: number; value: number; was: number };
 export type Dish = Named & { id: string; category: string | null };
 
-const LOST = ["rejected", "cancelled", "noshow"];
 export const sum = <T>(list: T[], of: (x: T) => number) => list.reduce((n, x) => n + of(x), 0);
 export const mean = (list: number[]) => (list.length ? sum(list, (x) => x) / list.length : null);
 export const money = (list: Row[]) => sum(list, (o) => o.total);
@@ -39,7 +38,7 @@ export function niceMax(x: number) {
 const known = (list: (number | null)[]) => list.filter((x): x is number => x !== null);
 
 function pick(rows: Row[], from: string, to: string) {
-  const list = rows.filter((o) => o.day >= from && o.day < to), done = list.filter((o) => o.status === "completed"), lost = list.filter((o) => LOST.includes(o.status)), revenue = money(done);
+  const list = rows.filter((o) => o.day >= from && o.day < to), done = list.filter((o) => o.status === "completed"), lost = list.filter((o) => (LOST as readonly string[]).includes(o.status)), revenue = money(done);
   return { list, done, lost, revenue, n: done.length, average: done.length ? Math.round(revenue / done.length) : 0 };
 }
 export type Slot = { day?: string; hour?: number; n: number; value: number; was: number; /** In the order of CHANNELS. */ by: number[]; discounts: number };
@@ -72,7 +71,7 @@ export function report(rows: Row[], sold: Sold[], p: Period) {
 
   const reasons = new Map<string, { status: string; reason: string | null; n: number; value: number }>();
   for (const o of now.lost) {
-    const reason = o.status === "rejected" ? o.reason ?? "other" : null, key = reason ?? o.status, x = reasons.get(key) ?? { status: o.status, reason, n: 0, value: 0 };
+    const reason = o.status === "rejected" || o.status === "unfulfilled" ? o.reason ?? "other" : null, key = `${o.status} ${reason ?? ""}`, x = reasons.get(key) ?? { status: o.status, reason, n: 0, value: 0 };
     reasons.set(key, { ...x, n: x.n + 1, value: x.value + o.total });
   }
   const coded = now.done.filter((o) => o.code), fees = sum(now.done, (o) => o.fee), codes = sum(now.done, (o) => o.codeCut), rewards = sum(now.done, (o) => o.rewardCut);

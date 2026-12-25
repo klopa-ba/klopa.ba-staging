@@ -219,17 +219,37 @@ describe("the shop finishes pickup orders", () => {
     await expect(shop.saveTimed(me.konobar, { branch, on: false })).rejects.toBeTruthy();
   });
   test("nobody came: only when the food was ready, or with short steps", async () => {
-    const o = await order(), miss = () => shop.missedOrder(me.konobar, { branch, id: o });
+    const o = await order(), miss = () => shop.failOrder(me.konobar, input.orderFail.parse({ branch, id: o, reason: "absent", missing: [] }));
     await expect(miss()).rejects.toBeInstanceOf(Refused);
     await accept(o);
     await expect(miss()).rejects.toBeInstanceOf(Refused);
     await simple();
     await miss();
-    expect(await orders.myOrder(ANA, o)).toMatchObject({ status: "noshow" });
+    expect(await orders.myOrder(ANA, o)).toMatchObject({ status: "noshow", issueType: "absent" });
+    expect(await readMyNews({ ...ana, seenAt: new Date(0) } as never)).toContainEqual(expect.objectContaining({ title: "track.now.noshow", issue: "absent" }));
+  });
+  test("the shop accepted but could not do it: the customer sees why, and it is no sale and no missed order", async () => {
+    const o = await order();
+    await accept(o);
+    await expect(shop.rejectOrder(me.konobar, input.orderReject.parse({ branch, id: o, reason: "busy", missing: [] }))).rejects.toEqual(refused("board.changed"));
+    await shop.failOrder(me.konobar, input.orderFail.parse({ branch, id: o, reason: "other", reason_text: "Kvar na peći", missing: [] }));
+    expect(await orders.myOrder(ANA, o)).toMatchObject({ status: "unfulfilled", reason: "other", reasonText: "Kvar na peći", issueType: null });
+    expect(await readMyNews({ ...ana, seenAt: new Date(0) } as never)).toContainEqual(expect.objectContaining({ title: "track.now.unfulfilled", reasonText: "Kvar na peći", tone: "red" }));
+    await expect(pay(o)).rejects.toBeInstanceOf(Refused);
+    expect((await shop.readToday(me.vlasnik, branch))!.value).toBe(0);
+    expect((await readCustomers(me["klopa.admin"])).list.find((c) => c.key === "061555001")).toMatchObject({ orders: 1, noshow: 0, spent: 0 });
+  });
+  test("an order that was not paid is closed with that outcome", async () => {
+    await simple();
+    const o = await order();
+    await accept(o);
+    await shop.failOrder(me.konobar, input.orderFail.parse({ branch, id: o, reason: "payment", missing: [] }));
+    expect(await orders.myOrder(ANA, o)).toMatchObject({ status: "noshow", issueType: "payment" });
+    expect((await readMyNews({ ...ana, seenAt: new Date(0) } as never)).map((n) => n.title)).toContain("track.now.unpaid");
   });
   test("three missed orders make a customer risky, and Admin sees what was spent", async () => {
     await simple();
-    for (let i = 0; i < 3; i++) { const o = await order({}, ivo); await accept(o); await shop.missedOrder(me.konobar, { branch, id: o }); }
+    for (let i = 0; i < 3; i++) { const o = await order({}, ivo); await accept(o); await shop.failOrder(me.konobar, input.orderFail.parse({ branch, id: o, reason: "absent", missing: [] })); }
     await finished();
     const { list } = await readCustomers(me["klopa.admin"]);
     expect(list.find((c) => c.key === "061555002")).toMatchObject({ account: true, orders: 3, noshow: 3, risky: true, spent: 0 });

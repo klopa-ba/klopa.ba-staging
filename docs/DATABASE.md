@@ -125,18 +125,20 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 
 **Payment.** `paid_at` and `paid_by` are apart from the status. The cash of a day counts what was paid on that day. While a day is closed, its payments cannot change.
 
-**What happened later.** `issue_type` and `issue` say why a completed order was corrected. `order_log` keeps every step, payment and correction.
+**How an order ends badly.** `rejected`: declined before it was accepted. `cancelled`: by the customer. `unfulfilled`: accepted, but the shop could not do it, with `reason` (`missing`, `delivery`, `other`). `noshow`: the customer did not take or pay it, with `issue_type`. Only `completed` is a sale.
+
+**What happened later.** `issue_type` and `issue` say why an order failed or was corrected. `issue` is only for the staff. `order_log` keeps every step, payment and correction.
 
 ## Delivery
 
 | Table | What | Who sees it |
 |---|---|---|
 | `delivery_maps` | The place of the shop and up to three borders (`rings`). `version` stops an older window from overwriting a newer map | Everybody, for active shops that deliver. Owner and manager change |
-| `delivery_zones` | For each zone: fee, minimum, driving time, free from | The same |
+| `delivery_zones` | For each zone: fee, minimum, driving time, free from, and whether it is on (`enabled`) | The same |
 | `customer_addresses` | Saved addresses with the point on the map. The last chosen one is in use | Only the customer. Admin sees only the town |
 | `orders` | A delivery has `channel = 'delivery'`, its own copy of the address, the point, the zone, the driving time and the fee. `driver` is a name, `failed` a reason | Everybody who works with orders. Drivers: only deliveries that are ready, on the way or just finished |
 
-**Which zone.** The point decides, not the text of the address. Where zones overlap, the lower number wins. Beyond `radius_km` of Admin nothing is delivered. All rules are in `src/core/delivery.ts`.
+**Which zone.** A zone counts only when it is on and has a border on the published map. The point decides, not the text of the address. Where zones overlap, the lower number wins. Beyond `radius_km` of Admin nothing is delivered. All rules are in `src/core/delivery.ts`.
 
 **The total** of an order contains the fee. The minimum and the free delivery count only the food.
 

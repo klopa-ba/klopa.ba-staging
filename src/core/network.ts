@@ -1,10 +1,10 @@
-import type { Channel } from "./orders";
+import { LOST, type Channel } from "./orders";
 import { sum } from "./reports";
 
 /* The report of all shops for Admin. No database and no texts here. Money is in feninga.
    It counts like the report of one shop: only completed orders are sales, on the day when they were made. */
 
-export const LOST_KINDS = ["rejected", "cancelled", "noshow"] as const;
+export const LOST_KINDS = LOST;
 export type Count = { n: number; value: number };
 export type Numbers = {
   /** Completed orders. */ done: Count; by: Record<Channel, Count>; /** The period before. */ was: Count; lost: Record<(typeof LOST_KINDS)[number], Count>;
@@ -17,7 +17,7 @@ export function addUp(list: Numbers[]): Numbers {
   const add = (of: (x: Numbers) => Count): Count => ({ n: sum(list, (x) => of(x).n), value: sum(list, (x) => of(x).value) }), total = (of: (x: Numbers) => number) => sum(list, of);
   return {
     done: add((x) => x.done), was: add((x) => x.was), by: { tables: add((x) => x.by.tables), pickup: add((x) => x.by.pickup), delivery: add((x) => x.by.delivery) },
-    lost: { rejected: add((x) => x.lost.rejected), cancelled: add((x) => x.lost.cancelled), noshow: add((x) => x.lost.noshow) },
+    lost: { rejected: add((x) => x.lost.rejected), unfulfilled: add((x) => x.lost.unfulfilled), cancelled: add((x) => x.lost.cancelled), noshow: add((x) => x.lost.noshow) },
     live: total((x) => x.live), pieces: total((x) => x.pieces), fees: total((x) => x.fees), cuts: total((x) => x.cuts), paid: total((x) => x.paid),
   };
 }

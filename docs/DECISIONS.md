@@ -132,6 +132,12 @@ All from 21 December 2026.
 | The network report counts exactly like the report of one shop | Admin and the owner must never see two different numbers for the same days. A test compares them |
 | In the network report, dishes with the same name in two shops stay two dishes | Klopa does not know whether they are the same food. The shop is written beside each one |
 | A use of a promo code is successful when the order was completed | Declined and cancelled orders give the code back, and a no-show brought no sale. The limit of a code still counts no-shows and orders in progress, as before |
+| After accepting, a shop can no longer decline. It closes the order with an exact outcome and reason | "Declined" would hide that the shop had promised the food. The customer learns what happened |
+| A failed order has two sides: the shop could not do it (`unfulfilled`), or the customer did not take or pay it (`noshow`) | Only the second one counts against the customer. After the first, the promo code and the reward come back |
+| The customer sees the outcome and its kind, but not the note of the staff | Notes such as "nobody opens" are for the team |
+| A table order marked "not completed" is no sale. Older ones were changed too | Before, the reports counted food that nobody got. Older reports can therefore show a little less |
+| The shop delivers in a zone only when it is switched on **and** drawn on the published map | A price alone is only preparation. Switching off keeps the price and the border |
+| A zone that is off is not replaced by the larger zone around it | Whoever switches off a zone wants no delivery there, not delivery at another price |
 | Shops are grouped by `business_id`, never by a name or an owner | Two companies may have the same name, and one owner may have several companies. Each keeps its own invoices |
 | "Moji objekti" shows today for every shop, but earlier days only for shops with the service "Reports" | Earlier days are what that paid service sells. Showing them free for all would give it away. Confirmed by the owners on 24 December 2026 |
 | "Value of completed orders" and "Confirmed payments" are two numbers | Guests at a table pay at the shop's own till, so Klopa knows the value of the order but not whether it was paid |

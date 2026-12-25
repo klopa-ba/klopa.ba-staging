@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ADDRESS_KINDS, zoneAt, type Address, type AddressKind, type Area, type Point, type Zone } from "@/core/delivery";
+import { ADDRESS_KINDS, openRings, zoneAt, type Address, type AddressKind, type Area, type Point, type Zone } from "@/core/delivery";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { chooseAddressAction, deleteAddressAction, saveAddressAction } from "@/server/actions";
 import { ActionButton, useAction } from "./ActionButton";
@@ -39,7 +39,7 @@ export function AddressWindow({ lang, address: a, list, shop, towns = [], onClos
         <Field label={t("checkout.address")} name="address" defaultValue={a?.address} minLength={4} maxLength={100} autoComplete="street-address" />
         <Field label={t("checkout.addressNote")} name="note" defaultValue={a?.note} maxLength={160} placeholder={t("checkout.addressNotePh")} required={false} />
         <div><p className="label">{t("map.home")}</p><p className="sm muted">{t("map.homeHint")}</p></div>
-        <StreetMap key={city} lang={lang} label={t("map.home")} city={city} shop={shop?.area.shop} rings={shop?.area.rings} pin={pin} onPick={setPin} message={pin ? (zone ? fill(t("zone.n"), { n: zone.n }) : shop ? "" : t("addr.pinned")) : t("geo.pinHint")} />
+        <StreetMap key={city} lang={lang} label={t("map.home")} city={city} shop={shop?.area.shop} rings={shop && openRings(shop.area)} pin={pin} onPick={setPin} message={pin ? (zone ? fill(t("zone.n"), { n: zone.n }) : shop ? "" : t("addr.pinned")) : t("geo.pinHint")} />
         {shop && pin && !zone && <p className="notice amber">{fill(t("map.outside"), { n: shop.name })}</p>}
       </ActionForm>
     </Modal>

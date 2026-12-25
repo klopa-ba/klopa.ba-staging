@@ -4,8 +4,8 @@ import { PHONE, phoneKey } from "./bookings";
 import { codeName } from "./codes";
 import { pin } from "./delivery-input";
 import { AD_KINDS } from "./marketing";
-import { ISSUES, UNPAID_WHY } from "./pickup";
-import { CHANNELS, DAYS, MOST, REASONS, SCREENS, SOUND_NAMES, STATUS_IDS } from "./orders";
+import { FAULTS, ISSUES, UNPAID_WHY } from "./pickup";
+import { CHANNELS, DAYS, LOST, MOST, REASONS, SCREENS, SOUND_NAMES, STATUS_IDS } from "./orders";
 
 /* What the server accepts for orders, their rules and tables. Kept apart from orders.ts, so the pages of guests stay small. */
 
@@ -41,6 +41,9 @@ export const orderAccept = one.extend({ minutes: number(1, 120).optional() });
 export const orderStep = one.extend({ status: z.enum(STATUS_IDS) });
 export const orderReject = one.extend({ reason: z.enum(REASONS), reason_text: text(200).default(""), missing: z.array(z.uuid()), off: z.string().optional().transform(Boolean) })
   .refine((r) => r.reason !== "other" || r.reason_text.length >= 3, { path: ["reason_text"] }).refine((r) => r.reason !== "missing" || r.missing.length > 0, { path: ["missing"] });
+/** An accepted order that failed. `reason` says also whose side it was. */
+export const orderFail = one.extend({ reason: z.enum(FAULTS), reason_text: text(200).default(""), missing: z.array(z.uuid()), off: z.string().optional().transform(Boolean) })
+  .refine((r) => r.reason !== "other" || r.reason_text.length >= 3, { path: ["reason_text"] }).refine((r) => r.reason !== "missing" || r.missing.length > 0, { path: ["missing"] });
 export const orderFix = one.extend({ result: z.enum(["progress", "issue"]), reason_text: text(200).pipe(z.string().min(3)) });
 /** For orders that are picked up: back to work, or the customer did not get it. */
 export const outcomeFix = one.extend({ result: z.enum(["preparing", "noshow"]), issue_type: z.enum(ISSUES), reason_text: text(200).pipe(z.string().min(3)) });
@@ -67,6 +70,6 @@ export const tableRef = z.object({ branch, id: z.string().min(1).max(80) });
 // ---------- Search in all orders ----------
 const day = z.iso.date().catch("");
 export const orderSearch = z.object({
-  q: z.string().trim().max(60).catch(""), days: z.coerce.number().pipe(z.literal(DAYS)).catch(30), from: day, to: day, status: z.enum(["", "live", "completed", "rejected", "cancelled", "noshow"]).catch(""), type: z.enum(["", ...CHANNELS]).catch(""),
+  q: z.string().trim().max(60).catch(""), days: z.coerce.number().pipe(z.literal(DAYS)).catch(30), from: day, to: day, status: z.enum(["", "live", "completed", ...LOST]).catch(""), type: z.enum(["", ...CHANNELS]).catch(""),
   city: z.string().max(40).catch(""), shop: z.string().max(60).catch(""), page: z.coerce.number().int().min(1).max(10_000).catch(1),
 });

@@ -1,8 +1,8 @@
 import "server-only";
 import { sql } from "kysely";
 import type { z } from "zod";
-import { MOST_ADDRESSES, openZones, tooFar, usualZone, ZONES, type Address, type AddressKind, type Area, type Rings } from "@/core/delivery";
-import type { address, zoneMap, zonePrices } from "@/core/delivery-input";
+import { MOST_ADDRESSES, openZones, tooFar, usualZone, ZONES, type Address, type AddressKind, type Area, type Rings, type ZoneNo } from "@/core/delivery";
+import type { address, zoneMap, zonePrices, zoneSwitch } from "@/core/delivery-input";
 import { asMember, systemDb } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { withAlert } from "./alerts";
@@ -11,16 +11,16 @@ import { logForShop, type Tx } from "./menu";
 /* Zones of a shop and the saved addresses of a customer. */
 
 // ---------- Zones ----------
-export type Areas = Map<string, Area & { version: number }>;
+export type Areas = Map<string, Area & { version: number; /** Zones with prices that the shop saved. The others have the usual ones. */ priced: ZoneNo[] }>;
 /** The zones of several shops. Shops that never published a map have none. */
 export async function readAreas(tx: Tx, branches: string[]): Promise<Areas> {
   if (!branches.length) return new Map();
   const { radius_km: radius } = await tx.selectFrom("platform_settings").select("radius_km").executeTakeFirstOrThrow();
   const maps = await tx.selectFrom("delivery_maps").select(["branch_id", "lat", "lng", "rings", "version"]).where("branch_id", "in", branches).execute();
-  const prices = await tx.selectFrom("delivery_zones").select(["branch_id", "number", "fee", "min_order", "minutes", "free_from"]).where("branch_id", "in", branches).execute();
+  const prices = await tx.selectFrom("delivery_zones").select(["branch_id", "number", "fee", "min_order", "minutes", "free_from", "enabled"]).where("branch_id", "in", branches).execute();
   return new Map(branches.map((id) => {
-    const map = maps.find((m) => m.branch_id === id), zones = ZONES.map((n) => { const p = prices.find((x) => x.branch_id === id && x.number === n); return p ? { n, fee: p.fee, min: p.min_order, minutes: p.minutes, free: p.free_from } : usualZone(n); });
-    return [id, { shop: map ? [map.lat, map.lng] : null, rings: (map?.rings ?? {}) as Rings, zones, radius, version: map?.version ?? 0 }];
+    const map = maps.find((m) => m.branch_id === id), zones = ZONES.map((n) => { const p = prices.find((x) => x.branch_id === id && x.number === n); return p ? { n, fee: p.fee, min: p.min_order, minutes: p.minutes, free: p.free_from, on: p.enabled } : usualZone(n); });
+    return [id, { shop: map ? [map.lat, map.lng] : null, rings: (map?.rings ?? {}) as Rings, zones, radius, version: map?.version ?? 0, priced: ZONES.filter((n) => prices.some((x) => x.branch_id === id && x.number === n)) }];
   }));
 }
 export const readArea = async (tx: Tx, branch: string) => (await readAreas(tx, [branch])).get(branch)!;
@@ -55,7 +55,16 @@ const writeZonePrices = (me: string, d: z.output<typeof zonePrices>) =>
     await logForShop(tx, me, d.branch, "zone_prices", "");
   });
 
-/** Does the shop deliver somewhere? The service alone is not enough: at least one zone must be on the map. */
+/** Switches one zone on or off. Its border and all prices stay as they are. */
+export const switchZone = (me: string, d: z.output<typeof zoneSwitch>) => withAlert(me, d.branch, () => writeSwitch(me, d));
+const writeSwitch = (me: string, d: z.output<typeof zoneSwitch>) =>
+  asMember(me, async (tx) => {
+    const p = usualZone(d.n); // only for a zone that has no saved prices yet
+    await tx.insertInto("delivery_zones").values({ branch_id: d.branch, number: d.n, fee: p.fee, min_order: p.min, minutes: p.minutes, free_from: p.free, enabled: d.on }).onConflict((c) => c.columns(["branch_id", "number"]).doUpdateSet({ enabled: d.on })).execute();
+    await logForShop(tx, me, d.branch, d.on ? "zone_on" : "zone_off", String(d.n));
+  });
+
+/** Does the shop deliver somewhere? The service alone is not enough: at least one zone must be switched on and on the map. */
 export const delivers = (services: string[], area: Area) => services.includes("delivery") && openZones(area).length > 0;
 
 // ---------- Addresses. Customers have no rights in the database, so every question here also asks for "user_id = me" ----------

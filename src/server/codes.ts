@@ -5,6 +5,7 @@ import type { codeCheck, codePlace, codeRef, promoCode, shopNotice } from "@/cor
 import { CODE, codeStatus, cutOf, dealProblem, type CodeKind, type Deal, type Place } from "@/core/codes";
 import { dayPlus, localTime, moment } from "@/core/hours";
 import { maskPhone } from "@/core/loyalty";
+import { CLOSED, LOST } from "@/core/orders";
 import { shortName } from "@/core/reviews";
 import { asMember, asVisitor, systemDb } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
@@ -31,7 +32,7 @@ export const codeWorks = async (tx: Tx, branch: string, code: string) => Boolean
 export type Buyer = { customer?: string; phoneKey?: string; guestHash?: string };
 async function usedBefore(tx: Tx, branch: string, code: string, who: Buyer) {
   if (!who.customer && !who.phoneKey && !who.guestHash) return false;
-  return Boolean(await tx.selectFrom("orders").select("id").where("branch_id", "=", branch).where("code", "=", code).where("status", "not in", ["rejected", "cancelled"])
+  return Boolean(await tx.selectFrom("orders").select("id").where("branch_id", "=", branch).where("code", "=", code).where("status", "not in", ["rejected", "unfulfilled", "cancelled"])
     .where((e) => e.or([...(who.customer ? [e("customer_id", "=", who.customer)] : []), ...(who.phoneKey ? [e("phone_key", "=", who.phoneKey)] : []), ...(who.guestHash ? [e("guest_hash", "=", who.guestHash)] : [])])).limit(1).executeTakeFirst());
 }
 async function findDeal(tx: Tx, branch: string, code: string, who: Buyer): Promise<Deal> {
@@ -80,7 +81,7 @@ export const readStaffCodes = (me: string, branch: string) => asMember(me, async
 export const readPromotions = (me: string, branch: string) =>
   asMember(me, async (tx) => {
     const day = today(), rows = await tx.selectFrom("promo_codes as c").select([...COLUMNS, "c.uses_limit", "c.shown", "c.active"]).where("c.branch_id", "=", branch).orderBy("c.created_at").orderBy("c.code").execute();
-    const used = await tx.selectFrom("orders").select(["code", (e) => e.fn.countAll<string>().as("n"), (e) => e.fn.sum<string>("code_cut").as("cut")]).where("branch_id", "=", branch).where("code", "<>", "").where("status", "not in", ["rejected", "cancelled"]).groupBy("code").execute();
+    const used = await tx.selectFrom("orders").select(["code", (e) => e.fn.countAll<string>().as("n"), (e) => e.fn.sum<string>("code_cut").as("cut")]).where("branch_id", "=", branch).where("code", "<>", "").where("status", "not in", ["rejected", "unfulfilled", "cancelled"]).groupBy("code").execute();
     const notice = await tx.selectFrom("shop_notices").select(["text_bs", "text_en", "place"]).where("branch_id", "=", branch).executeTakeFirst();
     return {
       today: day, notice: { text_bs: notice?.text_bs ?? "", text_en: notice?.text_en ?? "", place: (notice?.place ?? "both") as Place },
@@ -98,9 +99,9 @@ export const readCodeUses = (me: string, branch: string, days: number, wanted: s
     const { rows: [may] } = await sql<{ ok: boolean }>`select private.manages_branch(${branch}) as ok`.execute(tx);
     if (!may.ok) throw new NotAllowed();
     await closeByTime(tx, branch);
-    const since = days ? sql`and created_at >= ${new Date(moment(dayPlus(today(), 1 - days), 0))}` : sql``, ours = sql`branch_id = ${branch} and kind = 'order' and code <> '' ${since}`, bad = sql`('rejected', 'cancelled', 'noshow')`;
+    const since = days ? sql`and created_at >= ${new Date(moment(dayPlus(today(), 1 - days), 0))}` : sql``, ours = sql`branch_id = ${branch} and kind = 'order' and code <> '' ${since}`, bad = sql`(${sql.join([...LOST])})`;
     const { rows } = await sql<{ code: string } & Record<"n" | "cut" | "value" | "live" | "lost", string>>`select code, count(*) filter (where status = 'completed') as n, coalesce(sum(code_cut) filter (where status = 'completed'), 0) as cut,
-      coalesce(sum(total) filter (where status = 'completed'), 0) as value, count(*) filter (where status not in ('completed', 'rejected', 'cancelled', 'noshow')) as live, count(*) filter (where status in ${bad}) as lost from orders where ${ours} group by code`.execute(tx);
+      coalesce(sum(total) filter (where status = 'completed'), 0) as value, count(*) filter (where status not in (${sql.join(CLOSED)})) as live, count(*) filter (where status in ${bad}) as lost from orders where ${ours} group by code`.execute(tx);
     const kept = await tx.selectFrom("promo_codes").select("code").where("branch_id", "=", branch).orderBy("code").execute(), names = [...new Set([...kept.map((k) => k.code), ...rows.map((r) => r.code)])], code = names.includes(wanted) ? wanted : "";
     const codes = names.map((name) => { const r = rows.find((x) => x.code === name); return { code: name, gone: !kept.some((k) => k.code === name), n: Number(r?.n ?? 0), cut: Number(r?.cut ?? 0), value: Number(r?.value ?? 0), live: Number(r?.live ?? 0), lost: Number(r?.lost ?? 0) }; }).sort((a, b) => b.n - a.n || b.cut - a.cut || a.code.localeCompare(b.code));
     const { rows: list } = await sql<{ id: string; number: number; code: string; name: string; phone: string; table_name: string; channel: string; status: string; code_cut: number; total: number; created_at: Date }>`

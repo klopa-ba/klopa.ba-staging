@@ -85,11 +85,51 @@ describe("zones of a shop", () => {
   test("prices, and who may change them", async () => {
     const prices = { branch: ROMA, zones: [1, 2, 3].map((n) => ({ n: n as 1, fee: 100, min: 500, minutes: 5, free: null })) };
     await delivery.saveZonePrices(me.menadzer, prices);
-    expect((await delivery.getArea(me.vlasnik, ROMA)).zones[2]).toEqual({ n: 3, fee: 100, min: 500, minutes: 5, free: null });
+    expect((await delivery.getArea(me.vlasnik, ROMA)).zones[2]).toEqual({ n: 3, fee: 100, min: 500, minutes: 5, free: null, on: true });
     for (const who of [me.konobar, me.kuhinja, me["sonihan.vlasnik"], me["sonihan.vozac"]]) {
       await expect(delivery.saveZonePrices(who, prices)).rejects.toThrow();
       await expect(delivery.publishMap(who, map(1))).rejects.toThrow();
     }
+  });
+  const turn = (n: number, on: boolean, who = me.menadzer) => delivery.switchZone(who, form.zoneSwitch.parse({ branch: ROMA, n: String(n), on: String(on) }));
+  test("a zone works only when it is switched on and drawn, and the prices of all zones stay", async () => {
+    const zones = async () => (await delivery.getArea(me.vlasnik, ROMA)).zones, before = await zones(), seen = async () => (await getPublicShop("pizzeria-roma", "bs"))!.area;
+    await home(); // zone 1
+    await turn(1, false);
+    expect(await zones()).toEqual(before.map((z) => ({ ...z, on: z.n !== 1 })));
+    expect([rules.openZones(await seen()).map((z) => z.n).includes(1), "1" in rules.openRings(await seen())]).toEqual([false, false]);
+    expect(rules.zoneAt(await seen(), NEAR)).toBeNull(); // the larger zone 2 around it does not take over
+    await expect(send()).rejects.toEqual(refused("error.zone"));
+    await turn(1, true);
+    expect(await zones()).toEqual(before);
+    expect(await send()).toBeTruthy();
+    vi.setSystemTime(start + 1000); // the address that was saved last is in use
+    await home(ANA, {}, MIDDLE); // zone 2
+    await turn(2, false);
+    await expect(send({ fee: "300" })).rejects.toEqual(refused("error.zone"));
+  });
+  test("without a map, or without a border, switching on is not enough", async () => {
+    await home();
+    await delivery.publishMap(me.vlasnik, map((await delivery.getArea(me.vlasnik, ROMA)).version)); // only zone 1 is drawn
+    for (const n of [1, 2, 3]) await turn(n, true);
+    expect(rules.openZones((await getPublicShop("pizzeria-roma", "bs"))!.area).map((z) => z.n)).toEqual([1]);
+    await turn(1, false);
+    await expect(send()).rejects.toEqual(refused("checkout.noDelivery"));
+    expect((await searchShops(readFind({ town: "all" }))).shops.find((s) => s.id === ROMA)).toMatchObject({ ride: null });
+    await turn(1, true);
+    await db.exec(`delete from delivery_maps where branch_id = '${ROMA}'`);
+    await expect(send()).rejects.toEqual(refused("checkout.noDelivery"));
+  });
+  test("saving prices does not switch a zone on, and only owners and managers switch", async () => {
+    await turn(3, false);
+    await delivery.saveZonePrices(me.vlasnik, { branch: ROMA, zones: [1, 2, 3].map((n) => ({ n: n as 1, fee: 100, min: 500, minutes: 5, free: null })) });
+    expect((await delivery.getArea(me.vlasnik, ROMA)).zones.map((z) => z.on)).toEqual([true, true, false]);
+    await db.exec(`delete from delivery_zones where branch_id = '${ROMA}'`);
+    expect((await delivery.getArea(me.vlasnik, ROMA)).priced).toEqual([]);
+    await turn(2, false);
+    expect(await delivery.getArea(me.vlasnik, ROMA)).toMatchObject({ priced: [2], zones: [{ on: true }, { ...rules.usualZone(2), on: false }, { on: true }] });
+    for (const who of [me.konobar, me.kuhinja, me["sonihan.vlasnik"], await driver()]) await expect(turn(1, false, who)).rejects.toThrow();
+    expect(form.zoneSwitch.safeParse({ branch: ROMA, n: "4", on: "true" }).success).toBe(false);
   });
   test("a visitor sees only the zones of active shops", async () => {
     const seen = () => asVisitor(async (tx) => (await tx.selectFrom("delivery_maps").select("branch_id").execute()).map((x) => x.branch_id).sort());
@@ -234,8 +274,23 @@ describe("the way to the door", () => {
     await shop.retryDelivery(me.konobar, { branch: ROMA, id: o });
     expect(await one(o)).toMatchObject({ failed: "", status: "delivering" });
     await shop.failDelivery(me.konobar, { branch: ROMA, id: o, failed: "Opet ne otvara" });
-    await shop.missedOrder(me.konobar, { branch: ROMA, id: o });
-    expect(await one(o)).toMatchObject({ status: "noshow", failed: "Opet ne otvara" });
+    expect(await orders.myOrder(ANA, o)).toMatchObject({ status: "delivering", failedRide: true }); // the customer knows, but does not read the note
+    expect(JSON.stringify(await orders.myOrder(ANA, o))).not.toContain("Opet ne otvara");
+    await shop.failOrder(me.konobar, input.orderFail.parse({ branch: ROMA, id: o, reason: "noAnswer", missing: [] }));
+    expect(await one(o)).toMatchObject({ status: "noshow", failed: "Opet ne otvara", issueType: "noAnswer", issue: "Opet ne otvara" });
+    expect(await readMyNews({ ...ana, seenAt: new Date(0) } as never)).toContainEqual(expect.objectContaining({ title: "track.now.undelivered", issue: "noAnswer" }));
+  });
+  test("a delivery that fails because of the shop does not count against the customer", async () => {
+    const vozac = await driver(), o = await ready(), fail = (who: string, reason: string) => shop.failOrder(who, input.orderFail.parse({ branch: ROMA, id: o, reason, missing: [] }));
+    await expect(fail(me.konobar, "noAnswer")).rejects.toEqual(refused("error.reason")); // still in the shop
+    await step(o, "ready");
+    await expect(shop.rejectOrder(me.konobar, input.orderReject.parse({ branch: ROMA, id: o, reason: "zone", missing: [] }))).rejects.toEqual(refused("board.changed"));
+    await expect(fail(vozac, "delivery")).rejects.toBeInstanceOf(NotAllowed);
+    await fail(me.konobar, "delivery");
+    expect(await orders.myOrder(ANA, o)).toMatchObject({ status: "unfulfilled", reason: "delivery", failedRide: false });
+    expect((await readMyNews({ ...ana, seenAt: new Date(0) } as never)).map((n) => n.title)).toContain("track.now.undelivered");
+    expect((await cash.readCash(me.vlasnik, ROMA, "")).chosen).toMatchObject({ n: 0, total: 0 });
+    expect((await readCustomers(me["klopa.admin"])).list.find((c) => c.key === "061555001")).toMatchObject({ noshow: 0, spent: 0 });
   });
   test("only a delivery can be outside the zones", async () => {
     await home();

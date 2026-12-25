@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { isBorder, MOST_POINTS, tooFar, zoneAt, ZONES, type Area, type Point, type Rings, type Zone, type ZoneNo } from "@/core/delivery";
 import { formatAmount, formatMoney } from "@/core/menu";
 import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
-import { publishMapAction, zonePricesAction } from "@/server/actions";
+import { publishMapAction, zonePricesAction, zoneSwitchAction } from "@/server/actions";
 import { useAction } from "./ActionButton";
 import { ActionForm } from "./ActionForm";
 import { Field, Select } from "./Field";
+import { Pill } from "./kit";
 import { StreetMap } from "./StreetMap";
 import { toast } from "./toast";
+import { Toggle } from "./Toggle";
 import { ZoneKey } from "./Zones";
 
 type Shop = { id: string; address: string; city: string; town: string };
@@ -34,9 +36,9 @@ export function ZoneEditor({ lang, shop, area }: { lang: Lang; shop: Shop; area:
       setPoints([...points, p]); setDirty(true); setText(t("geo.drawHint"));
     }
     if (mode === "test") {
-      const zone = zoneAt({ ...area, shop: place, rings }, p);
+      const draft = { ...area, shop: place, rings }, zone = zoneAt(draft, p), off = zone ? null : zoneAt({ ...draft, zones: area.zones.map((z) => ({ ...z, on: true })) }, p);
       setSpot(p);
-      setText(zone ? `${fill(t("zone.n"), { n: zone.n })} · ${t("geo.fee")} ${formatMoney(zone.fee)} · ${fill(t("venue.min"), { n: formatMoney(zone.min) })}` : t("zone.notHere"));
+      setText(zone ? `${fill(t("zone.n"), { n: zone.n })} · ${t("geo.fee")} ${formatMoney(zone.fee)} · ${fill(t("venue.min"), { n: formatMoney(zone.min) })}` : off ? fill(t("zone.testOff"), { n: off.n }) : t("zone.notHere"));
     }
   }
   function finish() {
@@ -67,7 +69,7 @@ export function ZoneEditor({ lang, shop, area }: { lang: Lang; shop: Shop; area:
 }
 
 /** The prices of the three zones. */
-export function ZonePrices({ lang, branch, zones, rings }: { lang: Lang; branch: string; zones: Zone[]; rings: Rings }) {
+export function ZonePrices({ lang, branch, zones, rings, priced }: { lang: Lang; branch: string; zones: Zone[]; /** The published borders. */ rings: Rings; priced: ZoneNo[] }) {
   const t = translator(lang), money = (label: TextKey, name: string, value: number | null, more = {}) => <Field label={t(label)} name={name} inputMode="decimal" maxLength={8} autoComplete="off" defaultValue={value === null ? "" : formatAmount(value)} {...more} />;
   return (
     <section className="panel stack">
@@ -76,7 +78,8 @@ export function ZonePrices({ lang, branch, zones, rings }: { lang: Lang; branch:
         <input type="hidden" name="branch" value={branch} />
         {zones.map((z) => (
           <fieldset key={z.n} className="zone-price">
-            <legend><ZoneKey n={z.n} />{fill(t("zone.n"), { n: z.n })} <small>{t(rings[z.n] ? "geo.published" : "zone.notDrawn")}</small></legend>
+            <legend><ZoneKey n={z.n} />{fill(t("zone.n"), { n: z.n })}<span className="grow" /><Toggle lang={lang} action={zoneSwitchAction} fields={{ branch, n: String(z.n) }} on={z.on} name={`${t("zone.switch")}: ${fill(t("zone.n"), { n: z.n })}`} yes="zone.isOn" no="zone.isOff" /></legend>
+            <div className="zone-state row wrap"><Pill tone={priced.includes(z.n) ? "green" : ""}>{t(priced.includes(z.n) ? "zone.priced" : "zone.usualPrice")}</Pill><Pill tone={rings[z.n] ? "green" : "amber"}>{t(rings[z.n] ? "zone.drawn" : "zone.notDrawn")}</Pill><small>{t(!z.on ? "zone.whyOff" : rings[z.n] ? "zone.works" : "zone.whyNotDrawn")}</small></div>
             {money("zone.fee", `fee${z.n}`, z.fee)}{money("zone.min", `min${z.n}`, z.min)}<Field label={t("set.zoneMins")} name={`mins${z.n}`} type="number" min={0} max={120} defaultValue={z.minutes} />{money("zone.free", `free${z.n}`, z.free, { required: false, placeholder: t("zone.never") })}
           </fieldset>
         ))}

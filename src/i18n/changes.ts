@@ -7,6 +7,13 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Prijedlozi izmjena u tabeli", "Change suggestions in a table"],
+    items: [
+      { area: "admin", bs: "Stranica „Prijedlozi” je sada tabela s kolonama: broj, prijedlog, strana, vrsta, prioritet, status i ko ga je poslao. Dugme „Detalji” otvara sve ostalo, a kućice za označavanje su ostale u svakom redu.", en: "The page “Suggestions” is now a table with columns: number, suggestion, side, type, priority, status and who sent it. The button “Details” opens the rest, and every row still has its tick box." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Duži prijedlozi, povezani s promjenama", "Longer suggestions, connected with the changes"],
     items: [
       { area: "admin", bs: "Opis, razlog, napomena i komentar prijedloga sada mogu imati do 10.000 znakova, a polje raste dok pišete.", en: "The description, reason, note and comment of a suggestion can now have up to 10,000 characters, and the field grows while you write." },

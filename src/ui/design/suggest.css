@@ -28,11 +28,16 @@
 
 /* The list */
 .sg-tools { margin: 0 0 10px; }
-.sg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.sg-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; margin: 0; padding-block: 16px; }
-.sg-list input[type=checkbox] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
-.sg-list p { margin: 4px 0 8px; font-weight: 550; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.sg-list small { color: var(--muted); overflow-wrap: anywhere; }
+.sg-table :is(th, td) { padding-inline: 10px; }
+.sg-table td { vertical-align: top; }
+.sg-table input[type=checkbox] { display: block; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+.sg-table .sg-what { min-width: 240px; }
+.sg-table p { margin: 0 0 2px; font-weight: 550; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sg-table small { color: var(--muted); overflow-wrap: anywhere; }
+.sg-table td .pill { white-space: nowrap; }
+/* On a narrow window the columns scroll, but the button for the details stays in view. */
+.sg-table :is(th, td):last-child { position: sticky; right: 0; background: var(--paper); }
+.sg-table th:last-child, .sg-table tbody tr:hover td:last-child { background: var(--tint-2); }
 .sg-switch { margin-top: 28px; }
 .sg-switch .toggle-line { padding: 0; }
 .sg-talk { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -52,8 +57,15 @@
 @media (max-width: 760px) {
   .sg-bulb { right: 12px; }
   :is(body:has(.tabbar, .cart-bar), dialog) .sg-bulb { bottom: 132px; } /* above the bar with tabs, the button of the cart, and the buttons of a window */
-  .sg-list > li { grid-template-columns: auto minmax(0, 1fr); }
-  .sg-list > li > .btn { grid-column: 2; justify-self: start; }
+  /* No room for columns: each row becomes a block, with the text over the whole width. */
+  .sg-table thead { display: none; }
+  .sg-table :is(tbody, td) { display: block; }
+  .sg-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .sg-table tr:last-child { border-bottom: 0; }
+  .sg-table td { padding: 0; border: 0; }
+  .sg-table .sg-what { flex: 1 0 100%; min-width: 0; }
+  .sg-table .sg-who { flex: 1 0 60%; }
+  .sg-table tbody tr td:last-child { position: static; background: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sg-frame.show { animation: none; } }
 @media print { [data-suggest] { display: none; } }

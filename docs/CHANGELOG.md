@@ -2,6 +2,10 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 42. Change suggestions in a table (2026-12-25)
+
+- **Admin:** The page “Suggestions” is now a table with columns: number, suggestion, side, type, priority, status and who sent it. The button “Details” opens the rest, and every row still has its tick box.
+
 ## 41. Longer suggestions, connected with the changes (2026-12-25)
 
 - **Admin:** The description, reason, note and comment of a suggestion can now have up to 10,000 characters, and the field grows while you write.

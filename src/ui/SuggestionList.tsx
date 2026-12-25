@@ -39,17 +39,25 @@ export function SuggestionList({ lang, list, versions }: { lang: Lang; list: Sug
         <label className="check"><input type="checkbox" checked={all} onChange={() => setTicked(all ? [] : list.map((s) => s.id))} />{t("sg.all")}</label>
         <button type="button" className="btn small ink" disabled={!chosen.length} onClick={copy}><Icon name="file" />{t("sg.copy")}{chosen.length > 0 && ` (${chosen.length})`}</button>
       </div>
-      <ul className="sg-list">{list.map((s) => (
-        <li key={s.id} className="panel">
-          <input type="checkbox" checked={ticked.includes(s.id)} onChange={() => tick(s.id)} aria-label={fill(t("sg.tick"), { n: s.number })} />
-          <div>
-            <small><b className="num">#{s.number}</b> · {t(`sg.portal.${s.portal}`)} › {s.place}</small>
-            <p>{s.text}</p>
-            <div className="row wrap"><Pill tone={STATUS_TONE[s.status]}>{t(`sg.status.${s.status}`)}</Pill>{s.version && <Link className="link sm" href={`/changes#v${s.version}`}>{fill(t("sg.inVersion"), { n: s.version })}</Link>}<Pill tone={PRIORITY_TONE[s.priority]}>{t(`sg.priority.${s.priority}`)}</Pill><Pill>{t(`sg.type.${s.type}`)}</Pill><small className="muted">{s.author}, {dateText(s.at)}{s.events.some((e) => e.what === "comment") && ` · ${fill(t("sg.comments"), { n: s.events.filter((e) => e.what === "comment").length })}`}</small></div>
-          </div>
-          <button type="button" className="btn light small" aria-label={`${t("orders.details")}: #${s.number}`} onClick={() => setOpen(s.id)}>{t("orders.details")}</button>
-        </li>
-      ))}</ul>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t("adm.suggestions")}><table className="sg-table">
+        <thead><tr><th><span className="sr-only">{t("sg.copy")}</span></th><th>{t("sg.no")}</th><th>{t("sg.one")}</th><th>{t("sg.portal")}</th><th>{t("sg.type")}</th><th>{t("sg.priority")}</th><th>{t("admin.filter")}</th><th>{t("sg.by")}</th><th><span className="sr-only">{t("orders.details")}</span></th></tr></thead>
+        <tbody>{list.map((s) => {
+          const comments = s.events.filter((e) => e.what === "comment").length;
+          return (
+            <tr key={s.id}>
+              <td><input type="checkbox" checked={ticked.includes(s.id)} onChange={() => tick(s.id)} aria-label={fill(t("sg.tick"), { n: s.number })} /></td>
+              <td><b className="num">#{s.number}</b></td>
+              <td className="sg-what"><p>{s.text}</p><small>{s.place}{comments > 0 && ` · ${fill(t("sg.comments"), { n: comments })}`}</small></td>
+              <td>{t(`sg.portal.${s.portal}`)}</td>
+              <td>{t(`sg.type.${s.type}`)}</td>
+              <td><Pill tone={PRIORITY_TONE[s.priority]}>{t(`sg.short.${s.priority}`)}</Pill></td>
+              <td><Pill tone={STATUS_TONE[s.status]}>{t(`sg.status.${s.status}`)}</Pill>{s.version && <small><Link className="link" href={`/changes#v${s.version}`}>{fill(t("sg.inVersion"), { n: s.version })}</Link></small>}</td>
+              <td className="sg-who">{s.author}<small className="muted">{dateText(s.at)}</small></td>
+              <td><button type="button" className="btn light small" aria-label={`${t("orders.details")}: #${s.number}`} onClick={() => setOpen(s.id)}>{t("orders.details")}</button></td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div>
       {open && <Details key={open.id} lang={lang} s={open} versions={versions} onClose={() => setOpen("")} />}
       {text && <Modal lang={lang} title={t("sg.copy")} sub={t("sg.copyHand")} wide onClose={() => setText("")}><textarea className="input sg-plan" readOnly rows={16} value={text} aria-label={t("sg.copy")} onFocus={(e) => e.target.select()} /></Modal>}
     </>

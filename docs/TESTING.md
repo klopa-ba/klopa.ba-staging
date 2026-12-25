@@ -62,7 +62,7 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - Under **Zone dostave** switch off the zone of a saved address: the shop no longer delivers there. Switch it on again: the price is the same as before.
 - Finish a delivery on a phone as `sonihan.vozac`: on the way, failed, try again, delivered, payment.
 - As `klopa.admin` under **Računi** choose the last month, prepare the invoices, add a discount to one, send it and mark it as paid. `roma.vlasnik` sees it under **Paket i računi** and can print it.
-- As `klopa.admin` open **Objekti**, then **Firme**, then the company of Pizzeria Roma. Switch on **Jedan račun za sve objekte firme** with an invented name and JIB, and prepare the invoices of a month without any. Both shops are on one invoice, each with its own total. `roma.vlasnik` finds it on **Moji objekti**.
+- As `klopa.admin` open **Računi** and press **Podesi** beside the company of Pizzeria Roma. Switch on **Jedan račun za sve objekte firme** with an invented name and JIB, and prepare the invoices of a month without any. Both shops are on one invoice, each with its own total. `roma.vlasnik` finds it on **Moji objekti**.
 - With an open order, the first page of the shop, the kitchen screen and "Sve narudžbe" also open.
 - On the home page, typing a dish shows its shop. The chosen town stays after a refresh.
 - The language changes and stays after a refresh.

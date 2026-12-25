@@ -1,8 +1,10 @@
 import "server-only";
 import { sql } from "kysely";
+import type { z } from "zod";
+import type { companyName, ownerName } from "@/core/billing-input";
 import { plain } from "@/core/menu";
 import { asMember } from "@/db";
-import { NotAllowed } from "./accounts";
+import { NotAllowed, writeLog } from "./accounts";
 import { listMyShops } from "./my-shops";
 
 /* Businesses with their owners and shops, for Admin. A shop belongs to a business by its link in the database. The same name proves nothing. */
@@ -28,4 +30,25 @@ export const readCompanies = async (me: string) => {
     };
   });
 };
+
+/** Another name for the company. Where the old name was printed on future invoices, the new one is printed now. Sent invoices stay. */
+export const renameCompany = (me: string, c: z.output<typeof companyName>) =>
+  asMember(me, async (tx) => {
+    const old = await tx.selectFrom("businesses").select("name").where("id", "=", c.business).executeTakeFirst();
+    if (old?.name === c.name) return;
+    const done = await tx.updateTable("businesses").set({ name: c.name }).where("id", "=", c.business).executeTakeFirst();
+    if (!old || done.numUpdatedRows !== 1n) throw new NotAllowed();
+    await tx.updateTable("business_billing").set({ company: c.name }).where("business_id", "=", c.business).where("company", "=", old.name).execute();
+    await tx.updateTable("shop_crm").set({ company: c.name }).where("company", "=", old.name).where("branch_id", "in", tx.selectFrom("branches").select("id").where("business_id", "=", c.business)).execute();
+    await writeLog(tx, me, c.business, "company_renamed", { about: `${old.name} → ${c.name}` });
+  });
+/** Another name for the person. It is the same account, so the username, the password and all shops stay. */
+export const renameOwner = (me: string, o: z.output<typeof ownerName>) =>
+  asMember(me, async (tx) => {
+    if (!(await sql<{ ok: boolean }>`select private.is_admin() as ok`.execute(tx)).rows[0].ok) throw new NotAllowed();
+    const old = await tx.selectFrom("memberships as m").innerJoin("users as u", "u.id", "m.user_id").select("u.name").where("m.business_id", "=", o.business).where("m.user_id", "=", o.user).where("m.role", "=", "owner").executeTakeFirst();
+    if (old?.name === o.name) return;
+    if (!old || (await tx.updateTable("users").set({ name: o.name, updated_at: new Date() }).where("id", "=", o.user).executeTakeFirst()).numUpdatedRows !== 1n) throw new NotAllowed();
+    await writeLog(tx, me, o.business, "owner_renamed", { about: `${old.name} → ${o.name}` });
+  });
 export type CompanyGroup = Awaited<ReturnType<typeof readCompanies>>[number];

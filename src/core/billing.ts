@@ -122,7 +122,7 @@ const paysFrom = (s: Shop) => (s.status === "pending" || s.status === "rejected"
 /** What an invoice keeps about one line. The names are copies, so a later change of the price list does not change an invoice. */
 /** `shop` is only on the shared invoice of a company: the shop that this line is for. Without it, the line is for the whole company. */
 export type BillLine = { shop?: string } & (
-  | { kind: "package" | "service"; ref: string; name_bs: string; name_en: string; price: number; from: string; /** The last day. */ until: string; days: number; paid: number; of: number; amount: number }
+  | { kind: "package" | "service"; ref: string; name_bs: string; name_en: string; price: number; /** What the package contained in that month. Missing on older invoices. */ inside?: PaidService[]; from: string; /** The last day. */ until: string; days: number; paid: number; of: number; amount: number }
   | { kind: "messages"; count: number; amount: number }
   | { kind: "ad"; place: string; count: number; on: string; amount: number }
   | { kind: "manual"; text: string; amount: number });
@@ -133,7 +133,7 @@ export function billLines(shop: Shop, lines: Line[], p: Prices, month: string): 
   const bought = (shop.bought ?? []).filter((b) => monthOf(b.day) === month), count = bought.reduce((n, b) => n + b.count, 0);
   const plan = [...lines].sort((a, b) => a.from.localeCompare(b.from)).flatMap((l): BillLine[] => {
     const from = later(l.from, start), to = l.to && l.to < next ? l.to : next, days = daysBetween(from, to), paid = daysBetween(later(from, pays), to), pack = l.kind === "package" ? p.packages.find((x) => x.id === l.ref) : undefined;
-    return days ? [{ kind: l.kind, ref: l.ref, name_bs: pack?.name_bs ?? "", name_en: pack?.name_en ?? "", price: l.price, from, until: dayPlus(to, -1), days, paid, of, amount: Math.round((l.price * paid) / of) }] : [];
+    return days ? [{ kind: l.kind, ref: l.ref, name_bs: pack?.name_bs ?? "", name_en: pack?.name_en ?? "", price: l.price, ...(pack && { inside: pack.services }), from, until: dayPlus(to, -1), days, paid, of, amount: Math.round((l.price * paid) / of) }] : [];
   });
   plan.push(...(shop.ads ?? []).filter((a) => monthOf(a.day) === month && a.price > 0).map((a): BillLine => ({ kind: "ad", place: a.place, count: a.days, on: a.day, amount: a.price })));
   return count ? [...plan, { kind: "messages", count, amount: bought.reduce((n, b) => n + b.price, 0) }] : plan;
@@ -148,6 +148,15 @@ export function totals(lines: { amount: number }[], rate: number) {
 export function byShop<S extends { id: string }>(lines: BillLine[], shops: S[]) {
   const all = lines.map((line, n) => ({ line, n })), of = (rows: typeof all) => ({ rows, net: totals(rows.map((r) => r.line), 0).net });
   return { shops: shops.map((shop) => ({ shop, ...of(all.filter((r) => r.line.shop === shop.id)) })), whole: of(all.filter((r) => !shops.some((s) => s.id === r.line.shop))) };
+}
+/** The same lines by what they are for: each package and service, messages, places on the home page, and everything added by hand. */
+export function byService(lines: BillLine[]) {
+  const all = new Map<string, { line: BillLine; net: number }>();
+  for (const line of lines) {
+    const key = "ref" in line ? `${line.kind}:${line.ref}` : line.kind, had = all.get(key);
+    all.set(key, { line: had?.line ?? line, net: (had?.net ?? 0) + line.amount });
+  }
+  return [...all].map(([key, x]) => ({ key, ...x }));
 }
 /** What one shop costs on an invoice, with VAT. On its own invoice that is the total. */
 export const shareOf = (i: { lines: BillLine[]; sum: { rate: number; total: number }; together: unknown }, shop: string) => (i.together ? totals(i.lines.filter((l) => l.shop === shop), i.sum.rate).total : i.sum.total);

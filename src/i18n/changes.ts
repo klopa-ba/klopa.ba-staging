@@ -4,6 +4,17 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Jasniji zajednički računi i nazivi firmi", "Clearer shared invoices and names of companies"],
+    items: [
+      { area: "admin", bs: "Na vrhu stranice „Računi” su firme s više objekata. Piše da li je jedan račun uključen, a dugme „Podesi” vodi na postavku.", en: "At the top of the page “Invoices” are the companies with several shops. It says whether one invoice is on, and “Set up” opens the setting." },
+      { area: "admin", bs: "Stranica firme pokazuje trošak po objektu i po usluzi za mjesec koji traje, i prije nego uključite jedan račun.", en: "The page of a company shows the cost by shop and by service for the current month, also before you switch on one invoice." },
+      { area: "admin", bs: "Na stranici firme može se promijeniti naziv firme i ime vlasnika. Korisničko ime i poslani računi ostaju isti.", en: "On the page of a company you can change the name of the company and of the owner. The username and sent invoices stay the same." },
+      { area: "business", bs: "Zajednički račun na vrhu ima pregled troška po objektu i po usluzi.", en: "The shared invoice has an overview of the cost by shop and by service at the top." },
+      { area: "business", bs: "Na novim računima uz paket piše koje usluge sadrži.", en: "New invoices say which services a package includes." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Jedan račun za više objekata", "One invoice for several shops"],
     items: [
       { area: "admin", bs: "Na stranici firme može se uključiti jedan mjesečni račun za sve njene objekte. Na početku je isključeno.", en: "On the page of a company you can switch on one monthly invoice for all its shops. It is off at the start." },

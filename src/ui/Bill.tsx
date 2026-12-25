@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { byShop, endOf, isPaid, shareOf, totals, type BillLine, type InvoiceStatus, type Line, type PaidService, type Prices } from "@/core/billing";
+import { byService, byShop, endOf, isPaid, shareOf, totals, type BillLine, type InvoiceStatus, type Line, type PaidService, type Prices } from "@/core/billing";
 import { dayPlus } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import type { Company, Invoice } from "@/server/invoices";
-import { billedName, dateText, lineName, monthName } from "./billing-text";
+import { billedName, dateText, serviceName, lineName, monthName } from "./billing-text";
 import { Icon } from "./Icon";
 import { Logo, Pill, type Tone } from "./kit";
 
@@ -24,7 +24,7 @@ export function BillRows({ lang, lines, rate, sum, beside, shops }: { lang: Lang
     return [dates, free].filter(Boolean).join(". ");
   };
   const one = (l: BillLine, n: number) => (
-        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : l.kind === "messages" ? `${t("msg.title")} (${plural(lang, l.count, "messages")})` : l.kind === "ad" ? `${t(`mkt.kind.${l.place as "brand"}`)}, ${plural(lang, l.count, "days")}` : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}</span><small className="num">{"price" in l && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
+        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : l.kind === "messages" ? `${t("msg.title")} (${plural(lang, l.count, "messages")})` : l.kind === "ad" ? `${t(`mkt.kind.${l.place as "brand"}`)}, ${plural(lang, l.count, "days")}` : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}{"inside" in l && l.inside && <small>{t("inv.inside")}: {l.inside.map((x) => serviceName(lang, x)).join(", ")}</small>}</span><small className="num">{"price" in l && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
   );
   const parts = shops && byShop(lines, shops), part = (name: string, p: { rows: { line: BillLine; n: number }[]; net: number }) => <><h3 className="bill-shop">{name}</h3>{p.rows.map((r) => one(r.line, r.n))}{!p.rows.length && <p className="muted sm">{t("bill.empty")}</p>}{row(t(rate ? "inv.partNet" : "inv.part"), p.net, "sub part")}</>;
   return (
@@ -33,6 +33,21 @@ export function BillRows({ lang, lines, rate, sum, beside, shops }: { lang: Lang
       {!lines.length && <p className="muted sm">{t("bill.empty")}</p>}
       {rate > 0 && <>{row(t("bill.net"), s.net, "sub")}{row(fill(t("bill.vat"), { n: rate }), s.vat, "sub")}</>}
       {row(t("inv.total"), s.total, "total")}
+    </div>
+  );
+}
+
+/** At the top of a shared invoice: what each shop costs, and what each service costs in all shops. Both add up to the same amount. */
+export function BillSummary({ lang, lines, shops, rate }: { lang: Lang; lines: BillLine[]; shops: { id: string; name: string }[]; rate: number }) {
+  const t = translator(lang), parts = byShop(lines, shops), net = totals(lines, 0).net;
+  const name = (l: BillLine) => (l.kind === "manual" ? t("inv.byHand") : l.kind === "messages" ? t("msg.title") : l.kind === "ad" ? t("inv.places") : billedName(lang, l));
+  const list = (title: string, rows: { key: string; name: string; net: number }[]) => (
+    <section><h3>{title}</h3>{rows.map((r) => <div key={r.key} className="bill-row"><span>{r.name}</span><small /><b className="num">{signed(r.net)}</b></div>)}<div className="bill-row part"><span>{t(rate ? "inv.partNet" : "inv.total")}</span><small /><b className="num">{signed(net)}</b></div></section>
+  );
+  return (
+    <div className="bill bill-summary">
+      {list(t("inv.byShop"), [...parts.shops.map((p) => ({ key: p.shop.id, name: p.shop.name, net: p.net })), ...(parts.whole.rows.length ? [{ key: "whole", name: t("inv.whole"), net: parts.whole.net }] : [])])}
+      {list(t("inv.byService"), byService(lines).map((x) => ({ key: x.key, name: name(x.line), net: x.net })))}
     </div>
   );
 }
@@ -51,6 +66,7 @@ export function InvoiceDoc({ lang, invoice: i, beside }: { lang: Lang; invoice: 
         {party(i.seller, t("inv.from"))}{party(i.buyer, t("inv.to"))}
         <div><small>{t("inv.dates")}</small>{i.sent ? <><span>{t("inv.date")}: {dateText(i.sent)}</span><span>{t("inv.due")}: <strong>{dateText(i.due!)}</strong></span></> : <span>{t("inv.noDate")}</span>}{i.paid && <span>{t("inv.paidOn")}: {dateText(i.paid)}</span>}</div>
       </div>
+      {i.together && <BillSummary lang={lang} lines={i.lines} shops={i.together} rate={i.sum.rate} />}
       <BillRows lang={lang} lines={i.lines} rate={i.sum.rate} sum={i.sum} beside={beside} shops={i.together} />
       <footer>
         {i.seller.account && <p>{t("inv.account")}: <strong>{i.seller.account}</strong>{i.seller.bank && `, ${i.seller.bank}`}. {i.no && fill(t("inv.ref"), { n: i.no })}</p>}

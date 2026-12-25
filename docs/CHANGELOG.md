@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 39. Clearer shared invoices and names of companies (2026-12-25)
+
+- **Admin:** At the top of the page “Invoices” are the companies with several shops. It says whether one invoice is on, and “Set up” opens the setting.
+- **Admin:** The page of a company shows the cost by shop and by service for the current month, also before you switch on one invoice.
+- **Admin:** On the page of a company you can change the name of the company and of the owner. The username and sent invoices stay the same.
+- **Business:** The shared invoice has an overview of the cost by shop and by service at the top.
+- **Business:** New invoices say which services a package includes.
+
 ## 38. One invoice for several shops (2026-12-25)
 
 - **Admin:** On the page of a company you can switch on one monthly invoice for all its shops. It is off at the start.

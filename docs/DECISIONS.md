@@ -89,6 +89,7 @@ All from 21 December 2026.
 | One invoice for several shops is switched on by Admin for each company, and is off at the start | Nothing changes for others, and invoices that were sent stay as they are. An accountant still has to confirm it before the first real one |
 | A shared invoice uses the same numbers as all others, and shows a total for each shop | One row of numbers without gaps. The owner sees what each shop costs |
 | The shop goes on the invoice of the company it belongs to on the day of preparing | An invoice has one buyer. A month is not split between two companies. Admin prepares it before moving a shop, when the old company should pay |
+| Admin corrects the name of a company and of its owner. The username stays, and another person as owner is not a change of name | The same account keeps its password and shops. A new person needs an own account |
 | The free months begin with the approval, not with the registration | A shop does not lose days while it waits for us |
 | An agreed price counts from the first of this month | One month has one price. Older months keep theirs |
 | Menu, orders, tables and reservations change only together with the services of the shop | The price and what works can never be different |

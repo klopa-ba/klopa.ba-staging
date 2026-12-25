@@ -4,11 +4,11 @@ import { formatAmount, formatMoney } from "@/core/menu";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { prepareInvoicesAction, sendInvoiceAction, sendInvoicesAction, setInvoicePaidAction } from "@/server/actions";
-import { readMonth, type Invoice } from "@/server/invoices";
+import { readMonth, readSharing, type Invoice } from "@/server/invoices";
 import { ActionButton } from "@/ui/ActionButton";
 import { InvoicePill } from "@/ui/Bill";
 import { dateText, freeText, monthName, planText } from "@/ui/billing-text";
-import { Empty, WorkTitle } from "@/ui/kit";
+import { Empty, Pill, WorkTitle } from "@/ui/kit";
 import { MonthPick, SaveCsv } from "@/ui/PlanForms";
 
 export const instant = false; // private page: read fresh for each person
@@ -17,7 +17,7 @@ type Props = { params: Promise<{ lang: Lang }>; searchParams: Promise<{ month?: 
 
 /** Invoices of one month: prepare, check, send, mark as paid. The month that still runs shows an estimate. */
 export default async function InvoicesPage({ params, searchParams }: Props) {
-  const me = await requireAdmin(), { lang } = await params, t = translator(lang), wanted = (await searchParams).month, m = await readMonth(me.id, typeof wanted === "string" ? wanted : ""), { month, list } = m;
+  const me = await requireAdmin(), { lang } = await params, t = translator(lang), wanted = (await searchParams).month, [m, sharing] = await Promise.all([readMonth(me.id, typeof wanted === "string" ? wanted : ""), readSharing(me.id)]), { month, list } = m;
   const kpi = (label: string, value: string, note: string) => <div className="kpi"><span>{label}</span><b className="num">{value}</b><small>{note}</small></div>;
   const sum = (some: Invoice[]) => formatMoney(some.reduce((n, i) => n + i.sum.total, 0)), part = (test: (i: Invoice) => boolean) => [sum(list.filter(test)), plural(lang, list.filter(test).length, "invoices")] as const;
   const drafts = list.filter((i) => i.status === "draft"), all = part(() => true), paid = part((i) => i.status === "paid"), open = part((i) => i.status === "sent"), expected = m.estimate.reduce((n, e) => n + e.sum.net, 0);
@@ -29,6 +29,12 @@ export default async function InvoicesPage({ params, searchParams }: Props) {
     <>
       <WorkTitle title={t("adm.invoices")} sub={t("inv.sub")}>{list.length > 0 && <SaveCsv lang={lang} name={`klopa-${month}.csv`} rows={csv} />}</WorkTitle>
       <MonthPick lang={lang} months={m.months} chosen={month} path="/invoices" />
+      {sharing.length > 0 && (
+        <section className="panel spaced">
+          <div><h2>{t("firm.sharing")}</h2><p className="sm muted">{t("firm.sharingText")}</p></div>
+          {sharing.map((f) => <div key={f.id} className="list-line wrap"><span className="grow"><strong>{f.name}</strong><br /><small>{f.shops.join(", ")}</small></span><Pill tone={f.together ? "green" : ""}>{t(f.together ? "firm.sharedOn" : "firm.sharedOff")}</Pill><Link className="btn light small" href={`/companies/${f.id}#shared`} aria-label={`${t("firm.setup")}: ${f.name}`}>{t("firm.setup")}</Link></div>)}
+        </section>
+      )}
       {m.live ? (
         <>
           <p className="notice spaced">{fill(t("inv.liveText"), { n: monthName(lang, month), d: dateText(nextMonth(m.today)) })}</p>

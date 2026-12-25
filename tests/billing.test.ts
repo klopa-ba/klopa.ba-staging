@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { Kysely, PGliteDialect } from "kysely";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { byShop, openLines, PAID_SERVICES, packageOf, monthly, shareOf } from "@/core/billing";
+import { byService, byShop, openLines, PAID_SERVICES, packageOf, monthly, shareOf } from "@/core/billing";
 import * as form from "@/core/billing-input";
 import { servicesPublished, servicesRequest } from "@/core/admin-input";
 import type { TextKey } from "@/i18n/texts";
@@ -12,7 +12,7 @@ import { seedAccounts } from "../scripts/seed-accounts";
    The amounts are calculated by hand: see the comments. PostgreSQL has its own clock, so what works "now" is tested with lines that are long over or never end. */
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ getAll: () => [], get: () => undefined, set: () => undefined, delete: () => undefined }) }));
-const bill = await import("@/server/billing"), inv = await import("@/server/invoices"), shops = await import("@/server/admin-shops"), manage = await import("@/server/manage-shops"), { Refused, NotAllowed } = await import("@/server/accounts"), { readShopNews } = await import("@/server/shop-news"), { getPublicShop } = await import("@/server/menu"), { switchLanguage } = await import("@/server/languages"), { shopFrames } = await import("@/server/shop-frame"), { readNews } = await import("@/server/overview"), { applicationChoices } = await import("@/server/applications");
+const bill = await import("@/server/billing"), { renameCompany, renameOwner } = await import("@/server/companies"), inv = await import("@/server/invoices"), shops = await import("@/server/admin-shops"), manage = await import("@/server/manage-shops"), { Refused, NotAllowed } = await import("@/server/accounts"), { readShopNews } = await import("@/server/shop-news"), { getPublicShop } = await import("@/server/menu"), { switchLanguage } = await import("@/server/languages"), { shopFrames } = await import("@/server/shop-frame"), { readNews } = await import("@/server/overview"), { applicationChoices } = await import("@/server/applications");
 
 const [ROMA, PANONIKA, HAN, NANE, PARK] = [1, 2, 3, 4, 5].map((n) => `00000000-0000-4000-8000-00000000010${n}`), NOV = "2026-11", DEC = "2026-12";
 let db: PGlite, empty: Blob, me: Record<string, string>;
@@ -256,6 +256,63 @@ describe("one invoice for a company", () => {
     await expect(as("visitor", "select * from business_billing")).rejects.toThrow(/permission denied/);
     await db.query("delete from invoice_shops where branch_id = $1", [HAN]);
     await expect(as("klopa.admin", "insert into invoice_shops (branch_id, month, invoice_id) values ($1, $2, $3)", [HAN, NOV, id])).rejects.toThrow(/row-level security/);
+  });
+  test("the cost by shop and by service add up to the invoice, and the package says what is in it", async () => {
+    await together();
+    const { id } = shared(await prepared());
+    await inv.addInvoiceLine(admin(), form.invoiceLine.parse({ id, lineText: "Popust", amount: "-3", lineShop: "" }));
+    await inv.sendInvoice(admin(), { id });
+    const i = (await inv.readInvoice(owner(), id))!, services = byService(i.lines), parts = byShop(i.lines, i.together!);
+    expect(services.reduce((n, s) => n + s.net, 0)).toBe(i.sum.net);
+    expect(parts.shops.reduce((n, s) => n + s.net, 0) + parts.whole.net).toBe(i.sum.net);
+    expect(Object.fromEntries(services.map((s) => [s.key, s.net]))).toMatchObject({ "package:sales": 5900, manual: -300 });
+    const pack = i.lines.find((l) => l.kind === "package")!;
+    expect("inside" in pack && pack.inside).toEqual(expect.arrayContaining(["menu", "orders"]));
+    // A later change of the package does not change what was sent.
+    await db.exec("update packages set services = '{menu}' where id = 'sales'");
+    expect((await inv.readInvoice(owner(), id))!.lines).toEqual(i.lines);
+  });
+  test("one service in two shops is one amount", () => {
+    const line = (shop: string, amount: number) => ({ kind: "service" as const, ref: "menu", name_bs: "", name_en: "", price: 900, from: "2026-11-01", until: "2026-11-30", days: 30, paid: 30, of: 30, amount, shop });
+    expect(byService([line(ROMA, 900), line(PANONIKA, 450)]).map((s) => [s.key, s.net])).toEqual([["service:menu", 1350]]);
+  });
+  test("the page of invoices lists only companies with several shops, and says whether it is on", async () => {
+    const firm = await firmOf(ROMA), off = await inv.readSharing(admin());
+    expect(off.map((f) => [f.id, f.together, f.shops.length])).toEqual([[firm, false, 2]]);
+    await together();
+    expect((await inv.readSharing(admin()))[0].together).toBe(true);
+  });
+  test("the estimate of a company has only its own shops", async () => {
+    const e = await inv.companyEstimate(admin(), await firmOf(ROMA)), month = await inv.readMonth(admin(), DEC);
+    expect(e.shops.map((s) => s.id).sort()).toEqual([ROMA, PANONIKA]);
+    expect(e.sum.net).toBe(month.estimate.filter((x) => [ROMA, PANONIKA].includes(x.id)).reduce((n, x) => n + x.sum.net, 0));
+  });
+  test("a new name of the company is on drafts, but not on sent invoices or where another name was written", async () => {
+    const firm = await firmOf(ROMA), old = (await db.query<{ name: string }>("select name from businesses where id = $1", [firm])).rows[0].name, buyer = async (id: string) => (await inv.readInvoice(admin(), id))!.buyer.name;
+    await together({ firm: old });
+    await db.query("insert into shop_crm (branch_id, company) values ($1, 'Drugi naziv') on conflict (branch_id) do update set company = 'Drugi naziv'", [PANONIKA]);
+    const { id } = shared(await prepared());
+    await renameCompany(admin(), { business: firm, name: "Novi naziv d.o.o." });
+    expect(await buyer(id)).toBe("Novi naziv d.o.o.");
+    expect((await db.query("select company from shop_crm where branch_id = $1", [PANONIKA])).rows).toEqual([{ company: "Drugi naziv" }]);
+    await inv.sendInvoice(admin(), { id });
+    await renameCompany(admin(), { business: firm, name: "Treći naziv" });
+    expect(await buyer(id)).toBe("Novi naziv d.o.o.");
+    expect((await db.query("select details->>'about' as about from audit_log where action = 'company_renamed' order by id limit 1")).rows).toEqual([{ about: `${old} → Novi naziv d.o.o.` }]);
+  });
+  test("the owner gets another name and keeps the account. Only Admin changes names, and only of an owner of this company", async () => {
+    const business = await firmOf(ROMA), user = owner(), name = async (id: string) => (await db.query<{ name: string; username: string }>("select name, username from users where id = $1", [id])).rows[0];
+    await renameOwner(admin(), { business, user, name: "Nova Osoba" });
+    expect(await name(user)).toEqual({ name: "Nova Osoba", username: "roma.vlasnik" });
+    for (const who of ["roma.vlasnik", "roma.menadzer", "sonihan.vlasnik"]) {
+      await expect(renameOwner(me[who], { business, user, name: "Neko Drugi" })).rejects.toBeInstanceOf(NotAllowed);
+      await expect(renameCompany(me[who], { business, name: "Neko Drugi" })).rejects.toBeInstanceOf(NotAllowed);
+    }
+    for (const other of ["roma.menadzer", "sonihan.vlasnik", "klopa.admin"]) await expect(renameOwner(admin(), { business, user: me[other], name: "Neko Drugi" })).rejects.toBeInstanceOf(NotAllowed);
+    expect((await name(user)).name).toBe("Nova Osoba");
+    expect((await as("roma.vlasnik", "update businesses set name = 'Xx'")).changed).toBe(0);
+    await expect(as("klopa.admin", "update businesses set created_at = now()")).rejects.toThrow(/permission denied/);
+    expect([form.companyName.safeParse({ business, name: " a " }).success, form.ownerName.safeParse({ business, user, name: "" }).success]).toEqual([false, false]);
   });
   test("cannot be switched on without a name and JIB, and first offers what the shops have in common", async () => {
     const wish = { business: await firmOf(ROMA), together: "on", firm: "Zajedno", bill_address: "", jib: JIB, vat_no: "", email: "" };

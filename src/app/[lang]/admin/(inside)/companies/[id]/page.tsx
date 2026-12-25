@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
-import { saveCompanyBillingAction } from "@/server/actions";
+import { renameCompanyAction, renameOwnerAction, saveCompanyBillingAction } from "@/server/actions";
 import { readCompanies } from "@/server/companies";
-import { readCompanyBilling, sharedInvoices } from "@/server/invoices";
+import { companyEstimate, readCompanyBilling, sharedInvoices } from "@/server/invoices";
 import { ActionForm } from "@/ui/ActionForm";
-import { InvoiceTable } from "@/ui/Bill";
+import { BillRows, BillSummary, InvoiceTable } from "@/ui/Bill";
+import { monthName } from "@/ui/billing-text";
 import { Field } from "@/ui/Field";
 import { Icon } from "@/ui/Icon";
 import { Pill, STATUS_TONE, VenueLogo, WorkTitle } from "@/ui/kit";
@@ -17,7 +18,7 @@ export const instant = false; // private page: read fresh for each person
 export default async function CompanyPage({ params }: { params: Promise<{ lang: Lang; id: string }> }) {
   const me = await requireAdmin(), { lang, id } = await params, t = translator(lang), c = (await readCompanies(me.id)).find((x) => x.id === id);
   if (!c) notFound();
-  const [bill, invoices] = await Promise.all([readCompanyBilling(me.id, c.id), sharedInvoices(me.id, c.id)]);
+  const [bill, invoices, cost] = await Promise.all([readCompanyBilling(me.id, c.id), sharedInvoices(me.id, c.id), companyEstimate(me.id, c.id)]);
   const bills = new Set(c.shops.filter((s) => s.company || s.jib).map((s) => `${s.company}|${s.jib}`)), day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { dateStyle: "medium", timeZone: "Europe/Sarajevo" });
   return (
     <>
@@ -25,8 +26,21 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
       <WorkTitle title={c.name} sub={`${plural(lang, c.shops.length, "shops")}. ${t("crm.since")}: ${day.format(c.created)}`} />
       {c.twin && <p className="notice amber spaced">{t("firm.twinText")}</p>}
       <section className="panel spaced">
-        <h2 style={{ marginBottom: 8 }}>{t("firm.owners")}</h2>
-        {c.owners.map((o) => <div key={o.id} className="list-line"><span className="grow"><strong>{o.name}</strong><br /><small>{o.username}</small></span>{o.disabled && <Pill tone="red">{t("accounts.isOff")}</Pill>}</div>)}
+        <h2 style={{ marginBottom: 8 }}>{t("firm.names")}</h2>
+        <ActionForm lang={lang} action={renameCompanyAction} button="shop.save" look="light" className="name-row" keep>
+          <input type="hidden" name="business" value={c.id} />
+          <Field label={t("crm.company")} name="name" defaultValue={c.name} minLength={2} maxLength={80} />
+        </ActionForm>
+        <p className="sm muted" style={{ marginTop: 6 }}>{t("firm.renameText")}</p>
+        <h3 style={{ margin: "20px 0 8px" }}>{t("firm.owners")}</h3>
+        {c.owners.map((o) => (
+          <ActionForm key={o.id} lang={lang} action={renameOwnerAction} button="shop.save" look="light" className="name-row spaced" keep>
+            <input type="hidden" name="business" value={c.id} /><input type="hidden" name="user" value={o.id} />
+            <Field label={`${t("firm.ownerName")} (${o.username})`} name="name" defaultValue={o.name} minLength={2} maxLength={60} />
+            {o.disabled && <Pill tone="red">{t("accounts.isOff")}</Pill>}
+          </ActionForm>
+        ))}
+        {c.owners.length > 0 && <p className="sm muted">{t("firm.ownerText")}</p>}
         {!c.owners.length && <p className="muted sm">{t("firm.noOwner")}</p>}
         {c.others.length > 0 && <p className="notice more">{t("firm.others")} {c.others.map((x, i) => <span key={x.id}>{i > 0 && ", "}<Link className="link" href={`/companies/${x.id}`}>{x.name}</Link></span>)}. {t("firm.othersText")}</p>}
       </section>
@@ -47,9 +61,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
         </table></div>}
       </section>
       {(c.shops.length > 1 || bill.together) && (
-        <section className="panel spaced stack" style={{ marginTop: 16 }}>
+        <section id="shared" className="panel spaced stack" style={{ marginTop: 16, scrollMarginTop: 90 }}>
           <div><h2>{t("firm.bill")}</h2><p className="sm muted">{t("firm.billText")}</p></div>
-          <ActionForm lang={lang} action={saveCompanyBillingAction} button="shop.save" keep>
+          <ActionForm key={bill.company || c.name} lang={lang} action={saveCompanyBillingAction} button="shop.save" keep>
             <input type="hidden" name="business" value={c.id} />
             <label className="check"><input type="checkbox" name="together" defaultChecked={bill.together} />{t("firm.together")}</label>
             <Field label={t("crm.company")} name="firm" defaultValue={bill.company || c.name} maxLength={80} required={false} hint={t("crm.billingText")} />
@@ -57,6 +71,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
             <div className="field-row"><Field label={t("crm.jib")} name="jib" defaultValue={bill.jib} inputMode="numeric" maxLength={20} required={false} /><Field label={t("crm.vatNo")} name="vat_no" defaultValue={bill.vat_no} inputMode="numeric" maxLength={20} required={false} /></div>
             <Field label={t("crm.email")} name="email" type="email" defaultValue={bill.email} maxLength={120} required={false} />
           </ActionForm>
+        </section>
+      )}
+      {c.shops.length > 1 && cost.lines.length > 0 && (
+        <section className="panel spaced stack">
+          <div><h2>{t("firm.cost")}: {monthName(lang, cost.month)}</h2><p className="sm muted">{t("firm.costText")}</p></div>
+          <BillSummary lang={lang} lines={cost.lines} shops={cost.shops} rate={cost.sum.rate} />
+          <BillRows lang={lang} lines={cost.lines} rate={cost.sum.rate} sum={cost.sum} shops={cost.shops} />
         </section>
       )}
       {invoices.length > 0 && <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("firm.invoices")}</h2><InvoiceTable lang={lang} list={invoices} path="/invoices" /></section>}

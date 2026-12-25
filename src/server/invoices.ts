@@ -181,6 +181,20 @@ export const saveCompanyBilling = (me: string, c: z.output<typeof companyBilling
     await tx.insertInto("business_billing").values({ business_id: c.business, ...values }).onConflict((x) => x.column("business_id").doUpdateSet(values)).execute();
     if ((before?.together ?? false) !== c.together) await writeLog(tx, me, c.business, c.together ? "invoices_together" : "invoices_apart");
   });
+/** Companies with several shops, for the page "Invoices": does each one get one invoice for all? */
+export const readSharing = (me: string) =>
+  asMember(me, async (tx) => {
+    const all = await tx.selectFrom("branches as b").innerJoin("businesses as f", "f.id", "b.business_id").leftJoin("business_billing as x", "x.business_id", "f.id").select(["f.id", "f.name", "x.together", "b.name as shop"]).orderBy("f.name").orderBy("f.id").orderBy("b.name").execute();
+    return [...Map.groupBy(all, (r) => r.id).values()].map((list) => ({ id: list[0].id, name: list[0].name, together: Boolean(list[0].together), shops: list.map((r) => r.shop) })).filter((f) => f.shops.length > 1 || f.together);
+  });
+/** What all shops of a company cost in the month that still runs, as it would be on one invoice. */
+export const companyEstimate = (me: string, business: string) =>
+  asMember(me, async (tx) => {
+    const month = monthOf(todayHere()), prices = await readPrices(tx), ids = new Set((await tx.selectFrom("branches").select("id").where("business_id", "=", business).execute()).map((b) => b.id));
+    const all = (await readPlans(tx)).filter((p) => ids.has(p.id) && p.status !== "pending" && p.status !== "rejected").map((p) => ({ id: p.id, name: p.name, lines: billLines(p, p.lines, prices, month).map((l): BillLine => ({ ...l, shop: p.id })) })).filter((p) => p.lines.length).sort((a, b) => a.name.localeCompare(b.name));
+    const lines = all.flatMap((p) => p.lines);
+    return { month, shops: all.map(({ id, name }) => ({ id, name })), lines, sum: totals(lines, rateOf(await readBillingSettings(tx))) };
+  });
 /** For the page of one shop in Admin: the company whose shared invoice it is on. */
 export const sharedBy = (me: string, branch: string) =>
   asMember(me, async (tx) => (await tx.selectFrom("branches as b").innerJoin("businesses as f", "f.id", "b.business_id").innerJoin("business_billing as x", "x.business_id", "f.id").select(["f.id", "f.name"]).where("b.id", "=", branch).where("x.together", "=", true).executeTakeFirst()) ?? null);

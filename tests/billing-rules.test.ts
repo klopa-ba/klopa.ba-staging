@@ -27,7 +27,7 @@ describe("months", () => {
 
 describe("a month, calculated by hand", () => {
   test("a whole month costs the whole price, however long it is", () => expect(["2026-10", "2026-11", "2027-02"].map((m) => amounts(active(), [line("sales", "2026-10-01")], m))).toEqual([[5900], [5900], [5900]]));
-  test("from the 11th of November: 20 of 30 days, 59,00 × 20 / 30 = 39,33", () => expect(b.billLines(active(), [line("sales", "2026-11-11")], prices, "2026-11")).toEqual([{ kind: "package", ref: "sales", name_bs: "Prodaja", name_en: "Sales", price: 5900, from: "2026-11-11", until: "2026-11-30", days: 20, paid: 20, of: 30, amount: 3933 }]));
+  test("from the 11th of November: 20 of 30 days, 59,00 × 20 / 30 = 39,33", () => expect(b.billLines(active(), [line("sales", "2026-11-11")], prices, "2026-11")).toEqual([{ kind: "package", ref: "sales", name_bs: "Prodaja", name_en: "Sales", price: 5900, inside: ["menu", "languages", "orders", "tables", "reservations"], from: "2026-11-11", until: "2026-11-30", days: 20, paid: 20, of: 30, amount: 3933 }]));
   test("free until the 15th: menu 9,00 × 15/30 = 4,50 and tables 19,00 × 15/30 = 9,50", () => {
     const lines = b.billLines(active("2026-11-15"), [line("menu", "2026-10-10"), line("tables", "2026-10-10")], prices, "2026-11");
     expect(lines).toMatchObject([{ days: 30, paid: 15, amount: 450 }, { days: 30, paid: 15, amount: 950 }]);

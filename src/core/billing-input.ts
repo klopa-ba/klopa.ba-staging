@@ -52,6 +52,9 @@ export const klopaCompany = z.object({ name: text(2, 80), address: text(0, 100),
 /** The company on the shared invoice. It must be clear who pays before the first one is made. */
 export const companyBilling = z.object({ business: z.uuid(), together: z.string().optional().transform(Boolean), firm: text(0, 80), bill_address: text(0, 100), jib: digits(13), vat_no: digits(12), email: z.union([z.literal(""), z.email().max(120)]) })
   .refine((c) => !c.together || c.firm.length >= 2, { path: ["company"] }).refine((c) => !c.together || c.jib, { path: ["jib"] });
+/** Names that Admin corrects. The username of the owner stays. */
+export const companyName = z.object({ business: z.uuid(), name: text(2, 80) });
+export const ownerName = z.object({ business: z.uuid(), user: z.uuid(), name: text(2, 60) });
 export const vatSwitch = z.object({ on });
 
 /** The whole price list in one form: "start-name", "start-price", "start-services" and "svc-menu". */

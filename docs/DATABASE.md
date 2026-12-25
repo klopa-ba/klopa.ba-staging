@@ -161,7 +161,9 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 
 **Invoices.** A draft has no number. Sending gives the next number of the year and freezes the invoice. After that only "paid" can change.
 
-**Shared invoice.** With `business_billing.together` the next invoices of a company are one invoice. Each line says its shop, and a line without a shop is for the whole company. VAT is counted once, from the total. A shop belongs to the company it has on the day of preparing. If the company already has a shared invoice for that month, a shop that is left gets its own. A sent invoice stays with its company, also when a shop moves.
+**Shared invoice.** With `business_billing.together` the next invoices of a company are one invoice. Each line says its shop, and a line without a shop is for the whole company. VAT is counted once, from the total. A shop belongs to the company it has on the day of preparing. If the company already has a shared invoice for that month, a shop that is left gets its own. A sent invoice stays with its company, also when a shop moves. A line of a package keeps `inside`, the services it had then; older invoices do not have it.
+
+**Names.** Admin may change only `businesses.name`. `renameCompany` in `src/server/companies.ts` also changes the name for future invoices where the old one was written.
 
 ## Reviews and complaints
 

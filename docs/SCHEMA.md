@@ -358,7 +358,7 @@ Who may do what: admin adds business types (INSERT, app_member); admin changes b
 | `name` | text | no |  |  |
 | `created_at` | timestamp with time zone | no |  |  |
 
-Who may do what: admin adds businesses (INSERT, app_member); members read their business (SELECT, app_member).
+Who may do what: admin adds businesses (INSERT, app_member); admin renames businesses (UPDATE, app_member); members read their business (SELECT, app_member).
 
 ## cash_days
 

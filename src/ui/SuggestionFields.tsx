@@ -8,8 +8,8 @@ export function ContentFields({ lang, is }: { lang: Lang; is?: { text: string; w
   const t = translator(lang);
   return (
     <>
-      <TextField label={t("sg.text")} name="sgText" defaultValue={is?.text} required minLength={3} maxLength={LONGEST.text} rows={4} placeholder={t("sg.textPh")} />
-      <TextField label={t("sg.why")} name="sgWhy" defaultValue={is?.why} maxLength={LONGEST.why} rows={2} />
+      <TextField label={t("sg.text")} name="sgText" defaultValue={is?.text} required minLength={3} maxLength={LONGEST.text} rows={6} placeholder={t("sg.textPh")} />
+      <TextField label={t("sg.why")} name="sgWhy" defaultValue={is?.why} maxLength={LONGEST.why} rows={3} />
       <div className="field-row">
         <Select label={t("sg.type")} name="sgType" defaultValue={is?.type ?? "look"}>{TYPES.map((x) => <option key={x} value={x}>{t(`sg.type.${x}`)}</option>)}</Select>
         <Select label={t("sg.priority")} name="sgPriority" defaultValue={is?.priority ?? "medium"}>{PRIORITIES.map((x) => <option key={x} value={x}>{t(`sg.priority.${x}`)}</option>)}</Select>

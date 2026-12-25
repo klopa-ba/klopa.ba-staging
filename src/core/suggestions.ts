@@ -13,9 +13,10 @@ export const STATUSES = ["new", "agreed", "progress", "done", "rejected"] as con
 export type SuggestionStatus = (typeof STATUSES)[number];
 /** What still has to be done or decided. */
 export const OPEN: readonly SuggestionStatus[] = ["new", "agreed", "progress"];
-export const LONGEST = { text: 1500, why: 600, outcome: 600, comment: 1000, place: 300, name: 40 } as const;
+export const LONGEST = { text: 10_000, why: 10_000, outcome: 10_000, comment: 10_000, place: 300, name: 40 } as const;
 
-const written = (min: number, max: number) => z.string().trim().min(min).max(max);
+/** A browser sends a new line as two characters, but counts it as one. */
+const written = (min: number, max: number) => z.string().transform((x) => x.replace(/\r\n/g, "\n").trim()).pipe(z.string().min(min).max(max));
 /** For people it does not matter, so it is cut and not refused. */
 const cut = (max: number) => z.string().default("").transform((x) => x.trim().slice(0, max));
 const size = z.string().default("").transform((x) => (/^\d{1,5}$/.test(x) ? Math.min(Math.max(Number(x), 1), 20_000) : null));
@@ -29,9 +30,10 @@ export const newSuggestion = z.object({
 });
 /** Written by hand in Admin, for example from a meeting. */
 export const handSuggestion = z.object({ once: z.uuid(), portal: z.enum(PORTALS), sgPlace: written(2, LONGEST.place), ...content });
-/** The reason is needed for a rejection. */
-export const changedSuggestion = z.object({ id: z.uuid(), ...content, sgStatus: z.enum(STATUSES), sgOutcome: written(0, LONGEST.outcome).default("") })
-  .refine((d) => d.sgStatus !== "rejected" || d.sgOutcome.length >= 3, { path: ["sgOutcome"] });
+/** The reason is needed for a rejection. The version belongs only to what is done. */
+export const changedSuggestion = z.object({ id: z.uuid(), ...content, sgStatus: z.enum(STATUSES), sgOutcome: written(0, LONGEST.outcome).default(""), sgVersion: z.string().regex(/^\d{0,5}$/).default("").transform((x) => Number(x) || null) })
+  .refine((d) => d.sgStatus !== "rejected" || d.sgOutcome.length >= 3, { path: ["sgOutcome"] })
+  .transform((d) => ({ ...d, sgVersion: d.sgStatus === "done" ? d.sgVersion : null }));
 export const suggestionComment = z.object({ id: z.uuid(), sgComment: written(2, LONGEST.comment) });
 export const suggestionRef = z.object({ id: z.uuid() });
 
@@ -54,8 +56,8 @@ export const deviceOf = (width: number) => (width < 600 ? "phone" : width < 1100
 export const SHOW = "#suggestion=";
 export const showLink = (s: { url: string; selector: string }) => (s.url && s.selector ? `${s.url}${SHOW}${encodeURIComponent(s.selector)}` : s.url);
 
-type Line = { number: number; portal: Portal; place: string; text: string; why: string; type: SuggestionType; priority: Priority; status: SuggestionStatus; outcome: string; author: string; width: number | null; url: string; code: string; selector: string; comments: { who: string; text: string }[] };
-export type PlanWords = { title: string; portal: (x: Portal) => string; type: (x: SuggestionType) => string; priority: (x: Priority) => string; status: (x: SuggestionStatus) => string; device: (x: Device) => string; why: string; note: string; comment: string; by: string; link: string; code: string };
+type Line = { number: number; portal: Portal; place: string; text: string; why: string; type: SuggestionType; priority: Priority; status: SuggestionStatus; outcome: string; version: number | null; author: string; width: number | null; url: string; code: string; selector: string; comments: { who: string; text: string }[] };
+export type PlanWords = { title: string; portal: (x: Portal) => string; type: (x: SuggestionType) => string; priority: (x: Priority) => string; status: (x: SuggestionStatus) => string; device: (x: Device) => string; why: string; note: string; version: string; comment: string; by: string; link: string; code: string };
 
 /** The chosen suggestions as text for a plan: by side of the site, the most important first. */
 export function planText(list: Line[], w: PlanWords): string {
@@ -66,6 +68,7 @@ export function planText(list: Line[], w: PlanWords): string {
     `- ${flat(s.text)}`,
     s.why && `- ${w.why}: ${flat(s.why)}`,
     s.outcome && `- ${w.note}: ${flat(s.outcome)}`,
+    s.version && `- ${w.version}: ${s.version}`,
     ...s.comments.map((c) => `- ${w.comment} (${c.who}): ${flat(c.text)}`),
     `- ${w.by}: ${s.author}${s.width ? `, ${w.device(deviceOf(s.width))} (${s.width} px)` : ""}`,
     s.url && `- ${w.link}: ${s.url}`,

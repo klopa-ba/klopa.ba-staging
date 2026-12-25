@@ -1531,9 +1531,9 @@ Who may do what: admin adds to the subscription (INSERT, app_member); admin chan
 | `suggestion_id` | uuid | no | FOREIGN KEY (suggestion_id) REFERENCES suggestions(id) ON DELETE CASCADE |  |
 | `at` | timestamp with time zone | no |  |  |
 | `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
-| `what` | text | no | CHECK ((what = ANY (ARRAY['comment'::text, 'type'::text, 'priority'::text, 'status'::text, 'text'::text, 'why'::text, 'outcome'::text]))) |  |
+| `what` | text | no | CHECK ((what = ANY (ARRAY['comment'::text, 'type'::text, 'priority'::text, 'status'::text, 'text'::text, 'why'::text, 'outcome'::text, 'version'::text]))) |  |
 | `before` | text | no |  |  |
-| `after` | text | no | CHECK ((length(after) <= 1500)) |  |
+| `after` | text | no | CHECK ((length(after) <= 10000)) |  |
 
 Who may do what: admin adds to the history of suggestions (INSERT, app_member); admin reads the history of suggestions (SELECT, app_member).
 
@@ -1558,10 +1558,11 @@ Who may do what: admin adds to the history of suggestions (INSERT, app_member); 
 | `author_id` | uuid | yes | FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL |  |
 | `type` | text | no | CHECK ((type = ANY (ARRAY['look'::text, 'function'::text, 'text'::text, 'mistake'::text, 'idea'::text]))) |  |
 | `priority` | text | no | CHECK ((priority = ANY (ARRAY['high'::text, 'medium'::text, 'low'::text]))) |  |
-| `text` | text | no | CHECK (((length(TRIM(BOTH FROM text)) >= 3) AND (length(TRIM(BOTH FROM text)) <= 1500))) |  |
-| `why` | text | no | CHECK ((length(why) <= 600)) |  |
-| `status` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM outcome)) >= 3))); CHECK ((status = ANY (ARRAY['new'::text, 'agreed'::text, 'progress'::text, 'done'::text, 'rejected'::text]))) |  |
-| `outcome` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM outcome)) >= 3))); CHECK ((length(outcome) <= 600)) | What was done, or why it was rejected. |
+| `text` | text | no | CHECK (((length(TRIM(BOTH FROM text)) >= 3) AND (length(TRIM(BOTH FROM text)) <= 10000))) |  |
+| `why` | text | no | CHECK ((length(why) <= 10000)) |  |
+| `status` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM outcome)) >= 3))); CHECK ((status = ANY (ARRAY['new'::text, 'agreed'::text, 'progress'::text, 'done'::text, 'rejected'::text]))); CHECK (((version IS NULL) OR ((version >= 1) AND (status = 'done'::text)))) |  |
+| `outcome` | text | no | CHECK (((status <> 'rejected'::text) OR (length(TRIM(BOTH FROM outcome)) >= 3))); CHECK ((length(outcome) <= 10000)) | What was done, or why it was rejected. |
+| `version` | integer | yes | CHECK (((version IS NULL) OR ((version >= 1) AND (status = 'done'::text)))) | The number in the change log (src/i18n/changes.ts) with which it was done. |
 
 Who may do what: admin adds suggestions (INSERT, app_member); admin changes suggestions (UPDATE, app_member); admin deletes suggestions (DELETE, app_member); admin reads suggestions (SELECT, app_member).
 

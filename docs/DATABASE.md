@@ -250,6 +250,8 @@ Buying and sending go only through `src/server/messages.ts`, which takes one mes
 | `suggestions` | What should change, where (words, address, path to the element), type, priority, status | Only Admin. Everybody can write one, but only through the server |
 | `suggestion_events` | Comments, and who changed what. Lines are only added | Only Admin |
 
+`suggestions.version` is the number in the change log with which a suggestion was done. The numbers are counted from the oldest entry in `src/i18n/changes.ts`, so new entries only go on top and old ones are never removed or moved.
+
 `platform_settings.suggestions` switches the light bulb on and off. `src/server/suggestions.ts` checks the switch and the limits, and decides itself which side, shop and role it was. The typed name proves nothing: only `author_id` says that a signed-in Admin wrote it. Searches in the address are removed before saving, because they can hold a name or a phone number.
 
 ## Rules for everything we add

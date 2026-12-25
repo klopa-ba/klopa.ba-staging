@@ -1,7 +1,21 @@
 type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 
+/** The number of a version is counted from the oldest one, and suggestions keep it. So only add at the top, and never remove or move a version. */
+export const versionAt = (index: number) => CHANGES.length - index;
+
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
+  {
+    date: "2026-12-25",
+    title: ["Duži prijedlozi, povezani s promjenama", "Longer suggestions, connected with the changes"],
+    items: [
+      { area: "admin", bs: "Opis, razlog, napomena i komentar prijedloga sada mogu imati do 10.000 znakova, a polje raste dok pišete.", en: "The description, reason, note and comment of a suggestion can now have up to 10,000 characters, and the field grows while you write." },
+      { area: "admin", bs: "Kad prijedlog označite kao „Urađeno”, birate verziju u kojoj je urađen. Najnovija je već izabrana.", en: "When you mark a suggestion as “Done”, you choose the version in which it was done. The newest one is already chosen." },
+      { area: "admin", bs: "Stranica „Promjene” uz svaku verziju pokazuje urađene prijedloge, a klik na broj otvara prijedlog.", en: "The page “Changes” shows the suggestions done in each version, and a click on the number opens the suggestion." },
+      { area: "web", bs: "Sijalica za prijedloge prima isto tako dug opis.", en: "The light bulb for suggestions takes the same long description." },
+      { area: "business", bs: "Sijalica za prijedloge prima isto tako dug opis.", en: "The light bulb for suggestions takes the same long description." },
+    ],
+  },
   {
     date: "2026-12-25",
     title: ["Zbirni pregled firme za svaki mjesec", "Company overview for every month"],

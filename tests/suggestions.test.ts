@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { Kysely, PGliteDialect } from "kysely";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { changedSuggestion, cleanPath, handSuggestion, newSuggestion, planText, showLink, slugIn } from "@/core/suggestions";
+import { CHANGES } from "@/i18n/changes";
 import type { TextKey } from "@/i18n/texts";
 import { migrate, seed } from "../scripts/local-db";
 import { seedAccounts } from "../scripts/seed-accounts";
@@ -82,6 +83,33 @@ describe("in Admin", () => {
     await save(id, { sgStatus: "done", sgOutcome: "Dugme je veće" });
     expect((await list({ status: "done" })).list[0].events).toHaveLength(3); // nothing changed, no new line
   });
+  test("a long description is saved whole, also with new lines at the limit", async () => {
+    const long = "a\r\n".repeat(4999) + "bb"; // 10,000 characters for the person who writes
+    await send({ sgText: long, sgWhy: long });
+    const [x] = (await list()).list;
+    expect([x.text.length, x.why.length]).toEqual([10_000, 10_000]);
+    await save(x.id, { sgText: "Kratko", sgWhy: long, sgStatus: "done", sgOutcome: long });
+    await s.commentSuggestion(boss(), { id: x.id, sgComment: "c".repeat(10_000) });
+    expect((await list({ status: "done" })).list[0].outcome).toHaveLength(10_000);
+    expect(newSuggestion.safeParse(form({ sgText: "a".repeat(10_001) })).success).toBe(false);
+  });
+  test("a done suggestion shows its version in the change log, until it is opened again", async () => {
+    await send();
+    const { id } = (await list()).list[0], newest = String(CHANGES.length), version = async () => (await list({ status: "all" })).list[0].version;
+    await save(id, { sgStatus: "progress", sgVersion: newest });
+    expect(await version()).toBeNull(); // not done yet
+    await save(id, { sgStatus: "done", sgVersion: newest });
+    expect(await s.doneSuggestions(boss())).toMatchObject([{ number: 1, portal: "web", text: "Veće dugme", version: CHANGES.length }]);
+    expect(await s.doneSuggestions(me["roma.vlasnik"])).toEqual([]);
+    await expect(save(id, { sgStatus: "done", sgVersion: String(CHANGES.length + 1) })).rejects.toBeInstanceOf(NotAllowed);
+    await save(id, { sgStatus: "agreed", sgVersion: newest });
+    expect(await s.doneSuggestions(boss())).toEqual([]);
+    expect((await list()).list[0].events.filter((e) => e.what === "version").map((e) => [e.before, e.after])).toEqual([["", newest], [newest, ""]]);
+  });
+  test("a search for #1 finds only that number", async () => {
+    for (let i = 0; i < 10; i++) await send();
+    expect((await list({ q: "#1" })).list.map((x) => x.number)).toEqual([1]);
+  });
   test("filters, search and counts", async () => {
     await send(); await send({ sgPriority: "low", sgType: "idea", sgText: "Čaj na početku" });
     await s.addSuggestion(boss(), handSuggestion.parse({ once: randomUUID(), portal: "business", sgPlace: "Kasa", sgType: "text", sgPriority: "medium", sgText: "Stanje umjesto Kasa" }));
@@ -133,11 +161,12 @@ describe("rules", () => {
     expect(newSuggestion.parse(form({ selector: "a".repeat(900), width: "abc" }))).toMatchObject({ selector: "a".repeat(600), width: null });
   });
   test("the text for a plan: by side, the important ones first", () => {
-    const one = { number: 1, portal: "web" as const, place: "Meni", text: "Prvo\nDrugo", why: "", type: "look" as const, priority: "low" as const, status: "new" as const, outcome: "", author: "Omer", width: 375, url: "", code: "", selector: "", comments: [] }, w = (x: string) => x;
-    const text = planText([one, { ...one, number: 2, priority: "high", comments: [{ who: "Ana", text: "Da" }] }, { ...one, number: 3, portal: "admin" }], { title: "Plan", portal: w, type: w, priority: w, status: w, device: w, why: "Why", note: "Note", comment: "Comment", by: "By", link: "Link", code: "Code" });
+    const one = { number: 1, portal: "web" as const, place: "Meni", text: "Prvo\nDrugo", why: "", type: "look" as const, priority: "low" as const, status: "new" as const, outcome: "", version: null, author: "Omer", width: 375, url: "", code: "", selector: "", comments: [] }, w = (x: string) => x;
+    const text = planText([one, { ...one, number: 2, priority: "high", comments: [{ who: "Ana", text: "Da" }] }, { ...one, number: 3, portal: "admin", version: 7 }], { title: "Plan", portal: w, type: w, priority: w, status: w, device: w, why: "Why", note: "Note", version: "Version", comment: "Comment", by: "By", link: "Link", code: "Code" });
     expect([...text.matchAll(/#(\d) /g)].map((m) => m[1])).toEqual(["2", "1", "3"]);
     expect(text).toContain("- Prvo / Drugo\n");
     expect(text).toContain("- Comment (Ana): Da");
+    expect(text).toContain("- Version: 7\n");
     expect(showLink({ url: "http://x/", selector: "a > b" })).toBe("http://x/#suggestion=a%20%3E%20b");
   });
 });

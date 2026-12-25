@@ -1062,6 +1062,7 @@ export interface Suggestions {
   why: Generated<string>;
   status: Generated<string>;
   outcome: Generated<string>;
+  version: number | null;
 }
 
 export interface TwoFactors {

@@ -5,6 +5,7 @@ import { PORTALS, portalFor, type Portal } from "@/config/portals";
 import { plain } from "@/core/menu";
 import { OPEN, slugIn, STATUSES, type changedSuggestion, type handSuggestion, type newSuggestion, type Priority, type suggestionComment, type SuggestionStatus, type SuggestionType, type Target } from "@/core/suggestions";
 import { asMember, systemDb } from "@/db";
+import { CHANGES } from "@/i18n/changes";
 import { getAdmin, getCustomer, getMember } from "./access";
 import { NotAllowed, Refused } from "./accounts";
 import { allowed, visitorAddress } from "./limits";
@@ -53,8 +54,8 @@ export const MOST_SHOWN = 300;
 export const readSuggestions = (me: string, f: SuggestionFilter) =>
   asMember(me, async (db) => {
     const { rows } = { rows: await db.selectFrom("suggestions as s").leftJoin("branches as b", "b.id", "s.branch_id").selectAll("s").select("b.name as shop").orderBy("s.at", "desc").limit(5000).execute() };
-    const words = plain(f.q), fits = rows.filter((s) => (!f.portal || s.portal === f.portal) && (!f.type || s.type === f.type) && (!f.priority || s.priority === f.priority)
-      && (!f.q || plain(`#${s.number} ${s.place} ${s.text} ${s.why} ${s.author} ${s.shop ?? ""}`).includes(words)));
+    const words = plain(f.q), exact = /^#(\d{1,9})$/.exec(f.q)?.[1], fits = rows.filter((s) => (!f.portal || s.portal === f.portal) && (!f.type || s.type === f.type) && (!f.priority || s.priority === f.priority)
+      && (!f.q || (exact ? s.number === Number(exact) : plain(`#${s.number} ${s.place} ${s.text} ${s.why} ${s.author} ${s.shop ?? ""}`).includes(words))));
     const count = Object.fromEntries(STATUSES.map((x) => [x, fits.filter((s) => s.status === x).length])) as Record<SuggestionStatus, number>;
     const found = fits.filter((s) => f.status === "all" || (f.status === "open" ? OPEN.includes(s.status as SuggestionStatus) : s.status === f.status)), shown = found.slice(0, MOST_SHOWN), ids = shown.map((s) => s.id);
     const events = ids.length ? await db.selectFrom("suggestion_events as e").innerJoin("users as u", "u.id", "e.user_id").select(["e.id", "e.suggestion_id", "e.at", "e.what", "e.before", "e.after", "u.name as who"]).where("e.suggestion_id", "in", ids).orderBy("e.at").execute() : [];
@@ -62,24 +63,28 @@ export const readSuggestions = (me: string, f: SuggestionFilter) =>
       count, found: found.length, all: rows.length,
       list: shown.map((s) => ({
         id: s.id, number: s.number, at: s.at.getTime(), portal: PORTALS.find((p) => p === s.portal)!, target: s.target as Target, place: s.place, url: s.url, selector: s.selector, code: s.code, viewer: s.viewer, shop: s.shop ?? "",
-        width: s.screen_width, height: s.screen_height, author: s.author, known: s.author_id !== null, type: s.type as SuggestionType, priority: s.priority as Priority, text: s.text, why: s.why, status: s.status as SuggestionStatus, outcome: s.outcome,
+        width: s.screen_width, height: s.screen_height, author: s.author, known: s.author_id !== null, type: s.type as SuggestionType, priority: s.priority as Priority, text: s.text, why: s.why, status: s.status as SuggestionStatus, outcome: s.outcome, version: s.version,
         events: events.filter((e) => e.suggestion_id === s.id).map((e) => ({ id: e.id, at: e.at.getTime(), who: e.who, what: e.what as EventKind, before: e.before, after: e.after })),
       })),
     };
   });
-export type EventKind = "comment" | "type" | "priority" | "status" | "text" | "why" | "outcome";
+export type EventKind = "comment" | "type" | "priority" | "status" | "text" | "why" | "outcome" | "version";
 export type Suggestion = Awaited<ReturnType<typeof readSuggestions>>["list"][number];
+
+/** What was done in each version, for the change log. */
+export const doneSuggestions = (me: string) =>
+  asMember(me, (db) => db.selectFrom("suggestions").select(["id", "number", "portal", "place", "text", "version"]).where("version", "is not", null).orderBy("number").execute());
 
 /** Every changed field becomes its own line in the history. */
 export const changeSuggestion = (me: string, d: z.output<typeof changedSuggestion>) =>
   asMember(me, async (tx) => {
-    const old = await tx.selectFrom("suggestions").select(["type", "priority", "status", "text", "why", "outcome"]).where("id", "=", d.id).forUpdate().executeTakeFirst();
-    if (!old) throw new NotAllowed();
-    const next = { type: d.sgType, priority: d.sgPriority, status: d.sgStatus, text: d.sgText, why: d.sgWhy, outcome: d.sgOutcome };
-    const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => next[k].replace(/\r\n/g, "\n") !== old[k].replace(/\r\n/g, "\n"));
+    const old = await tx.selectFrom("suggestions").select(["type", "priority", "status", "text", "why", "outcome", "version"]).where("id", "=", d.id).forUpdate().executeTakeFirst();
+    if (!old || (d.sgVersion ?? 0) > CHANGES.length) throw new NotAllowed();
+    const next = { type: d.sgType, priority: d.sgPriority, status: d.sgStatus, text: d.sgText, why: d.sgWhy, outcome: d.sgOutcome, version: d.sgVersion }, words = (x: string | number | null) => String(x ?? "").replace(/\r\n/g, "\n");
+    const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => words(next[k]) !== words(old[k]));
     if (!changed.length) return;
     await tx.updateTable("suggestions").set(next).where("id", "=", d.id).execute();
-    await tx.insertInto("suggestion_events").values(changed.map((what) => ({ suggestion_id: d.id, user_id: me, what, before: old[what], after: next[what] }))).execute();
+    await tx.insertInto("suggestion_events").values(changed.map((what) => ({ suggestion_id: d.id, user_id: me, what, before: words(old[what]), after: words(next[what]) }))).execute();
   });
 
 export const commentSuggestion = (me: string, d: z.output<typeof suggestionComment>) =>

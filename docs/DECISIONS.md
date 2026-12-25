@@ -132,6 +132,7 @@ All from 21 December 2026.
 | Another shop on a position is only "taken" for a shop | Who pays how long is the business of that shop. Admin sees the names |
 | Admin opens "Messages" as a tab of marketing | As in the prototype, but with its own web address, because it existed before |
 | The light bulb for change suggestions is open to everybody on staging, without a sign-in | The owners want to write quickly from every side. Only Admin reads the list, and a switch hides the light bulb |
+| Admin chooses the version when a suggestion is marked as done | The change log is written in the code and cannot know which suggestion it answers. The newest version is chosen already |
 | Change suggestions keep no pictures | Automatic ones are often wrong and fill the free database. The place, the address and the element are saved |
 | The page "Kasa" (Cash) is called "Stanje" (Balance). Only the name changed; the address `/cash` and the calculation stay | The owners compare it with the main till of the shop, so it must not look like that till |
 | The network report counts exactly like the report of one shop | Admin and the owner must never see two different numbers for the same days. A test compares them |

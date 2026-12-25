@@ -39,6 +39,14 @@
 .sg-talk form { margin-top: 12px; }
 .sg-said { white-space: pre-line; }
 .sg-talk .list-line { overflow-wrap: anywhere; }
+.field textarea[name^="sg"] { field-sizing: content; min-height: 5lh; max-height: 50vh; }
+.log-done { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.log-done h3 { margin: 0 0 8px; font-size: var(--fs-sm); }
+.log-done ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.log-done li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+.log-done p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.log-done small { color: var(--muted); overflow-wrap: anywhere; }
+.log-line > li { scroll-margin-top: 90px; }
 .sg-plan { width: 100%; font-family: monospace; font-size: var(--fs-sm); }
 
 @media (max-width: 760px) {

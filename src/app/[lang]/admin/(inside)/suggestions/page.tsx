@@ -1,5 +1,6 @@
 import { PORTALS } from "@/config/portals";
 import { OPEN, PRIORITIES, STATUSES, TYPES } from "@/core/suggestions";
+import { CHANGES, versionAt } from "@/i18n/changes";
 import { fill, translator, type Lang } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { switchSettingAction } from "@/server/actions";
@@ -29,7 +30,7 @@ export default async function SuggestionsPage({ params, searchParams }: { params
         <select className="input" name="type" aria-label={t("sg.type")} defaultValue={f.type ?? ""}><option value="">{t("sg.anyType")}</option>{TYPES.map((x) => <option key={x} value={x}>{t(`sg.type.${x}`)}</option>)}</select>
         <select className="input" name="priority" aria-label={t("sg.priority")} defaultValue={f.priority ?? ""}><option value="">{t("sg.anyPriority")}</option>{PRIORITIES.map((x) => <option key={x} value={x}>{t(`sg.priority.${x}`)}</option>)}</select>
       </SearchForm>
-      {s.list.length ? <SuggestionList lang={lang} list={s.list} /> : <Empty title={t(s.all ? "sg.noneFound" : "sg.none")} text={s.all ? "" : t("sg.noneText")} />}
+      {s.list.length ? <SuggestionList lang={lang} list={s.list} versions={CHANGES.map((c, i) => ({ number: versionAt(i), title: c.title[lang === "en" ? 1 : 0] }))} /> : <Empty title={t(s.all ? "sg.noneFound" : "sg.none")} text={s.all ? "" : t("sg.noneText")} />}
       {s.found > MOST_SHOWN && <small className="under">{fill(t("msg.shownN"), { a: MOST_SHOWN, b: s.found })}</small>}
       <section className="panel sg-switch"><div className="toggle-line"><div><p>{t("plat.suggestions")}</p><small>{t("plat.suggestionsText")}</small></div><Toggle lang={lang} action={switchSettingAction} fields={{ name: "suggestions" }} on={on} name={t("plat.suggestions")} yes="plat.on" no="plat.off" /></div></section>
     </>

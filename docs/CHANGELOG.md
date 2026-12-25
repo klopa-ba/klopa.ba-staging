@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 41. Longer suggestions, connected with the changes (2026-12-25)
+
+- **Admin:** The description, reason, note and comment of a suggestion can now have up to 10,000 characters, and the field grows while you write.
+- **Admin:** When you mark a suggestion as “Done”, you choose the version in which it was done. The newest one is already chosen.
+- **Admin:** The page “Changes” shows the suggestions done in each version, and a click on the number opens the suggestion.
+- **Guests:** The light bulb for suggestions takes the same long description.
+- **Business:** The light bulb for suggestions takes the same long description.
+
 ## 40. Company overview for every month (2026-12-25)
 
 - **Admin:** The new page “Company overview” shows all shops of a company together, by month, for the last two years. It is always there, also when separate invoices were already sent.

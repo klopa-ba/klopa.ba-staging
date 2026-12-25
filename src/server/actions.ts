@@ -133,7 +133,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   adPos: "camp.needPos", start: "error.day", adDays: "camp.needDays", adPrice: "error.price", adNote: "error.tooLong", length: "camp.needDays", banTitle: "error.bannerTitle", banTitleEn: "error.bannerTitle", banText: "error.bannerText", banTextEn: "error.bannerText", banPhoto: "error.adPhoto",
   adLengths: "mk.badDays", adSlots: "mk.badSlots", adPriceList: "error.adPrices", alertRules: "mk.badAlerts", words: "mk.wordsShort", adShop: "camp.needVenue",
   who: "contact.needWho", contactDay: "contact.future", contactTime: "book.needTime", contactNext: "error.note", contactOutcome: "contact.needOutcome",
-  sgName: "sg.needName", sgText: "sg.needText", sgWhy: "error.tooLong", sgOutcome: "sg.needReason", sgComment: "sg.needComment", sgPlace: "sg.needPlace", sgType: "error.choose", sgPriority: "error.choose",
+  sgName: "sg.needName", sgText: "sg.needText", sgWhy: "error.tooLong", sgOutcome: "sg.needReason", sgVersion: "error.choose", sgComment: "sg.needComment", sgPlace: "sg.needPlace", sgType: "error.choose", sgPriority: "error.choose",
 };
 const LISTS = ["branches", "foods", "cuisines", "allergens", "labels", "types", "services", "weekdays", "tables", "groups", "missing", "screens", "extras", "inside"];
 

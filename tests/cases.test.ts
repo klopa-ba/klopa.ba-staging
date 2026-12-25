@@ -156,7 +156,8 @@ describe("overview for Admin", () => {
     expect(q.total).toMatchObject({ n: 3, was: 0, by: { open: 2, progress: 0, resolved: 1 }, kinds: [{ subject: "late", n: 2 }, { subject: "wrong", n: 1 }], orders: 4 });
     expect(q.shops.map((s) => [s.name, s.n, s.orders])).toEqual([["Pizzeria Roma", 2, 3], [expect.any(String), 1, 1]]);
     expect([q.parts.length, q.parts.at(-1)]).toEqual([7, { from: today, to: q.span.to, n: 3 }]);
-    expect(JSON.stringify(q)).not.toMatch(/Ana|Ivo|061|Kasnilo|2001/);
+    // Without the hours: a tiny number such as 0.0000061 contains the same digits as a phone number.
+    expect(JSON.stringify(q, (key, value) => (key === "hours" ? undefined : value))).not.toMatch(/Ana|Ivo|061|Kasnilo|2001/);
     expect(await api.readQuality(admin(), 30, "pizzeria-roma")).toMatchObject({ total: { n: 2 }, choice: { shop: "pizzeria-roma" } });
     expect((await api.readQuality(admin(), 30, "nema")).total.n).toBe(3);
   });

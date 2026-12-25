@@ -32,7 +32,7 @@ export default async function InvoicesPage({ params, searchParams }: Props) {
       {sharing.length > 0 && (
         <section className="panel spaced">
           <div><h2>{t("firm.sharing")}</h2><p className="sm muted">{t("firm.sharingText")}</p></div>
-          {sharing.map((f) => <div key={f.id} className="list-line wrap"><span className="grow"><strong>{f.name}</strong><br /><small>{f.shops.join(", ")}</small></span><Pill tone={f.together ? "green" : ""}>{t(f.together ? "firm.sharedOn" : "firm.sharedOff")}</Pill><Link className="btn light small" href={`/companies/${f.id}#shared`} aria-label={`${t("firm.setup")}: ${f.name}`}>{t("firm.setup")}</Link></div>)}
+          {sharing.map((f) => <div key={f.id} className="list-line wrap"><span className="grow"><strong>{f.name}</strong><br /><small>{f.shops.join(", ")}</small></span><Pill tone={f.together ? "green" : ""}>{t(f.together ? "firm.sharedOn" : "firm.sharedOff")}</Pill><Link className="btn light small" href={`/companies/${f.id}/month?month=${month}`} aria-label={`${t("firm.month")}: ${f.name}`}>{t("firm.month")}</Link><Link className="btn light small" href={`/companies/${f.id}#shared`} aria-label={`${t("firm.setup")}: ${f.name}`}>{t("firm.setup")}</Link></div>)}
         </section>
       )}
       {m.live ? (

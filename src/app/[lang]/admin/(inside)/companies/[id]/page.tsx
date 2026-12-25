@@ -4,7 +4,7 @@ import { plural, translator, type Lang, type TextKey } from "@/i18n/texts";
 import { requireAdmin } from "@/server/access";
 import { renameCompanyAction, renameOwnerAction, saveCompanyBillingAction } from "@/server/actions";
 import { readCompanies } from "@/server/companies";
-import { companyEstimate, readCompanyBilling, sharedInvoices } from "@/server/invoices";
+import { companyMonth, readCompanyBilling, sharedInvoices } from "@/server/invoices";
 import { ActionForm } from "@/ui/ActionForm";
 import { BillRows, BillSummary, InvoiceTable } from "@/ui/Bill";
 import { monthName } from "@/ui/billing-text";
@@ -18,7 +18,7 @@ export const instant = false; // private page: read fresh for each person
 export default async function CompanyPage({ params }: { params: Promise<{ lang: Lang; id: string }> }) {
   const me = await requireAdmin(), { lang, id } = await params, t = translator(lang), c = (await readCompanies(me.id)).find((x) => x.id === id);
   if (!c) notFound();
-  const [bill, invoices, cost] = await Promise.all([readCompanyBilling(me.id, c.id), sharedInvoices(me.id, c.id), companyEstimate(me.id, c.id)]);
+  const [bill, invoices, cost] = await Promise.all([readCompanyBilling(me.id, c.id), sharedInvoices(me.id, c.id), companyMonth(me.id, c.id)]);
   const bills = new Set(c.shops.filter((s) => s.company || s.jib).map((s) => `${s.company}|${s.jib}`)), day = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "bs", { dateStyle: "medium", timeZone: "Europe/Sarajevo" });
   return (
     <>
@@ -73,9 +73,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ lang: 
           </ActionForm>
         </section>
       )}
-      {c.shops.length > 1 && cost.lines.length > 0 && (
+      {cost.lines.length > 0 && (
         <section className="panel spaced stack">
-          <div><h2>{t("firm.cost")}: {monthName(lang, cost.month)}</h2><p className="sm muted">{t("firm.costText")}</p></div>
+          <div className="row between wrap"><div><h2>{t("firm.cost")}: {monthName(lang, cost.month)}</h2><p className="sm muted">{t("firm.costText")}</p></div><Link className="btn light" href={`/companies/${c.id}/month`}>{t("firm.monthAll")}</Link></div>
           <BillSummary lang={lang} lines={cost.lines} shops={cost.shops} rate={cost.sum.rate} />
           <BillRows lang={lang} lines={cost.lines} rate={cost.sum.rate} sum={cost.sum} shops={cost.shops} />
         </section>

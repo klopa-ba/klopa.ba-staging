@@ -4,6 +4,15 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Zbirni pregled firme za svaki mjesec", "Company overview for every month"],
+    items: [
+      { area: "admin", bs: "Nova stranica „Zbirni pregled” pokazuje sve objekte firme zajedno, po mjesecima, za posljednje dvije godine. Uvijek je dostupna, i kad su računi već poslani svakom objektu posebno.", en: "The new page “Company overview” shows all shops of a company together, by month, for the last two years. It is always there, also when separate invoices were already sent." },
+      { area: "admin", bs: "Pregled se može štampati ili sačuvati kao PDF. Nema broj i nije račun, ali navodi račune tog mjeseca i njihov status.", en: "The overview can be printed or saved as a PDF. It has no number and is not an invoice, but lists the invoices of that month and their status." },
+      { area: "admin", bs: "Štampani račun je sada na jednoj bijeloj stranici, bez prazne druge stranice.", en: "A printed invoice is now on one white page, without an empty second page." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Jasniji zajednički računi i nazivi firmi", "Clearer shared invoices and names of companies"],
     items: [
       { area: "admin", bs: "Na vrhu stranice „Računi” su firme s više objekata. Piše da li je jedan račun uključen, a dugme „Podesi” vodi na postavku.", en: "At the top of the page “Invoices” are the companies with several shops. It says whether one invoice is on, and “Set up” opens the setting." },

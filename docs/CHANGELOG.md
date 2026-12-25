@@ -2,6 +2,12 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 40. Company overview for every month (2026-12-25)
+
+- **Admin:** The new page “Company overview” shows all shops of a company together, by month, for the last two years. It is always there, also when separate invoices were already sent.
+- **Admin:** The overview can be printed or saved as a PDF. It has no number and is not an invoice, but lists the invoices of that month and their status.
+- **Admin:** A printed invoice is now on one white page, without an empty second page.
+
 ## 39. Clearer shared invoices and names of companies (2026-12-25)
 
 - **Admin:** At the top of the page “Invoices” are the companies with several shops. It says whether one invoice is on, and “Set up” opens the setting.

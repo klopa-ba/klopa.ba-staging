@@ -187,14 +187,31 @@ export const readSharing = (me: string) =>
     const all = await tx.selectFrom("branches as b").innerJoin("businesses as f", "f.id", "b.business_id").leftJoin("business_billing as x", "x.business_id", "f.id").select(["f.id", "f.name", "x.together", "b.name as shop"]).orderBy("f.name").orderBy("f.id").orderBy("b.name").execute();
     return [...Map.groupBy(all, (r) => r.id).values()].map((list) => ({ id: list[0].id, name: list[0].name, together: Boolean(list[0].together), shops: list.map((r) => r.shop) })).filter((f) => f.shops.length > 1 || f.together);
   });
-/** What all shops of a company cost in the month that still runs, as it would be on one invoice. */
-export const companyEstimate = (me: string, business: string) =>
+/** Somebody may ask for an old copy, so this goes back further than the page "Invoices". */
+const OVERVIEW_MONTHS = 24;
+/** What all shops of a company cost in one month, whether their invoices are shared, separate or not made yet.
+ *  Lines of an invoice count as they are on it. Only shops without an invoice are calculated now. */
+export const companyMonth = (me: string, business: string, wanted?: string) =>
   asMember(me, async (tx) => {
-    const month = monthOf(todayHere()), prices = await readPrices(tx), ids = new Set((await tx.selectFrom("branches").select("id").where("business_id", "=", business).execute()).map((b) => b.id));
-    const all = (await readPlans(tx)).filter((p) => ids.has(p.id) && p.status !== "pending" && p.status !== "rejected").map((p) => ({ id: p.id, name: p.name, lines: billLines(p, p.lines, prices, month).map((l): BillLine => ({ ...l, shop: p.id })) })).filter((p) => p.lines.length).sort((a, b) => a.name.localeCompare(b.name));
-    const lines = all.flatMap((p) => p.lines);
-    return { month, shops: all.map(({ id, name }) => ({ id, name })), lines, sum: totals(lines, rateOf(await readBillingSettings(tx))) };
+    const today = todayHere(), now = monthOf(today), months = Array.from({ length: OVERVIEW_MONTHS }, (_, i) => monthPlus(now, -i)), month = wanted === undefined || !months.includes(wanted) ? now : wanted;
+    const settings = await readBillingSettings(tx), prices = await readPrices(tx), saved = await tx.selectFrom("business_billing").select(["company", "address", "jib", "vat_no", "email"]).where("business_id", "=", business).executeTakeFirst();
+    const firm = await tx.selectFrom("businesses").select("name").where("id", "=", business).executeTakeFirstOrThrow(), mine = new Set((await tx.selectFrom("branches").select("id").where("business_id", "=", business).execute()).map((b) => b.id));
+    // An invoice belongs to the company that got it. A shop that came later was on the invoice of its old company.
+    const billed = new Set((await tx.selectFrom("invoice_shops").select("branch_id").where("month", "=", month).execute()).map((x) => x.branch_id));
+    const invoices = (await full(tx, await rows(tx).where("i.month", "=", month).orderBy("i.number").execute())).filter((i) => i.firm === business);
+    const made = invoices.flatMap((i) => (i.together ? i.together.map((s) => ({ ...s, lines: i.lines.filter((l) => l.shop === s.id) })) : [{ id: i.branch!, name: i.shop, lines: i.lines.map((l): BillLine => ({ ...l, shop: i.branch! })) }]));
+    const rest = (await readPlans(tx)).filter((p) => mine.has(p.id) && !billed.has(p.id) && p.status !== "pending" && p.status !== "rejected").map((p) => ({ id: p.id, name: p.name, lines: billLines(p, p.lines, prices, month).map((l): BillLine => ({ ...l, shop: p.id })) })).filter((p) => p.lines.length);
+    const all = [...made, ...rest].sort((a, b) => a.name.localeCompare(b.name)), whole = invoices.flatMap((i) => (i.together ? i.lines.filter((l) => !i.together!.some((s) => s.id === l.shop)) : []));
+    const sums = [...invoices.map((i) => i.sum), ...(rest.length ? [totals(rest.flatMap((p) => p.lines), rateOf(settings))] : [])], add = (key: "net" | "vat" | "total") => sums.reduce((n, x) => n + x[key], 0);
+    return {
+      today, months, month, live: month === now, invoices, /** Shops whose amount is calculated now. */ open: rest.map((p) => p.name),
+      shops: all.map(({ id, name }) => ({ id, name })), lines: [...all.flatMap((p) => p.lines), ...whole],
+      sum: { net: add("net"), rate: Math.max(0, ...sums.map((x) => x.rate)), vat: add("vat"), total: add("total") },
+      seller: { name: settings.name, address: settings.address, jib: settings.jib, vat_no: settings.vat_no, email: settings.email } as Company,
+      buyer: { name: saved?.company || firm.name, address: saved?.address ?? "", jib: saved?.jib ?? "", vat_no: saved?.vat_no ?? "", email: saved?.email ?? "" } as Company,
+    };
   });
+export type CompanyMonth = Awaited<ReturnType<typeof companyMonth>>;
 /** For the page of one shop in Admin: the company whose shared invoice it is on. */
 export const sharedBy = (me: string, branch: string) =>
   asMember(me, async (tx) => (await tx.selectFrom("branches as b").innerJoin("businesses as f", "f.id", "b.business_id").innerJoin("business_billing as x", "x.business_id", "f.id").select(["f.id", "f.name"]).where("b.id", "=", branch).where("x.together", "=", true).executeTakeFirst()) ?? null);

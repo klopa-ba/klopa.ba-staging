@@ -4,7 +4,7 @@ import { byService, byShop, endOf, isPaid, shareOf, totals, type BillLine, type 
 import { dayPlus } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
-import type { Company, Invoice } from "@/server/invoices";
+import type { Company, CompanyMonth, Invoice } from "@/server/invoices";
 import { billedName, dateText, serviceName, lineName, monthName } from "./billing-text";
 import { Icon } from "./Icon";
 import { Logo, Pill, type Tone } from "./kit";
@@ -55,15 +55,33 @@ export function BillSummary({ lang, lines, shops, rate }: { lang: Lang; lines: B
 const TONE: Record<InvoiceStatus, Tone> = { draft: "", sent: "blue", overdue: "red", paid: "green" };
 export const InvoicePill = ({ lang, status }: { lang: Lang; status: InvoiceStatus }) => <Pill tone={TONE[status]}>{translator(lang)(`inv.status.${status}`)}</Pill>;
 
+const Party = ({ lang, c, title }: { lang: Lang; c: Company; title: string }) => { const t = translator(lang); return <div><small>{title}</small><strong>{c.name}</strong><span>{c.address}</span>{c.jib && <span>{t("crm.jib")}: {c.jib}</span>}{c.vat_no && <span>{t("crm.vatNo")}: {c.vat_no}</span>}{c.email && <span>{c.email}</span>}</div>; };
+
+/** The overview of a company for one month, to print or save. It has no number and is not an invoice. */
+export function MonthDoc({ lang, data: m }: { lang: Lang; data: CompanyMonth }) {
+  const t = translator(lang);
+  return (
+    <article className="invoice">
+      <header><Logo /><div><h2>{t("firm.month")}</h2><p>{monthName(lang, m.month)}{m.live && ` (${t("inv.running")})`}</p><p>{plural(lang, m.shops.length, "shops")}</p></div></header>
+      <div className="invoice-sides">
+        <Party lang={lang} c={m.seller} title={t("inv.from")} /><Party lang={lang} c={m.buyer} title={t("firm.monthFor")} />
+        <div><small>{t("firm.monthInvoices")}</small>{m.invoices.map((i) => <span key={i.id}>{i.no || t("inv.status.draft")}{i.together ? "" : `, ${i.shop}`}: {t(`inv.status.${i.shown}`)}</span>)}{!m.invoices.length && <span>{t("inv.none")}</span>}<span>{t("firm.monthOn")}: {dateText(m.today)}</span></div>
+      </div>
+      <BillSummary lang={lang} lines={m.lines} shops={m.shops} rate={m.sum.rate} />
+      <BillRows lang={lang} lines={m.lines} rate={m.sum.rate} sum={m.sum} shops={m.shops} />
+      <footer>{m.open.length > 0 && <p>{fill(t("firm.monthOpen"), { n: m.open.join(", ") })}</p>}{!m.sum.rate && <p>{t("inv.noVat")}</p>}<p>{t("firm.monthNot")}</p></footer>
+    </article>
+  );
+}
+
 /** The invoice as a document. The same is shown on the page and printed. */
 export function InvoiceDoc({ lang, invoice: i, beside }: { lang: Lang; invoice: Invoice; beside?: (line: BillLine, n: number) => ReactNode }) {
   const t = translator(lang);
-  const party = (c: Company, title: string) => <div><small>{title}</small><strong>{c.name}</strong><span>{c.address}</span>{c.jib && <span>{t("crm.jib")}: {c.jib}</span>}{c.vat_no && <span>{t("crm.vatNo")}: {c.vat_no}</span>}{c.email && <span>{c.email}</span>}</div>;
   return (
     <article className="invoice">
       <header><Logo /><div><h2>{t("inv.one")} {i.no || `(${t("inv.status.draft").toLowerCase()})`}</h2><p>{monthName(lang, i.month)}</p>{i.together && <p>{t("inv.shared")}, {plural(lang, i.together.length, "shops")}</p>}</div></header>
       <div className="invoice-sides">
-        {party(i.seller, t("inv.from"))}{party(i.buyer, t("inv.to"))}
+        <Party lang={lang} c={i.seller} title={t("inv.from")} /><Party lang={lang} c={i.buyer} title={t("inv.to")} />
         <div><small>{t("inv.dates")}</small>{i.sent ? <><span>{t("inv.date")}: {dateText(i.sent)}</span><span>{t("inv.due")}: <strong>{dateText(i.due!)}</strong></span></> : <span>{t("inv.noDate")}</span>}{i.paid && <span>{t("inv.paidOn")}: {dateText(i.paid)}</span>}</div>
       </div>
       {i.together && <BillSummary lang={lang} lines={i.lines} shops={i.together} rate={i.sum.rate} />}

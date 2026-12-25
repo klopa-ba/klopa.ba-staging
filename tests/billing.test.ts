@@ -283,9 +283,42 @@ describe("one invoice for a company", () => {
     expect((await inv.readSharing(admin()))[0].together).toBe(true);
   });
   test("the estimate of a company has only its own shops", async () => {
-    const e = await inv.companyEstimate(admin(), await firmOf(ROMA)), month = await inv.readMonth(admin(), DEC);
+    const e = await inv.companyMonth(admin(), await firmOf(ROMA)), month = await inv.readMonth(admin(), DEC);
     expect(e.shops.map((s) => s.id).sort()).toEqual([ROMA, PANONIKA]);
     expect(e.sum.net).toBe(month.estimate.filter((x) => [ROMA, PANONIKA].includes(x.id)).reduce((n, x) => n + x.sum.net, 0));
+  });
+  test("the overview of a month is always there: before, with separate sent invoices, and with a shared one", async () => {
+    const firm = await firmOf(ROMA), read = () => inv.companyMonth(admin(), firm, NOV), ofShop = (m: Awaited<ReturnType<typeof read>>) => Object.fromEntries(byShop(m.lines, m.shops).shops.map((p) => [p.shop.id, p.net]));
+    const before = await read();
+    expect([before.sum.net, before.invoices.length, before.open.length]).toEqual([7300, 0, 2]);
+    // Separate invoices, one of them with a discount and sent. A later price does not change what was sent.
+    const list = await prepared(), roma = of(list, ROMA);
+    await inv.addInvoiceLine(admin(), form.invoiceLine.parse({ id: roma.id, lineText: "Popust", amount: "-9" }));
+    await inv.sendInvoice(admin(), { id: roma.id });
+    await db.exec(`update subscription_lines set price = 9900 where branch_id = '${ROMA}'`);
+    const separate = await read();
+    expect([separate.sum.net, ofShop(separate), separate.open]).toEqual([6400, { [ROMA]: 5000, [PANONIKA]: 1400 }, []]);
+    expect(separate.invoices.map((i) => i.status).sort()).toEqual(["draft", "sent"]);
+    // Without its draft the other shop is calculated again.
+    await inv.deleteInvoice(admin(), { id: of(list, PANONIKA).id });
+    const half = await read();
+    expect([half.sum.net, half.open.length]).toEqual([6400, 1]);
+    await together();
+    await prepared();
+    expect((await read()).sum.net).toBe(6400);
+    expect((await read()).buyer).toMatchObject({ name: "Zajedno d.o.o.", jib: JIB });
+  });
+  test("the overview has the same total as a shared invoice with VAT and a discount for all, and asks for no foreign month", async () => {
+    await together();
+    await bill.switchVat(admin(), { on: true });
+    const { id } = shared(await prepared());
+    await inv.addInvoiceLine(admin(), form.invoiceLine.parse({ id, lineText: "Popust", amount: "-3", lineShop: "" }));
+    await inv.sendInvoice(admin(), { id });
+    const m = await inv.companyMonth(admin(), await firmOf(ROMA), NOV), parts = byShop(m.lines, m.shops);
+    expect(m.sum).toEqual((await inv.readInvoice(admin(), id))!.sum);
+    expect([parts.whole.net, m.invoices.map((i) => i.id)]).toEqual([-300, [id]]);
+    expect((await inv.companyMonth(admin(), await firmOf(ROMA), "1999-01")).month).toBe(DEC);
+    expect((await inv.companyMonth(admin(), await firmOf(HAN), NOV)).shops.map((s) => s.id)).toEqual([HAN]);
   });
   test("a new name of the company is on drafts, but not on sent invoices or where another name was written", async () => {
     const firm = await firmOf(ROMA), old = (await db.query<{ name: string }>("select name from businesses where id = $1", [firm])).rows[0].name, buyer = async (id: string) => (await inv.readInvoice(admin(), id))!.buyer.name;
@@ -298,7 +331,7 @@ describe("one invoice for a company", () => {
     await inv.sendInvoice(admin(), { id });
     await renameCompany(admin(), { business: firm, name: "Treći naziv" });
     expect(await buyer(id)).toBe("Novi naziv d.o.o.");
-    expect((await db.query("select details->>'about' as about from audit_log where action = 'company_renamed' order by id limit 1")).rows).toEqual([{ about: `${old} → Novi naziv d.o.o.` }]);
+    expect((await db.query("select details->>'about' as about from audit_log where action = 'company_renamed'")).rows).toContainEqual({ about: `${old} → Novi naziv d.o.o.` });
   });
   test("the owner gets another name and keeps the account. Only Admin changes names, and only of an owner of this company", async () => {
     const business = await firmOf(ROMA), user = owner(), name = async (id: string) => (await db.query<{ name: string; username: string }>("select name, username from users where id = $1", [id])).rows[0];

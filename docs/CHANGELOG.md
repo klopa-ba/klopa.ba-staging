@@ -2,6 +2,13 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 38. One invoice for several shops (2026-12-25)
+
+- **Admin:** On the page of a company you can switch on one monthly invoice for all its shops. It is off at the start.
+- **Admin:** The shared invoice shows the lines and total of each shop and the total amount. A discount can be for one shop or for the whole company.
+- **Admin:** No shop can be billed twice for the same month. Invoices that were already sent stay the same.
+- **Business:** The owner finds the shared invoice on “My shops”, and also at each shop, with the part that is for this shop.
+
 ## 37. Orders that failed and delivery zones (2026-12-25)
 
 - **Business:** After a shop accepts an order, the button “Decline” is gone. The button “Did not succeed” closes the order with the exact outcome and reason.

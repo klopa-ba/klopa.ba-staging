@@ -67,7 +67,7 @@ export default async function BillingPage(props: ShopProps) {
         </section>
         {off.length > 0 && <section className="panel"><div className="panel-head"><div><h2>{t("mod.offList")}</h2><p>{t("mod.offListSub")}</p></div></div>{off.map((f) => <div key={f} className="list-line svc-line"><span className="feed-ic"><Icon name={ICON[f]} /></span><span className="grow"><strong>{t(FUNCTION_TEXT[f])}</strong><br /><small>{t(`mod.text.${f}`)}</small></span>{ask("function", f, "ask.one")}</div>)}</section>}
         <PlanHistory lang={lang} billing={b} />
-        <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("inv.mine")}</h2><InvoiceTable lang={lang} list={invoices} path={`${base}/billing`} /></section>
+        <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("inv.mine")}</h2><InvoiceTable lang={lang} list={invoices} path={`${base}/billing`} shop={shop.id} /></section>
       </div>
     </>
   );

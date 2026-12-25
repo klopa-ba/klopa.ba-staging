@@ -37,6 +37,8 @@ export const invoicePaid = invoiceRef.extend({ paid: on });
 /** A minus makes a discount. */
 export const invoiceLine = invoiceRef.extend({
   lineText: text(2, 80),
+  /** Only on a shared invoice: the shop of this line. Empty for the whole company. */
+  lineShop: z.union([z.literal(""), z.uuid()]).optional(),
   amount: z.string().transform((x, ctx) => {
     const minus = /^\s*[-−]/.test(x), n = parseMoney(x.replace(/^\s*[-−]\s*/, ""), 5);
     if (n && n <= 1_000_000) return minus ? -n : n;
@@ -44,9 +46,12 @@ export const invoiceLine = invoiceRef.extend({
     return z.NEVER;
   }),
 });
-export const invoiceLineOff = invoiceRef.extend({ n: whole(0, 200), was: z.string().max(200) });
+export const invoiceLineOff = invoiceRef.extend({ n: whole(0, 999), was: z.string().max(200) });
 
 export const klopaCompany = z.object({ name: text(2, 80), address: text(0, 100), jib: digits(13), vat_no: digits(12), account: text(0, 40), bank: text(0, 60), email: z.union([z.literal(""), z.email().max(120)]), due_days: whole(1, 90) });
+/** The company on the shared invoice. It must be clear who pays before the first one is made. */
+export const companyBilling = z.object({ business: z.uuid(), together: z.string().optional().transform(Boolean), firm: text(0, 80), bill_address: text(0, 100), jib: digits(13), vat_no: digits(12), email: z.union([z.literal(""), z.email().max(120)]) })
+  .refine((c) => !c.together || c.firm.length >= 2, { path: ["company"] }).refine((c) => !c.together || c.jib, { path: ["jib"] });
 export const vatSwitch = z.object({ on });
 
 /** The whole price list in one form: "start-name", "start-price", "start-services" and "svc-menu". */

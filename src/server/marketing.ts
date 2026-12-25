@@ -174,7 +174,7 @@ export const readMarketing = (me: string, period: number = rules.RESULT_DAYS) =>
       const now = Date.now(), list = await readList(tx), all = (await rowsOf(tx).orderBy("c.asked_at", "desc").limit(2000).execute()), since = daysAgo(period);
       const towns = await tx.selectFrom("cities as c").leftJoin("ad_towns as t", "t.city_id", "c.id").select(["c.id", "c.name", "t.rows"]).where("c.active", "=", true).orderBy("c.position").execute();
       const shops = await tx.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id").leftJoin("ad_blocks as x", "x.branch_id", "b.id").select(["b.id", "b.slug", "b.name", "b.color", "b.logo_text", "b.city_id", "c.name as town", "b.phone", "b.listed", sql<Date | null>`x.at`.as("blocked")]).where("b.status", "=", "active").orderBy("b.name").execute();
-      const offers = await readShopOffers(tx, shops.map((s) => s.id)), billed = new Set((await sql<{ key: string }>`select branch_id || ':' || month as key from invoices`.execute(tx)).rows.map((x) => x.key));
+      const offers = await readShopOffers(tx, shops.map((s) => s.id)), billed = new Set((await sql<{ key: string }>`select branch_id || ':' || month as key from invoice_shops`.execute(tx)).rows.map((x) => x.key));
       const campaigns = all.map((r) => {
         const c = r.status === "approved" ? campaignOf(r) : null, s = shops.find((x) => x.id === r.branch_id);
         return { id: r.id, branch: r.branch_id, shop: r.shop, slug: r.slug, color: r.color, logo_text: r.logo_text, town: r.city_id, townName: r.town_name, kind: r.kind as AdKind, pos: r.pos, days: r.days, price: r.price, want: r.want_at.getTime(), asked: r.asked_at.getTime(), answered: time(r.answered_at),
@@ -271,7 +271,7 @@ export const saveCampaign = (me: string, d: z.output<typeof adSave>) =>
     await note(tx, me, { branch_id: branch, kind }, r ? (c ? "ad_changed" : "ad_approved") : "ad_made", formatMoney(d.adPrice));
   });
 /** The month of the approval already has an invoice, so its price stays. */
-const isBilled = async (tx: Tx, r: Row) => Boolean((await sql`select 1 from invoices where branch_id = ${r.branch_id} and month = ${rules.dayOf(r.answered_at!.getTime()).slice(0, 7)}`.execute(tx)).rows.length);
+const isBilled = async (tx: Tx, r: Row) => Boolean((await sql`select 1 from invoice_shops where branch_id = ${r.branch_id} and month = ${rules.dayOf(r.answered_at!.getTime()).slice(0, 7)}`.execute(tx)).rows.length);
 
 export const moveAd = (me: string, d: z.output<typeof adMove>) =>
   asKlopa(me, async (tx) => {

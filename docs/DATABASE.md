@@ -151,13 +151,17 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 | `subscription_lines` | What a shop pays: a package or one service, its own price, from which day and to which day | Owner and Admin. Only Admin changes |
 | `shop_billing` | The last free day, and the functions that Admin switched off | As above |
 | `plan_requests` | The owner asks for a package, a service or a function. With the package before, who answered and why | The owner adds, Admin answers once |
-| `invoices` | One for each shop and month, with a copy of all names, prices and both companies | Admin. The owner sees it after it is sent |
+| `invoices` | One for each shop and month, or one for a company with all its shops, with a copy of all names, prices and both companies | Admin. The owner sees it after it is sent |
+| `invoice_shops` | Which shops are on an invoice. The key is shop and month, so no shop is billed twice | Whoever may read the invoice |
+| `business_billing` | The company on a shared invoice, and whether it gets one | Admin |
 
 **One month.** Each line costs price × paid days / days of the month, rounded to whole feninga. Days in the free period cost nothing. VAT is counted from the total.
 
 **Changing.** A new package begins today, the old one works and is charged until the end of the month. When Admin publishes other services, the old line ends today instead. A new price list never changes a line that already exists.
 
 **Invoices.** A draft has no number. Sending gives the next number of the year and freezes the invoice. After that only "paid" can change.
+
+**Shared invoice.** With `business_billing.together` the next invoices of a company are one invoice. Each line says its shop, and a line without a shop is for the whole company. VAT is counted once, from the total. A shop belongs to the company it has on the day of preparing. If the company already has a shared invoice for that month, a shop that is left gets its own. A sent invoice stays with its company, also when a shop moves.
 
 ## Reviews and complaints
 

@@ -23,7 +23,7 @@ export default async function InvoicesPage({ params, searchParams }: Props) {
   const drafts = list.filter((i) => i.status === "draft"), all = part(() => true), paid = part((i) => i.status === "paid"), open = part((i) => i.status === "sent"), expected = m.estimate.reduce((n, e) => n + e.sum.net, 0);
   const csv = [
     [t("inv.no"), t("inv.month"), t("nav.shopsGroup"), t("crm.company"), t("crm.jib"), t("crm.vatNo"), `${t("bill.net")} (KM)`, `${t("inv.vatShort")} (KM)`, `${t("inv.total")} (KM)`, t("inv.date"), t("inv.due"), t("order.status"), t("inv.paidOn")],
-    ...list.map((i) => [i.no, i.month, i.shop, i.buyer.name, i.buyer.jib, i.buyer.vat_no, formatAmount(i.sum.net), formatAmount(i.sum.vat), formatAmount(i.sum.total), i.sent ?? "", i.due ?? "", t(`inv.status.${i.shown}`), i.paid ?? ""]),
+    ...list.map((i) => [i.no, i.month, i.together ? `${i.shop}: ${i.together.map((s) => s.name).join(", ")}` : i.shop, i.buyer.name, i.buyer.jib, i.buyer.vat_no, formatAmount(i.sum.net), formatAmount(i.sum.vat), formatAmount(i.sum.total), i.sent ?? "", i.due ?? "", t(`inv.status.${i.shown}`), i.paid ?? ""]),
   ];
   return (
     <>
@@ -43,7 +43,7 @@ export default async function InvoicesPage({ params, searchParams }: Props) {
         </>
       ) : (
         <>
-          {m.waiting.length > 0 && <section className="panel spaced attention row between wrap"><div className="grow"><h2>{fill(t("inv.ready"), { n: plural(lang, m.waiting.length, "shops") })}</h2><p className="sm muted">{m.waiting.join(", ")}</p></div><ActionButton lang={lang} action={prepareInvoicesAction} fields={{ month }} label="inv.prepareOnly" /></section>}
+          {m.waiting.length > 0 && <section className="panel spaced attention row between wrap"><div className="grow"><h2>{fill(t("inv.ready"), { n: plural(lang, m.waiting.length, "invoices") })}</h2><p className="sm muted">{m.waiting.join(", ")}</p></div><ActionButton lang={lang} action={prepareInvoicesAction} fields={{ month }} label="inv.prepareOnly" /></section>}
           {drafts.length > 0 && <section className="panel spaced row between wrap"><div className="grow"><h2>{fill(t("inv.drafts"), { n: drafts.length })}</h2><p className="sm muted">{t("inv.draftsText")}</p></div><ActionButton lang={lang} action={sendInvoicesAction} fields={{ month }} label="inv.sendAllOnly" icon="send" ask={{ title: t("inv.sendTitle"), text: fill(t("inv.sendText"), { s: sum(drafts) }), look: "" }} /></section>}
           <div className="kpis">
             {kpi(t("inv.all"), ...all)}{kpi(t("inv.status.paid"), ...paid)}{kpi(t("inv.open"), ...open)}
@@ -54,7 +54,7 @@ export default async function InvoicesPage({ params, searchParams }: Props) {
               <thead><tr><th>{t("inv.no")}</th><th>{t("nav.shopsGroup")}</th><th>{t("inv.date")}</th><th>{t("inv.due")}</th><th className="right">{t("inv.total")}</th><th>{t("order.status")}</th><th /></tr></thead>
               <tbody>{list.map((i) => (
                 <tr key={i.id}>
-                  <td><strong>{i.no || "–"}</strong></td><td>{i.shop}</td><td>{i.sent ? dateText(i.sent) : "–"}</td><td>{i.due ? dateText(i.due) : "–"}</td><td className="right num">{formatMoney(i.sum.total)}</td><td><InvoicePill lang={lang} status={i.shown} /></td>
+                  <td><strong>{i.no || "–"}</strong></td><td>{i.shop}{i.together && <small>{t("inv.shared")}: {i.together.map((s) => s.name).join(", ")}</small>}</td><td>{i.sent ? dateText(i.sent) : "–"}</td><td>{i.due ? dateText(i.due) : "–"}</td><td className="right num">{formatMoney(i.sum.total)}</td><td><InvoicePill lang={lang} status={i.shown} /></td>
                   <td className="right"><span className="row nowrap end">
                     {i.status === "draft" && <ActionButton lang={lang} action={sendInvoiceAction} fields={{ id: i.id }} label="inv.send" about={i.shop} look="small" ask={{ title: `${t("inv.sendOneTitle")} ${i.shop}, ${formatMoney(i.sum.total)}`, text: t("inv.sendOneText"), look: "" }} />}
                     {i.status === "sent" && <ActionButton lang={lang} action={setInvoicePaidAction} fields={{ id: i.id, paid: "true" }} label="inv.pay" about={`${i.no}, ${i.shop}`} look="green small" />}

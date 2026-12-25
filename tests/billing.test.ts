@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { Kysely, PGliteDialect } from "kysely";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { openLines, PAID_SERVICES, packageOf, monthly } from "@/core/billing";
+import { byShop, openLines, PAID_SERVICES, packageOf, monthly, shareOf } from "@/core/billing";
 import * as form from "@/core/billing-input";
 import { servicesPublished, servicesRequest } from "@/core/admin-input";
 import type { TextKey } from "@/i18n/texts";
@@ -144,6 +144,137 @@ describe("sending and paying", () => {
     expect(await inv.readInvoice(owner(), id, PANONIKA)).toBeNull();
     expect((await readShopNews(owner(), ROMA)).find((n) => n.kind === "invoice")).toMatchObject({ no: "001/2026", total: 5900, page: `billing/${id}` });
     expect((await readShopNews(me["roma.konobar"], ROMA)).filter((n) => n.kind === "invoice")).toEqual([]);
+  });
+});
+
+describe("one invoice for a company", () => {
+  // Roma and Panonika belong to the same company, Soni Han and the others to somebody else.
+  const JIB = "4200000000009", firmOf = async (shop: string) => (await db.query<{ id: string }>("select business_id as id from branches where id = $1", [shop])).rows[0].id;
+  const together = async (change: object = {}, shop = ROMA) => inv.saveCompanyBilling(admin(), form.companyBilling.parse({ business: await firmOf(shop), together: "on", firm: "Zajedno d.o.o.", bill_address: "Test 5, Tuzla", jib: JIB, vat_no: "", email: "racun@example.com", ...change }));
+  const shared = (list: Awaited<ReturnType<typeof prepared>>) => list.find((i) => i.together)!;
+  const visible = async () => { await db.exec("alter table invoices disable trigger user; update invoices set sent_at = now() where status = 'sent'; alter table invoices enable trigger user"); }; // PostgreSQL has the real clock
+
+  test("adds up its shops: 59,00 + 14,00 = 73,00. The other companies keep their own invoices", async () => {
+    await together();
+    expect((await inv.readMonth(admin(), NOV)).waiting).toHaveLength(3);
+    const list = await prepared(), one = shared(list), parts = byShop(one.lines, one.together!);
+    expect([list.length, one.branch, one.together!.map((s) => s.id).sort()]).toEqual([3, null, [ROMA, PANONIKA]]);
+    expect(Object.fromEntries(parts.shops.map((p) => [p.shop.id, p.net]))).toEqual({ [ROMA]: 5900, [PANONIKA]: 1400 });
+    expect([parts.whole.rows, one.sum.net]).toEqual([[], 7300]);
+    expect(one).toMatchObject({ missing: false, buyer: { name: "Zajedno d.o.o.", address: "Test 5, Tuzla", jib: JIB, email: "racun@example.com" } });
+    expect(list.filter((i) => !i.together).map((i) => i.sum.net).sort()).toEqual([1933, 2140]);
+  });
+  test("with VAT, a discount for one shop and one for all: 59 + (14 − 4) − 9 = 60,00, VAT 10,20, total 70,20", async () => {
+    await together();
+    await bill.switchVat(admin(), { on: true });
+    const { id } = shared(await prepared()), add = (lineText: string, amount: string, lineShop = "") => inv.addInvoiceLine(admin(), form.invoiceLine.parse({ id, lineText, amount, lineShop }));
+    await add("Popust", "-4", PANONIKA);
+    await add("Popust za firmu", "-9");
+    await expect(add("Popust", "-10,01", PANONIKA)).rejects.toEqual(refused("error.negative")); // more than this shop costs
+    await expect(add("Popust", "-61")).rejects.toEqual(refused("error.negative"));
+    await expect(add("Tuđi objekat", "5", HAN)).rejects.toBeInstanceOf(NotAllowed);
+    await inv.sendInvoice(admin(), { id });
+    const i = (await inv.readInvoice(owner(), id))!, parts = byShop(i.lines, i.together!);
+    expect(i.sum).toEqual({ net: 6000, rate: 17, vat: 1020, total: 7020 });
+    expect([parts.shops.reduce((n, p) => n + p.net, 0), parts.whole.net, shareOf(i, PANONIKA)]).toEqual([6900, -900, 1170]);
+  });
+  test("has one number in the same row as all other invoices", async () => {
+    await together();
+    await prepared();
+    await inv.sendInvoices(admin(), { month: NOV });
+    const list = (await inv.readMonth(admin(), NOV)).list;
+    expect(list.map((i) => i.no).sort()).toEqual(["001/2026", "002/2026", "003/2026"]);
+    expect(shared(list).no).not.toBe("");
+  });
+  test("invoices that were already sent stay, and only the other shops go together", async () => {
+    const old = of(await prepared(), ROMA);
+    await inv.sendInvoice(admin(), { id: old.id });
+    await inv.deleteInvoice(admin(), { id: of((await inv.readMonth(admin(), NOV)).list, PANONIKA).id });
+    const before = (await db.query("select * from invoices where id = $1", [old.id])).rows;
+    await together();
+    const one = shared(await prepared());
+    expect([one.together!.map((s) => s.id), one.sum.net]).toEqual([[PANONIKA], 1400]);
+    expect((await db.query("select * from invoices where id = $1", [old.id])).rows).toEqual(before);
+    await expect(inv.prepareInvoices(admin(), { month: NOV })).rejects.toEqual(refused("inv.nothing"));
+  });
+  test("no shop is billed twice for a month, also not by a direct command", async () => {
+    await together();
+    const { id } = shared(await prepared());
+    await expect(inv.prepareInvoices(admin(), { month: NOV })).rejects.toEqual(refused("inv.nothing"));
+    const other = (await db.query<{ id: string }>("insert into invoices (branch_id, month, lines) values ($1, $2, '[]') returning id", [ROMA, NOV])).rows[0].id;
+    await expect(db.query("insert into invoice_shops (branch_id, month, invoice_id) values ($1, $2, $3)", [ROMA, NOV, other])).rejects.toThrow(/duplicate key/);
+    await expect(db.query("insert into invoices (branch_id, business_id, month, lines) values ($1, $2, $3, '[]')", [ROMA, await firmOf(ROMA), DEC])).rejects.toThrow(/invoices_one_buyer/);
+    await inv.deleteInvoice(admin(), { id: other });
+    // After deleting the draft, its shops wait for an invoice again.
+    await inv.deleteInvoice(admin(), { id });
+    await together({ together: undefined });
+    expect((await prepared()).filter((i) => [ROMA, PANONIKA].includes(i.branch!)).map((i) => i.sum.net).sort()).toEqual([1400, 5900]);
+  });
+  test("a sent one stays as it was, also when a shop goes to another company", async () => {
+    await together();
+    const { id } = shared(await prepared());
+    await inv.sendInvoice(admin(), { id });
+    const before = await inv.readInvoice(admin(), id);
+    await together({ firm: "Nova firma", jib: "4200000000001" });
+    await db.exec(`update branches set name = 'Novo ime' where id = '${ROMA}'`);
+    expect(await inv.readInvoice(admin(), id)).toEqual(before);
+    for (const change of ["shops = '[]'", "business_id = null", "total = 1"]) await expect(db.query(`update invoices set ${change} where id = $1`, [id])).rejects.toThrow();
+    // The new company gets the next invoices of the shop. The old invoice stays with the company that got it.
+    await db.exec("alter table memberships disable trigger all; alter table branches disable trigger all; set session_replication_role = replica");
+    await db.query("update branches set business_id = $1 where id = $2", [await firmOf(HAN), PANONIKA]);
+    await db.exec("set session_replication_role = origin; alter table branches enable trigger all; alter table memberships enable trigger all");
+    expect((await inv.readInvoice(admin(), id))!.together!.map((s) => s.id).sort()).toEqual([ROMA, PANONIKA]);
+    expect(await inv.readInvoice(me["sonihan.vlasnik"], id)).toBeNull();
+    expect(await inv.readInvoice(owner(), id)).not.toBeNull();
+  });
+  test("only the owner of this company sees it, in each shop and in the notifications, but no drafts", async () => {
+    await together();
+    const { id } = shared(await prepared()), mine = async (who: string) => (await inv.sharedInvoices(me[who])).map((i) => i.id);
+    expect([await mine("roma.vlasnik"), await inv.shopInvoices(owner(), ROMA), (await as("roma.vlasnik", "select * from invoice_shops")).rows]).toEqual([[], [], []]);
+    await inv.sendInvoice(admin(), { id });
+    await visible();
+    expect(await mine("roma.vlasnik")).toEqual([id]);
+    for (const shop of [ROMA, PANONIKA]) {
+      expect((await inv.shopInvoices(owner(), shop)).map((i) => i.id)).toEqual([id]);
+      expect((await inv.readInvoice(owner(), id, shop))!.sum.net).toBe(7300);
+      expect((await readShopNews(owner(), shop)).find((n) => n.kind === "invoice")).toMatchObject({ total: 7300, page: `billing/${id}` });
+    }
+    for (const who of ["sonihan.vlasnik", "roma.menadzer", "roma.konobar"]) {
+      expect([who, await mine(who), await inv.readInvoice(me[who], id), await inv.shopInvoices(me[who], ROMA)]).toEqual([who, [], null, []]);
+      expect((await as(who, "select * from invoice_shops")).rows).toEqual([]);
+    }
+    await expect(as("visitor", "select * from invoice_shops")).rejects.toThrow(/permission denied/);
+  });
+  test("only Admin sees and changes the company on it, and nobody joins a shop to a foreign invoice", async () => {
+    await together();
+    const firm = await firmOf(ROMA), { id } = shared(await prepared());
+    await expect(inv.saveCompanyBilling(owner(), form.companyBilling.parse({ business: firm, firm: "Xx", bill_address: "", jib: "", vat_no: "", email: "" }))).rejects.toBeInstanceOf(NotAllowed);
+    expect((await as("roma.vlasnik", "select * from business_billing")).rows).toEqual([]);
+    expect((await as("roma.vlasnik", "update business_billing set jib = ''")).changed).toBe(0);
+    await expect(as("roma.vlasnik", "insert into invoice_shops (branch_id, month, invoice_id) values ($1, $2, $3)", [ROMA, DEC, id])).rejects.toThrow(/row-level security/);
+    await expect(as("klopa.admin", "delete from invoice_shops")).rejects.toThrow(/permission denied/);
+    await expect(as("visitor", "select * from business_billing")).rejects.toThrow(/permission denied/);
+    await db.query("delete from invoice_shops where branch_id = $1", [HAN]);
+    await expect(as("klopa.admin", "insert into invoice_shops (branch_id, month, invoice_id) values ($1, $2, $3)", [HAN, NOV, id])).rejects.toThrow(/row-level security/);
+  });
+  test("cannot be switched on without a name and JIB, and first offers what the shops have in common", async () => {
+    const wish = { business: await firmOf(ROMA), together: "on", firm: "Zajedno", bill_address: "", jib: JIB, vat_no: "", email: "" };
+    expect([wish, { ...wish, firm: "" }, { ...wish, jib: "" }, { ...wish, jib: "", together: undefined }].map((x) => form.companyBilling.safeParse(x).success)).toEqual([true, false, false, true]);
+    await db.exec("delete from shop_crm");
+    await db.query("insert into shop_crm (branch_id, company, jib, email) values ($1, 'Ista firma', $3, 'a@example.com'), ($2, 'Ista firma', $3, 'b@example.com')", [ROMA, PANONIKA, JIB]);
+    expect(await inv.readCompanyBilling(admin(), wish.business)).toMatchObject({ together: false, company: "Ista firma", jib: JIB, email: "" });
+  });
+  test("late, paid and back, once for all shops, and written in the activity of the company", async () => {
+    await together();
+    const { id } = shared(await prepared());
+    await inv.sendInvoice(admin(), { id });
+    vi.setSystemTime(new Date("2027-01-07T12:00:00Z"));
+    expect((await inv.readOpen(admin())).open.map((i) => [i.shown, shareOf(i, ROMA), shareOf(i, PANONIKA)])).toEqual([["overdue", 5900, 1400]]);
+    await inv.setInvoicePaid(admin(), { id, paid: true });
+    expect((await inv.shopInvoices(owner(), PANONIKA))[0]).toMatchObject({ shown: "paid", paid: "2027-01-07" });
+    const log = (await db.query<{ action: string; branch_id: string | null }>("select action, branch_id from audit_log where business_id = $1 and action like 'invoice%' order by id", [await firmOf(ROMA)])).rows;
+    expect(log.map((l) => l.action).sort()).toEqual(["invoice_paid", "invoice_sent", "invoices_together"]);
+    expect(log.every((l) => l.branch_id === null)).toBe(true);
   });
 });
 

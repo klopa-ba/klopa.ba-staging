@@ -10,7 +10,7 @@ import type { Billing } from "@/server/billing";
 import { ActionForm } from "./ActionForm";
 import { BillRows } from "./Bill";
 import { dateText, lineName, monthName, packageName, serviceName } from "./billing-text";
-import { Field } from "./Field";
+import { Field, Select } from "./Field";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { toast } from "./toast";
@@ -88,13 +88,14 @@ export function AgreedPrices({ lang, billing: { plan, prices } }: { lang: Lang; 
 }
 
 // ---------- Invoices ----------
-export function InvoiceLineForm({ lang, id }: { lang: Lang; id: string }) {
+export function InvoiceLineForm({ lang, id, shops }: { lang: Lang; id: string; /** On a shared invoice: the shop that the line is for. */ shops?: { id: string; name: string }[] | null }) {
   const t = translator(lang);
   return (
     <section className="panel stack invoice-add">
       <div><h2>{t("inv.addLine")}</h2><p className="sm muted">{t("inv.addLineText")}</p></div>
       <ActionForm lang={lang} action={addInvoiceLineAction} button="inv.add" look="light">
         <input type="hidden" name="id" value={id} />
+        {shops && <Select label={t("inv.lineShop")} name="lineShop"><option value="">{t("inv.whole")}</option>{shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}
         <div className="field-row"><Field label={t("inv.lineText")} name="lineText" maxLength={80} autoComplete="off" /><Field label={t("inv.lineAmount")} name="amount" maxLength={10} autoComplete="off" /></div>
       </ActionForm>
     </section>

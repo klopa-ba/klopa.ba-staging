@@ -8,7 +8,7 @@ import { contactNew, contactStep, contactTake } from "@/core/contacts";
 import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, requestRefusal, servicesPublished, servicesRequest, applicationRefusal } from "@/core/admin-input";
 import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
-import { agreedPrices, freePeriod, functionSwitch, invoiceLine, invoiceLineOff, invoiceMonth, invoicePaid, invoiceRef, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
+import { agreedPrices, companyBilling, freePeriod, functionSwitch, invoiceLine, invoiceLineOff, invoiceMonth, invoicePaid, invoiceRef, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
 import { codeCheck, codePlace, codeRef, promoCode, shopNotice } from "@/core/code-input";
 import type { Deal } from "@/core/codes";
@@ -44,7 +44,7 @@ import { decideCustomer } from "./customers";
 import { chooseAddress, deleteAddress, publishMap, saveAddress, saveZonePrices, switchZone } from "./delivery";
 import { cancelMine, reserve } from "./guest-bookings";
 import { callFromTable, endVisit, orderFromTable, tableDevice } from "./guest-orders";
-import { addInvoiceLine, deleteInvoice, prepareInvoices, removeInvoiceLine, sendInvoice, sendInvoices, setInvoicePaid } from "./invoices";
+import { addInvoiceLine, deleteInvoice, prepareInvoices, removeInvoiceLine, saveCompanyBilling, sendInvoice, sendInvoices, setInvoicePaid } from "./invoices";
 import { saveTranslations, switchLanguage, translateByList } from "./languages";
 import { deleteCategory, deleteDish, deleteGroup, moveCategory, saveCategory, saveDaily, saveDish, saveGroup, setAvailable, setRecommended } from "./menu";
 import { allowed, visitorAddress } from "./limits";
@@ -124,7 +124,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   reason: "error.choose", reason_text: "error.reason", missing: "error.missing", late_order: "error.late", late_pickup: "error.late", total: "error.cart", change: "error.changeFrom", counted: "error.counted", cashNote: "error.tooLong", photo: "error.photo", code: "login.badCode",
   session_minutes: "error.numbers", call_pause: "error.numbers", order_pause: "error.numbers", remind_minutes: "error.numbers", escalate_minutes: "error.numbers", close_minutes: "error.limits",
   many_bs: "error.tooLong", many_en: "error.tooLong", hint_bs: "error.tooLong", hint_en: "error.tooLong", person: "error.tooLong", firm: "error.tooLong", bill_address: "error.tooLong",
-  prices: "error.price", free: "error.day", amount: "error.price", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
+  prices: "error.price", free: "error.day", amount: "error.price", lineShop: "error.choose", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
   promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
   stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", topic: "error.choose", caseText: "error.answer",
   goal: "error.loyalty", reward: "error.reward", freeDish: "error.reward", dayLimit: "error.dayLimit", cardNo: "loy.no.number", bill: "error.tooLong", spent: "loy.no.spent", guestCode: "loy.no.code", stamps: "error.stamps", why: "error.reason", workerPhone: "error.phone", rewardCut: "cart.newTotal",
@@ -528,4 +528,5 @@ export const sendInvoiceAction = async (_: ActionResult, data: FormData) => run(
 export const addInvoiceLineAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceLine, data, addInvoiceLine);
 export const removeInvoiceLineAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceLineOff, data, removeInvoiceLine);
 export const deleteInvoiceAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceRef, data, deleteInvoice);
+export const saveCompanyBillingAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), companyBilling, data, saveCompanyBilling);
 export const setInvoicePaidAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoicePaid, data, setInvoicePaid);

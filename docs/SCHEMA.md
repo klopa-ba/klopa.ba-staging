@@ -320,6 +320,20 @@ Who may do what: everybody reads types of active shops (SELECT, anon, authentica
 
 Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 
+## business_billing
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `business_id` | uuid | no | PRIMARY KEY (business_id); FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE |  |
+| `together` | boolean | no | CHECK (((NOT together) OR ((length(TRIM(BOTH FROM company)) >= 2) AND (jib <> ''::text)))) | The next invoices are made for the whole company. Changes nothing on invoices that exist. |
+| `company` | text | no | CHECK (((NOT together) OR ((length(TRIM(BOTH FROM company)) >= 2) AND (jib <> ''::text)))); CHECK ((length(company) <= 80)) |  |
+| `address` | text | no | CHECK ((length(address) <= 100)) |  |
+| `jib` | text | no | CHECK (((NOT together) OR ((length(TRIM(BOTH FROM company)) >= 2) AND (jib <> ''::text)))); CHECK ((jib ~ '^([0-9]{13})?$'::text)) |  |
+| `vat_no` | text | no | CHECK ((vat_no ~ '^([0-9]{12})?$'::text)) |  |
+| `email` | text | no | CHECK ((length(email) <= 120)) |  |
+
+Who may do what: only admin adds billing of companies (INSERT, app_member); only admin changes billing of companies (UPDATE, app_member); only admin reads billing of companies (SELECT, app_member).
+
 ## business_types
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -628,18 +642,28 @@ Who may do what: admin adds food types (INSERT, app_member); admin changes food 
 
 Who may do what: everybody opens the link of an active shop (SELECT, anon, authenticated); manager adds the link (INSERT, app_member); manager changes the link (UPDATE, app_member); manager reads the link (SELECT, app_member).
 
+## invoice_shops
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `branch_id` | uuid | no | PRIMARY KEY (branch_id, month); FOREIGN KEY (branch_id) REFERENCES branches(id) |  |
+| `month` | text | no | PRIMARY KEY (branch_id, month) |  |
+| `invoice_id` | uuid | no | FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE |  |
+
+Who may do what: admin prepares the shops of an invoice (INSERT, app_member); whoever reads the invoice sees its shops (SELECT, app_member).
+
 ## invoices
 
 | Column | Type | Can be empty | Rules and links | Note |
 |---|---|---|---|---|
 | `id` | uuid | no | PRIMARY KEY (id) |  |
-| `branch_id` | uuid | no | UNIQUE (branch_id, month); FOREIGN KEY (branch_id) REFERENCES branches(id) |  |
-| `month` | text | no | UNIQUE (branch_id, month); CHECK ((month ~ '^20[0-9]{2}-(0[1-9]\|1[0-2])$'::text)) |  |
+| `branch_id` | uuid | yes | UNIQUE (branch_id, month); FOREIGN KEY (branch_id) REFERENCES branches(id); CHECK ((num_nonnulls(branch_id, business_id) = 1)) |  |
+| `month` | text | no | UNIQUE (branch_id, month); UNIQUE (business_id, month); CHECK ((month ~ '^20[0-9]{2}-(0[1-9]\|1[0-2])$'::text)) |  |
 | `status` | text | no | CHECK (
 CASE
     WHEN (status = 'draft'::text) THEN (num_nonnulls(year, number, sent_at, sent_on, due_on, paid_on, vat_rate, net, vat, total, seller, buyer) = 0)
     ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
-END); CHECK (((status = 'paid'::text) = (paid_on IS NOT NULL))); CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text, 'paid'::text]))) |  |
+END); CHECK (((status = 'paid'::text) = (paid_on IS NOT NULL))); CHECK (((shops IS NOT NULL) = ((business_id IS NOT NULL) AND (status <> 'draft'::text)))); CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text, 'paid'::text]))) |  |
 | `lines` | jsonb | no | CHECK ((jsonb_typeof(lines) = 'array'::text)) |  |
 | `year` | integer | yes | UNIQUE (year, number); CHECK (
 CASE
@@ -702,6 +726,8 @@ CASE
     ELSE (num_nulls(year, number, sent_at, sent_on, due_on, vat_rate, net, vat, total, seller, buyer) = 0)
 END) |  |
 | `created_at` | timestamp with time zone | no |  |  |
+| `business_id` | uuid | yes | UNIQUE (business_id, month); FOREIGN KEY (business_id) REFERENCES businesses(id); CHECK ((num_nonnulls(branch_id, business_id) = 1)); CHECK (((shops IS NOT NULL) = ((business_id IS NOT NULL) AND (status <> 'draft'::text)))) | Only on a shared invoice. Then each line says its shop, or none when it is for the whole company. |
+| `shops` | jsonb | yes | CHECK (((shops IS NOT NULL) = ((business_id IS NOT NULL) AND (status <> 'draft'::text)))) | Only on a shared invoice that was sent: the shops with their names of that day. |
 
 Who may do what: admin changes invoices (UPDATE, app_member); admin deletes drafts (DELETE, app_member); admin prepares invoices (INSERT, app_member); owner reads invoices that were sent, admin all (SELECT, app_member).
 

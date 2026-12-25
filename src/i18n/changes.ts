@@ -4,6 +4,16 @@ type Change = { area: "web" | "business" | "admin"; bs: string; en: string };
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-25",
+    title: ["Jedan račun za više objekata", "One invoice for several shops"],
+    items: [
+      { area: "admin", bs: "Na stranici firme može se uključiti jedan mjesečni račun za sve njene objekte. Na početku je isključeno.", en: "On the page of a company you can switch on one monthly invoice for all its shops. It is off at the start." },
+      { area: "admin", bs: "Zajednički račun pokazuje stavke i zbir svakog objekta i ukupan iznos. Popust može biti za jedan objekat ili za cijelu firmu.", en: "The shared invoice shows the lines and total of each shop and the total amount. A discount can be for one shop or for the whole company." },
+      { area: "admin", bs: "Nijedan objekat ne može biti naplaćen dva puta za isti mjesec. Računi koji su već poslani ostaju isti.", en: "No shop can be billed twice for the same month. Invoices that were already sent stay the same." },
+      { area: "business", bs: "Vlasnik nalazi zajednički račun na stranici „Moji objekti”, a i kod svakog objekta, gdje piše koliko se odnosi na taj objekat.", en: "The owner finds the shared invoice on “My shops”, and also at each shop, with the part that is for this shop." },
+    ],
+  },
+  {
+    date: "2026-12-25",
     title: ["Narudžbe koje nisu uspjele i zone dostave", "Orders that failed and delivery zones"],
     items: [
       { area: "business", bs: "Kad objekat prihvati narudžbu, dugme „Odbij” više ne postoji. Dugme „Nije uspjelo” zatvara narudžbu s tačnim ishodom i razlogom.", en: "After a shop accepts an order, the button “Decline” is gone. The button “Did not succeed” closes the order with the exact outcome and reason." },

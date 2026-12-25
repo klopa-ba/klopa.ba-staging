@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { billLines, INVOICE_MONTHS, monthly, monthPlus, paidServices, totals } from "@/core/billing";
+import { billLines, INVOICE_MONTHS, monthly, monthPlus, paidServices, shareOf, totals } from "@/core/billing";
 import { localTime } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { fill, TEXTS, type TextKey } from "@/i18n/texts";
@@ -43,7 +43,7 @@ export default async function AdminShopPage(props: ShopProps) {
       <div className="kpis">
         {kpi(t("crm.bill"), formatMoney(totals(billLines(plan, plan.lines, prices, month), rateOf(settings)).total), t("crm.billNow"))}
         {kpi(t("sub.monthly"), formatMoney(monthly(plan.lines)), planText(lang, plan.lines, prices))}
-        {kpi(t("crm.owed"), formatMoney(owed.reduce((n, i) => n + i.sum.total, 0)), late ? t("inv.status.overdue") : t("crm.owedNote"))}
+        {kpi(t("crm.owed"), formatMoney(owed.reduce((n, i) => n + shareOf(i, shop.id), 0)), late ? t("inv.status.overdue") : t("crm.owedNote"))}
       </div>
       <div className="kpis quiet">
         {kpi(t("dash.dishes"), dishes.length, fill(t("menu.offN"), { n: dishes.filter((d) => !d.available).length }))}

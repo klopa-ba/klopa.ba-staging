@@ -238,6 +238,16 @@ export interface Branches {
   accepting: Generated<boolean>;
 }
 
+export interface BusinessBilling {
+  business_id: string;
+  together: Generated<boolean>;
+  company: Generated<string>;
+  address: Generated<string>;
+  jib: Generated<string>;
+  vat_no: Generated<string>;
+  email: Generated<string>;
+}
+
 export interface BusinessTypes {
   id: string;
   name_bs: string;
@@ -458,9 +468,15 @@ export interface GoogleReviews {
   remind: Generated<boolean>;
 }
 
+export interface InvoiceShops {
+  branch_id: string;
+  month: string;
+  invoice_id: string;
+}
+
 export interface Invoices {
   id: Generated<string>;
-  branch_id: string;
+  branch_id: string | null;
   month: string;
   status: Generated<string>;
   lines: unknown;
@@ -477,6 +493,8 @@ export interface Invoices {
   seller: unknown | null;
   buyer: unknown | null;
   created_at: GeneratedTimestamp;
+  business_id: string | null;
+  shops: unknown | null;
 }
 
 export interface KlopaCaseSteps {
@@ -1101,6 +1119,7 @@ export interface Database {
   branch_services: BranchServices;
   branch_types: BranchTypes;
   branches: Branches;
+  business_billing: BusinessBilling;
   business_types: BusinessTypes;
   businesses: Businesses;
   cash_days: CashDays;
@@ -1123,6 +1142,7 @@ export interface Database {
   floor_plans: FloorPlans;
   food_types: FoodTypes;
   google_reviews: GoogleReviews;
+  invoice_shops: InvoiceShops;
   invoices: Invoices;
   klopa_case_steps: KlopaCaseSteps;
   klopa_cases: KlopaCases;

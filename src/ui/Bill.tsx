@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { endOf, isPaid, totals, type BillLine, type InvoiceStatus, type Line, type PaidService, type Prices } from "@/core/billing";
+import { byShop, endOf, isPaid, shareOf, totals, type BillLine, type InvoiceStatus, type Line, type PaidService, type Prices } from "@/core/billing";
 import { dayPlus } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { fill, plural, translator, type Lang } from "@/i18n/texts";
@@ -14,7 +14,7 @@ import { Logo, Pill, type Tone } from "./kit";
 const signed = (n: number) => (n < 0 ? `−${formatMoney(-n)}` : formatMoney(n));
 
 /** Lines of a bill with the total. `beside` puts a button at the end of a line. */
-export function BillRows({ lang, lines, rate, sum, beside }: { lang: Lang; lines: BillLine[]; rate: number; sum?: { net: number; vat: number; total: number }; beside?: (line: BillLine, n: number) => ReactNode }) {
+export function BillRows({ lang, lines, rate, sum, beside, shops }: { lang: Lang; lines: BillLine[]; rate: number; sum?: { net: number; vat: number; total: number }; beside?: (line: BillLine, n: number) => ReactNode; /** On a shared invoice: every shop has its own part. */ shops?: { id: string; name: string }[] | null }) {
   const t = translator(lang), s = sum ?? totals(lines, rate), row = (name: string, value: number, look: string) => <div className={`bill-row ${look}`}><span>{name}</span><small /><b className="num">{signed(value)}</b></div>;
   const about = (l: BillLine) => {
     if (l.kind === "manual" || l.kind === "messages") return "";
@@ -23,11 +23,13 @@ export function BillRows({ lang, lines, rate, sum, beside }: { lang: Lang; lines
     const free = l.paid === l.days ? "" : l.paid ? fill(t("bill.partFree"), { n: plural(lang, l.days - l.paid, "days") }) : t("bill.free");
     return [dates, free].filter(Boolean).join(". ");
   };
+  const one = (l: BillLine, n: number) => (
+        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : l.kind === "messages" ? `${t("msg.title")} (${plural(lang, l.count, "messages")})` : l.kind === "ad" ? `${t(`mkt.kind.${l.place as "brand"}`)}, ${plural(lang, l.count, "days")}` : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}</span><small className="num">{"price" in l && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
+  );
+  const parts = shops && byShop(lines, shops), part = (name: string, p: { rows: { line: BillLine; n: number }[]; net: number }) => <><h3 className="bill-shop">{name}</h3>{p.rows.map((r) => one(r.line, r.n))}{!p.rows.length && <p className="muted sm">{t("bill.empty")}</p>}{row(t(rate ? "inv.partNet" : "inv.part"), p.net, "sub part")}</>;
   return (
     <div className="bill">
-      {lines.map((l, n) => (
-        <div key={n} className="bill-row"><span>{l.kind === "manual" ? l.text : l.kind === "messages" ? `${t("msg.title")} (${plural(lang, l.count, "messages")})` : l.kind === "ad" ? `${t(`mkt.kind.${l.place as "brand"}`)}, ${plural(lang, l.count, "days")}` : billedName(lang, l)}{about(l) && <small>{about(l)}</small>}</span><small className="num">{"price" in l && `${formatMoney(l.price)}/${t("inv.perMonth")}`}</small><b className="num">{signed(l.amount)}</b>{beside?.(l, n)}</div>
-      ))}
+      {parts ? <>{parts.shops.map((p) => <section key={p.shop.id}>{part(p.shop.name, p)}</section>)}{parts.whole.rows.length > 0 && <section>{part(t("inv.whole"), parts.whole)}</section>}</> : lines.map(one)}
       {!lines.length && <p className="muted sm">{t("bill.empty")}</p>}
       {rate > 0 && <>{row(t("bill.net"), s.net, "sub")}{row(fill(t("bill.vat"), { n: rate }), s.vat, "sub")}</>}
       {row(t("inv.total"), s.total, "total")}
@@ -44,12 +46,12 @@ export function InvoiceDoc({ lang, invoice: i, beside }: { lang: Lang; invoice: 
   const party = (c: Company, title: string) => <div><small>{title}</small><strong>{c.name}</strong><span>{c.address}</span>{c.jib && <span>{t("crm.jib")}: {c.jib}</span>}{c.vat_no && <span>{t("crm.vatNo")}: {c.vat_no}</span>}{c.email && <span>{c.email}</span>}</div>;
   return (
     <article className="invoice">
-      <header><Logo /><div><h2>{t("inv.one")} {i.no || `(${t("inv.status.draft").toLowerCase()})`}</h2><p>{monthName(lang, i.month)}</p></div></header>
+      <header><Logo /><div><h2>{t("inv.one")} {i.no || `(${t("inv.status.draft").toLowerCase()})`}</h2><p>{monthName(lang, i.month)}</p>{i.together && <p>{t("inv.shared")}, {plural(lang, i.together.length, "shops")}</p>}</div></header>
       <div className="invoice-sides">
         {party(i.seller, t("inv.from"))}{party(i.buyer, t("inv.to"))}
         <div><small>{t("inv.dates")}</small>{i.sent ? <><span>{t("inv.date")}: {dateText(i.sent)}</span><span>{t("inv.due")}: <strong>{dateText(i.due!)}</strong></span></> : <span>{t("inv.noDate")}</span>}{i.paid && <span>{t("inv.paidOn")}: {dateText(i.paid)}</span>}</div>
       </div>
-      <BillRows lang={lang} lines={i.lines} rate={i.sum.rate} sum={i.sum} beside={beside} />
+      <BillRows lang={lang} lines={i.lines} rate={i.sum.rate} sum={i.sum} beside={beside} shops={i.together} />
       <footer>
         {i.seller.account && <p>{t("inv.account")}: <strong>{i.seller.account}</strong>{i.seller.bank && `, ${i.seller.bank}`}. {i.no && fill(t("inv.ref"), { n: i.no })}</p>}
         {!i.sum.rate && <p>{t("inv.noVat")}</p>}<p>{t("inv.notFiscal")}</p>
@@ -58,14 +60,14 @@ export function InvoiceDoc({ lang, invoice: i, beside }: { lang: Lang; invoice: 
   );
 }
 
-/** The invoices of one shop. */
-export function InvoiceTable({ lang, list, path }: { lang: Lang; list: Invoice[]; path: string }) {
+/** The invoices of one shop, or the shared ones of a company. `shop` also shows the part of this shop on a shared invoice. `path` can depend on the invoice. */
+export function InvoiceTable({ lang, list, path, shop, named }: { lang: Lang; list: Invoice[]; path: string | ((i: Invoice) => string); shop?: string; /** Say the company too, for an owner of several. */ named?: boolean }) {
   const t = translator(lang);
   if (!list.length) return <p className="muted sm">{t("inv.none")}</p>;
   return (
     <div className="table-wrap"><table>
       <thead><tr><th>{t("inv.no")}</th><th>{t("inv.month")}</th><th>{t("inv.due")}</th><th className="right">{t("inv.total")}</th><th>{t("order.status")}</th><th /></tr></thead>
-      <tbody>{list.map((i) => <tr key={i.id}><td><strong>{i.no || "–"}</strong></td><td>{monthName(lang, i.month)}</td><td>{i.due ? dateText(i.due) : "–"}</td><td className="right num">{formatMoney(i.sum.total)}</td><td><InvoicePill lang={lang} status={i.shown} /></td><td className="right"><Link className="btn light small" href={`${path}/${i.id}`} aria-label={`${t("adm.open")}: ${i.no || monthName(lang, i.month)}`}>{t("adm.open")}</Link></td></tr>)}</tbody>
+      <tbody>{list.map((i) => <tr key={i.id}><td><strong>{i.no || "–"}</strong>{named && <small>{i.shop}</small>}{i.together && <small>{t("inv.shared")}, {plural(lang, i.together.length, "shops")}</small>}</td><td>{monthName(lang, i.month)}</td><td>{i.due ? dateText(i.due) : "–"}</td><td className="right num">{formatMoney(i.sum.total)}{shop && i.together && <small>{fill(t("inv.ofIt"), { n: formatMoney(shareOf(i, shop)) })}</small>}</td><td><InvoicePill lang={lang} status={i.shown} /></td><td className="right"><Link className="btn light small" href={`${typeof path === "string" ? path : path(i)}/${i.id}`} aria-label={`${t("adm.open")}: ${i.no || monthName(lang, i.month)}`}>{t("adm.open")}</Link></td></tr>)}</tbody>
     </table></div>
   );
 }

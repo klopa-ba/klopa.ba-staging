@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { billLines, isFree, monthOf } from "@/core/billing";
 import { fill } from "@/i18n/texts";
 import { answerPlanAction } from "@/server/actions";
 import { rateOf, readBilling } from "@/server/billing";
-import { shopInvoices } from "@/server/invoices";
+import { sharedBy, shopInvoices } from "@/server/invoices";
 import { openShop, type ShopProps } from "@/server/shop-page";
 import { ActionButton } from "@/ui/ActionButton";
 import { BillRows, InvoiceTable, PlanLines } from "@/ui/Bill";
@@ -16,7 +17,7 @@ export const instant = false; // private page: read fresh for each person
 
 /** What one shop pays: the package, single services, agreed prices, free months and its invoices. */
 export default async function PackagePage(props: ShopProps) {
-  const { me, lang, t, shop } = await openShop(props), [b, invoices] = await Promise.all([readBilling(me.id, shop.id), shopInvoices(me.id, shop.id)]), { plan, prices, today, settings } = b, month = monthOf(today), rate = rateOf(settings);
+  const { me, lang, t, shop } = await openShop(props), [b, invoices, firm] = await Promise.all([readBilling(me.id, shop.id), shopInvoices(me.id, shop.id), sharedBy(me.id, shop.id)]), { plan, prices, today, settings } = b, month = monthOf(today), rate = rateOf(settings);
   return (
     <div className="stack">
       {b.waiting.length > 0 && (
@@ -36,7 +37,7 @@ export default async function PackagePage(props: ShopProps) {
       <PlanForm lang={lang} billing={b} rate={rate} />
       <FreeForm lang={lang} billing={b} />
       <PlanHistory lang={lang} billing={b} />
-      <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("inv.list")}</h2><InvoiceTable lang={lang} list={invoices} path="/invoices" /></section>
+      <section className="panel"><h2 style={{ marginBottom: 10 }}>{t("inv.list")}</h2>{firm && <p className="notice spaced">{fill(t("inv.goesShared"), { n: firm.name })} <Link className="link" href={`/companies/${firm.id}`}>{t("firm.open")}</Link></p>}<InvoiceTable lang={lang} list={invoices} path="/invoices" shop={shop.id} /></section>
     </div>
   );
 }

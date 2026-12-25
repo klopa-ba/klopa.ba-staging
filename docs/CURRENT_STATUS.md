@@ -6,7 +6,7 @@ Start here when you continue this project, as a person or as an AI agent. It say
 
 **Change suggestions:** since 24 December 2026 a light bulb on every page collects what the owners want to change. The list is in Admin under "Prijedlozi" (Change Suggestions). When they paste a plan from there, the line "Za programiranje" names the element in the code.
 
-**Changes from the meeting:** the owners' plan is `docs/MEETING_CHANGE_PLAN.md`, done one step at a time. Finished: A3, A8, B6, A2 (requests keep their history), A7 (one page for all requests), A1 (contacts with a shop), A4 (shops by company), B1 (numbers of several shops on "Moji objekti"), A6 (report of all shops), B5 (use of promo codes), B3 (complaints of customers in the shop), A9 (their overview for Admin), A10 (reports to Klopa), B2 (no "Decline" after accepting, exact outcomes) and B4 (each delivery zone on or off). Only step 7 is left: A5, one invoice for several shops. It waits for the rules of the accountant.
+**Changes from the meeting:** done one step at a time. The owners removed the file with their plan, so do not look for it. Finished: A3, A8, B6, A2 (requests keep their history), A7 (one page for all requests), A1 (contacts with a shop), A4 (shops by company), B1 (numbers of several shops on "Moji objekti"), A6 (report of all shops), B5 (use of promo codes), B3 (complaints of customers in the shop), A9 (their overview for Admin), A10 (reports to Klopa), B2 (no "Decline" after accepting, exact outcomes), B4 (each delivery zone on or off) and A5 (one invoice for all shops of a company, switched on by Admin for each company). All steps are built.
 
 **The redesign:** since 23 December 2026 a fresher look lies on top of the look of the prototype. All five parts are done: shared parts, home page and overview of a shop, then ordering and QR, then reservations and the floor plan, then the other pages of a shop, then Admin. See [DESIGN.md](DESIGN.md).
 
@@ -49,7 +49,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 
 | What | Why it matters | When |
 |---|---|---|
-| **Invoices are only a test and no email is sent** | "Send" gives the number, freezes the invoice and shows it in the shop's portal. An accountant has to say what a real invoice needs here, such as the fiscal rules, VAT and numbering | Before the first real invoice |
+| **Invoices are only a test and no email is sent** | "Send" gives the number, freezes the invoice and shows it in the shop's portal. An accountant has to say what a real invoice needs here, such as the fiscal rules, VAT and numbering, and who the buyer is on a shared invoice of several shops | Before the first real invoice |
 | Everybody who opens staging can send a change suggestion under any name | The owners chose this for the test. There is a limit for each address, and only Admin reads them | Switch the light bulb off in Admin before real guests |
 | Shops cannot follow their own reports | The owners want a simple version for shops later: report a problem, see only the own reports and their status, without our comments | When the owners ask for it |
 | Payments are marked by hand | Klopa does not see its bank account | If there are many shops |
@@ -122,6 +122,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 - Whatever can bring a new offer (dish, draft, zones) is wrapped in `withAlert` (`src/server/alerts.ts`), which tells the favourites.
 - What a shop pays is counted only in `src/core/billing.ts`, for the pages and for the server. A subscription line is never overwritten with a new package: it gets an end and a new line begins. `to_day` is the first day that is **not** paid.
 - Everything that changes a subscription goes through `lockPlan` in `src/server/billing.ts`, and everything with invoices through `lock` in `src/server/invoices.ts`. So no number is used twice.
+- An invoice has either `branch_id` or `business_id` (shared). Ask `invoice_shops` which shops are on it, never `invoices.branch_id` alone, and `shareOf` in `src/core/billing.ts` what one shop costs on it.
 - A sent invoice is protected by a trigger in PostgreSQL. To correct one, make a line with a minus on the next draft.
 - `private.has_function(shop, 'daily' | 'languages' | 'cash')` decides whether a function works. Policies use it, so a guest does not get the daily offer when it is off.
 - The services of a shop and its price change together, in `publishServices`. A package that lacks a service in use is refused.

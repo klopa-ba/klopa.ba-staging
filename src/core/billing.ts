@@ -120,11 +120,12 @@ const paysFrom = (s: Shop) => (s.status === "pending" || s.status === "rejected"
 
 // ---------- One month ----------
 /** What an invoice keeps about one line. The names are copies, so a later change of the price list does not change an invoice. */
-export type BillLine =
+/** `shop` is only on the shared invoice of a company: the shop that this line is for. Without it, the line is for the whole company. */
+export type BillLine = { shop?: string } & (
   | { kind: "package" | "service"; ref: string; name_bs: string; name_en: string; price: number; from: string; /** The last day. */ until: string; days: number; paid: number; of: number; amount: number }
   | { kind: "messages"; count: number; amount: number }
   | { kind: "ad"; place: string; count: number; on: string; amount: number }
-  | { kind: "manual"; text: string; amount: number };
+  | { kind: "manual"; text: string; amount: number });
 
 /** price × paid days / days of the month, rounded to whole feninga. Messages and places on the home page are paid as bought, also in the free months. Gifts are left out. */
 export function billLines(shop: Shop, lines: Line[], p: Prices, month: string): BillLine[] {
@@ -143,6 +144,13 @@ export function totals(lines: { amount: number }[], rate: number) {
 }
 
 // ---------- Invoices ----------
+/** The lines of a shared invoice, shop by shop, and at the end those for the whole company. `n` is the place of the line on the invoice. */
+export function byShop<S extends { id: string }>(lines: BillLine[], shops: S[]) {
+  const all = lines.map((line, n) => ({ line, n })), of = (rows: typeof all) => ({ rows, net: totals(rows.map((r) => r.line), 0).net });
+  return { shops: shops.map((shop) => ({ shop, ...of(all.filter((r) => r.line.shop === shop.id)) })), whole: of(all.filter((r) => !shops.some((s) => s.id === r.line.shop))) };
+}
+/** What one shop costs on an invoice, with VAT. On its own invoice that is the total. */
+export const shareOf = (i: { lines: BillLine[]; sum: { rate: number; total: number }; together: unknown }, shop: string) => (i.together ? totals(i.lines.filter((l) => l.shop === shop), i.sum.rate).total : i.sum.total);
 export const INVOICE_MONTHS = 6;
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue";
 export const invoiceStatus = (i: { status: string; due: string | null }, today: string): InvoiceStatus => (i.status === "sent" && i.due! < today ? "overdue" : (i.status as InvoiceStatus));

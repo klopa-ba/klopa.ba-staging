@@ -554,6 +554,18 @@ export const CHANGES: { date: string; title: [string, string]; items: Change[] }
   },
 ];
 
+/** Writes the newest five updates into "What is new" of README.md, each with a link to its place in the change log. */
+export const withNews = (readme: string) => readme.replace(/(<!-- news:start.*? -->\n)[^]*?(<!-- news:end -->)/, (_, start: string, end: string) => `${start}
+| Update | Date | What changed |
+|---|---|---|
+${CHANGES.slice(0, 5).map((c, i) => {
+  const place = `${versionAt(i)}. ${c.title[1]} (${c.date})`.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replaceAll(" ", "-"); // as GitHub names a heading
+  return `| ${versionAt(i)} | ${c.date} | [${c.title[1]}](docs/CHANGELOG.md#${place}) |\n`;
+}).join("")}
+All updates: [change log](docs/CHANGELOG.md).
+
+${end}`);
+
 /** The text of docs/CHANGELOG.md. */
 export const changelogPage = () => `# Change log
 

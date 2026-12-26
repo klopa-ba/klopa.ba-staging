@@ -1,8 +1,9 @@
-/* Writes docs/PROGRESS.md and docs/CHANGELOG.md. Run it with: npm run progress */
-import { writeFileSync } from "node:fs";
+/* Writes docs/PROGRESS.md, docs/CHANGELOG.md and "What is new" in README.md. Run it with: npm run progress */
+import { readFileSync, writeFileSync } from "node:fs";
 import { progressPage } from "../src/config/progress";
-import { changelogPage } from "../src/i18n/changes";
+import { changelogPage, withNews } from "../src/i18n/changes";
 
 writeFileSync("docs/PROGRESS.md", progressPage());
 writeFileSync("docs/CHANGELOG.md", changelogPage());
-console.log("Written: docs/PROGRESS.md, docs/CHANGELOG.md");
+writeFileSync("README.md", withNews(readFileSync("README.md", "utf8").replaceAll("\r\n", "\n")));
+console.log("Written: docs/PROGRESS.md, docs/CHANGELOG.md, README.md");

@@ -146,7 +146,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 - A folder of the web address is changed by `src/proxy.ts`, so `usePathname()` is not reliable. Use the layout segments, as in `src/ui/Workspace.tsx`.
 - German and Turkish are only languages of menus. The page around them is in English, and the translation takes the place of the English text (`src/core/languages.ts`). There are two cookies: `lang` and `menu_lang`.
 - Dates are formatted on the server, or with `src/i18n/when.ts`. The browser does not know the Bosnian names of months.
-- `src/ui/prototype`, `src/db/types.ts`, `docs/SCHEMA.md`, `docs/PROGRESS.md` and `docs/CHANGELOG.md` are written by scripts. Do not change them by hand.
+- `src/ui/prototype`, `src/db/types.ts`, `docs/SCHEMA.md`, `docs/PROGRESS.md`, `docs/CHANGELOG.md` and "What is new" in `README.md` are written by scripts. Do not change them by hand.
 - Complaints (`complaints`, the shop answers) and reports to Klopa (`klopa_cases`, Admin answers) are two tables on purpose. A report that a shop wants orders outside Klopa is only in `klopa_cases`. Never show rows with `source = 'customer'` to a shop.
 - Server actions return `{ go }`, `{ done }` or `{ error }`. They never call `redirect()`.
 - The page "not found" is in Bosnian and English together, because it cannot know the language.

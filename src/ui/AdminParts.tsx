@@ -1,10 +1,27 @@
 "use client";
 import { useEffect } from "react";
 import Link from "next/link";
-import { useSelectedLayoutSegment } from "next/navigation";
+import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { translator, type Lang, type TextKey } from "@/i18n/texts";
 import { markSeenAction } from "@/server/actions";
 import { Count } from "./kit";
+
+const EVERY = 60_000;
+/** Once a minute, and when somebody comes back to the page, Admin looks for news and draws itself again. */
+export function LiveNews({ latest }: { latest: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const look = async () => {
+      if (document.hidden || document.querySelector("#modal[open]")) return; // an open window keeps its text
+      const answer = await fetch("/api/v1/news", { cache: "no-store" }).catch(() => null);
+      if (answer?.ok && (await answer.json()).latest !== latest && !document.querySelector("#modal[open]")) router.refresh();
+    };
+    const timer = setInterval(look, EVERY);
+    document.addEventListener("visibilitychange", look);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", look); };
+  }, [latest, router]);
+  return null;
+}
 
 /** Remembers that the notifications were opened. */
 export function Seen() {

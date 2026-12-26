@@ -1,4 +1,5 @@
 import "server-only";
+import { sql } from "kysely";
 import { headers } from "next/headers";
 import type { z } from "zod";
 import { PORTALS, portalFor, type Portal } from "@/config/portals";
@@ -48,23 +49,30 @@ export const addSuggestion = (me: string, d: z.output<typeof handSuggestion>) =>
 
 export const countNewSuggestions = (me: string) => asMember(me, async (db) => Number((await db.selectFrom("suggestions").select((e) => e.fn.countAll<string>().as("n")).where("status", "=", "new").executeTakeFirstOrThrow()).n));
 
-export type SuggestionFilter = { status: SuggestionStatus | "open" | "all"; portal?: Portal; type?: SuggestionType; priority?: Priority; q: string };
+/** Comments of others that came after the own mark. Somebody new does not begin with everything that was ever written. */
+const unread = (me: string) => sql<boolean>`(e.what = 'comment' and e.user_id <> ${me} and e.at > greatest(coalesce(m.seen_at, '-infinity'), (select u.created_at from users u where u.id = ${me})))`;
+
+export type SuggestionFilter = { /** "unread": with comments that this Admin has not read. */ status: SuggestionStatus | "open" | "unread" | "all"; /** The newest suggestion first, and not the last activity. */ newest?: boolean; portal?: Portal; type?: SuggestionType; priority?: Priority; q: string };
 export const MOST_SHOWN = 300;
 
 export const readSuggestions = (me: string, f: SuggestionFilter) =>
   asMember(me, async (db) => {
     const { rows } = { rows: await db.selectFrom("suggestions as s").leftJoin("branches as b", "b.id", "s.branch_id").selectAll("s").select("b.name as shop").orderBy("s.at", "desc").limit(5000).execute() };
+    const talks = new Map((await sql<{ id: string; last: Date; comments: string; unread: string }>`select e.suggestion_id as id, max(e.at) as last, count(*) filter (where e.what = 'comment') as comments, count(*) filter (where ${unread(me)}) as unread
+      from suggestion_events e left join suggestion_seen m on m.suggestion_id = e.suggestion_id and m.user_id = ${me} group by e.suggestion_id`.execute(db)).rows.map((r) => [r.id, r]));
+    const unreadOf = (id: string) => Number(talks.get(id)?.unread ?? 0), lastOf = (s: { id: string; at: Date }) => (talks.get(s.id)?.last ?? s.at).getTime();
+    if (!f.newest) rows.sort((a, b) => lastOf(b) - lastOf(a));
     const words = plain(f.q), exact = /^#(\d{1,9})$/.exec(f.q)?.[1], fits = rows.filter((s) => (!f.portal || s.portal === f.portal) && (!f.type || s.type === f.type) && (!f.priority || s.priority === f.priority)
       && (!f.q || (exact ? s.number === Number(exact) : plain(`#${s.number} ${s.place} ${s.text} ${s.why} ${s.author} ${s.shop ?? ""}`).includes(words))));
     const count = Object.fromEntries(STATUSES.map((x) => [x, fits.filter((s) => s.status === x).length])) as Record<SuggestionStatus, number>;
-    const found = fits.filter((s) => f.status === "all" || (f.status === "open" ? OPEN.includes(s.status as SuggestionStatus) : s.status === f.status)), shown = found.slice(0, MOST_SHOWN), ids = shown.map((s) => s.id);
-    const events = ids.length ? await db.selectFrom("suggestion_events as e").innerJoin("users as u", "u.id", "e.user_id").select(["e.id", "e.suggestion_id", "e.at", "e.what", "e.before", "e.after", "u.name as who"]).where("e.suggestion_id", "in", ids).orderBy("e.at").execute() : [];
+    const found = fits.filter((s) => f.status === "all" || (f.status === "unread" ? unreadOf(s.id) > 0 : f.status === "open" ? OPEN.includes(s.status as SuggestionStatus) : s.status === f.status)), shown = found.slice(0, MOST_SHOWN), ids = shown.map((s) => s.id);
+    const events = ids.length ? await db.selectFrom("suggestion_events as e").innerJoin("users as u", "u.id", "e.user_id").leftJoin("suggestion_seen as m", (j) => j.onRef("m.suggestion_id", "=", "e.suggestion_id").on("m.user_id", "=", me)).select(unread(me).as("fresh")).select(["e.id", "e.suggestion_id", "e.at", "e.what", "e.before", "e.after", "u.name as who"]).where("e.suggestion_id", "in", ids).orderBy("e.at").execute() : [];
     return {
-      count, found: found.length, all: rows.length,
+      count, unread: fits.filter((s) => unreadOf(s.id) > 0).length, found: found.length, all: rows.length,
       list: shown.map((s) => ({
         id: s.id, number: s.number, at: s.at.getTime(), portal: PORTALS.find((p) => p === s.portal)!, target: s.target as Target, place: s.place, url: s.url, selector: s.selector, code: s.code, viewer: s.viewer, shop: s.shop ?? "",
-        width: s.screen_width, height: s.screen_height, author: s.author, known: s.author_id !== null, type: s.type as SuggestionType, priority: s.priority as Priority, text: s.text, why: s.why, status: s.status as SuggestionStatus, outcome: s.outcome, version: s.version,
-        events: events.filter((e) => e.suggestion_id === s.id).map((e) => ({ id: e.id, at: e.at.getTime(), who: e.who, what: e.what as EventKind, before: e.before, after: e.after })),
+        width: s.screen_width, height: s.screen_height, author: s.author, known: s.author_id !== null, type: s.type as SuggestionType, priority: s.priority as Priority, text: s.text, why: s.why, status: s.status as SuggestionStatus, outcome: s.outcome, version: s.version, comments: Number(talks.get(s.id)?.comments ?? 0), unread: unreadOf(s.id),
+        events: events.filter((e) => e.suggestion_id === s.id).map((e) => ({ id: e.id, at: e.at.getTime(), who: e.who, what: e.what as EventKind, before: e.before, after: e.after, fresh: e.fresh })),
       })),
     };
   });
@@ -89,6 +97,11 @@ export const changeSuggestion = (me: string, d: z.output<typeof changedSuggestio
 
 export const commentSuggestion = (me: string, d: z.output<typeof suggestionComment>) =>
   asMember(me, async (tx) => { await tx.insertInto("suggestion_events").values({ suggestion_id: d.id, user_id: me, what: "comment", after: d.sgComment }).execute(); });
+
+/** This Admin has read the comments up to this one. What came later stays new. */
+export const markSuggestionSeen = (me: string, comment: string) =>
+  asMember(me, (tx) => sql`insert into suggestion_seen as m (user_id, suggestion_id, seen_at) select ${me}, e.suggestion_id, e.at from suggestion_events e where e.id = ${comment}
+    on conflict (user_id, suggestion_id) do update set seen_at = greatest(m.seen_at, excluded.seen_at)`.execute(tx));
 
 export const deleteSuggestion = (me: string, d: { id: string }) =>
   asMember(me, async (tx) => { if (!(await tx.deleteFrom("suggestions").where("id", "=", d.id).executeTakeFirst()).numDeletedRows) throw new NotAllowed(); });

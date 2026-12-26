@@ -2,6 +2,14 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 46. Comments and notifications on suggestions (2026-12-26)
+
+- **Admin:** The table “Suggestions” has a column “Comments”: how many there are, who wrote last and when. Red “new: 2” means that you have not read them yet. A click opens the conversation.
+- **Admin:** The bell tells about a new suggestion, a new comment and a new status. A click opens that suggestion. There is none for your own work, so everybody needs an own Admin account.
+- **Admin:** The window of a suggestion has three parts: “Comments”, “Details” and “History”. Comments look like a conversation, and new ones are marked.
+- **Admin:** The button “New comments” shows only suggestions with unread comments. The one with the last activity comes first, and you can change the order.
+- **Admin:** An open Admin page looks for news by itself every minute.
+
 ## 45. A simpler shop page (2026-12-25)
 
 - **Guests:** Choose delivery or pickup in the cart. Delivery zones now appear directly on the shop page map, without opening a window.

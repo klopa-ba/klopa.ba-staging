@@ -23,7 +23,7 @@ export function customerLine(lang: Lang, n: CustomerNews, today: string): NewsLi
 }
 
 export function adminLine(lang: Lang, n: News & { fresh: boolean }): NewsLine {
-  return { id: n.id, at: n.at.getTime(), href: n.href, icon: n.icon, tone: n.tone, title: fill(translator(lang)(n.title), { n: n.n ?? "" }), text: n.text + (n.many ? ` (${plural(lang, n.many.n, n.many.of)})` : ""), fresh: n.fresh };
+  return { id: n.id, at: n.at.getTime(), href: n.href, icon: n.icon, tone: n.tone, title: fill(translator(lang)(n.title), { n: n.n ?? "" }), text: (n.status ? `${translator(lang)(`sg.status.${n.status}`)}. ` : "") + n.text + (n.many ? ` (${plural(lang, n.many.n, n.many.of)})` : ""), fresh: n.fresh };
 }
 
 /** `base` is the address of the shop. */

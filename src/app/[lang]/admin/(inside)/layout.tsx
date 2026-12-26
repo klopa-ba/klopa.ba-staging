@@ -9,6 +9,7 @@ import { readAdWaiting } from "@/server/marketing";
 import { readNews } from "@/server/overview";
 import { englishIsOn } from "@/server/settings";
 import { countNewSuggestions } from "@/server/suggestions";
+import { LiveNews } from "@/ui/AdminParts";
 import { TestBar } from "@/ui/frames";
 import { Workspace } from "@/ui/Workspace";
 
@@ -23,5 +24,5 @@ export default async function AdminLayout({ children, params }: Props) {
 
 async function Frame({ lang, children }: { lang: Lang; children: ReactNode }) {
   const me = await requireAdmin(), [waiting, news, english, reported, cases, ads, suggestions] = await Promise.all([countRequests(me.id), readNews(me.id), englishIsOn(), countReported(me.id), countCases(me.id), readAdWaiting(me.id), countNewSuggestions(me.id)]);
-  return <Workspace lang={lang} portal="admin" person={me.name} role="Klopa Admin" english={english} waiting={waiting} reported={reported} cases={cases} ads={ads.asks + ads.tries} suggestions={suggestions} news={{ n: news.filter((x) => x.fresh).length, latest: news[0]?.at.getTime() ?? 0 }}>{children}</Workspace>;
+  return <Workspace lang={lang} portal="admin" person={me.name} role="Klopa Admin" english={english} waiting={waiting} reported={reported} cases={cases} ads={ads.asks + ads.tries} suggestions={suggestions} news={{ n: news.filter((x) => x.fresh).length, latest: news[0]?.at.getTime() ?? 0 }}><LiveNews latest={news[0]?.at.getTime() ?? 0} />{children}</Workspace>;
 }

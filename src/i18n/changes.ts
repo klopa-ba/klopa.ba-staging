@@ -6,6 +6,17 @@ export const versionAt = (index: number) => CHANGES.length - index;
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
+    date: "2026-12-26",
+    title: ["Komentari i obavještenja na prijedlozima", "Comments and notifications on suggestions"],
+    items: [
+      { area: "admin", bs: "Tabela „Prijedlozi” ima kolonu „Komentari”: broj komentara, ko je zadnji pisao i kada. Crveno „novih: 2” znači da te komentare još niste pročitali. Klik otvara razgovor.", en: "The table “Suggestions” has a column “Comments”: how many there are, who wrote last and when. Red “new: 2” means that you have not read them yet. A click opens the conversation." },
+      { area: "admin", bs: "Zvonce javlja novi prijedlog, novi komentar i novi status. Klik otvara baš taj prijedlog. Za ono što sami uradite nema obavještenja, zato svako treba svoj Admin nalog.", en: "The bell tells about a new suggestion, a new comment and a new status. A click opens that suggestion. There is none for your own work, so everybody needs an own Admin account." },
+      { area: "admin", bs: "Prozor prijedloga ima tri dijela: „Komentari”, „Detalji” i „Historija”. Komentari izgledaju kao razgovor, a novi su označeni.", en: "The window of a suggestion has three parts: “Comments”, “Details” and “History”. Comments look like a conversation, and new ones are marked." },
+      { area: "admin", bs: "Dugme „Novi komentari” pokazuje samo prijedloge s nepročitanim komentarima. Prvi je onaj na kojem se zadnje nešto desilo, a redoslijed možete promijeniti.", en: "The button “New comments” shows only suggestions with unread comments. The one with the last activity comes first, and you can change the order." },
+      { area: "admin", bs: "Otvorena Admin stranica sama provjerava novosti svake minute.", en: "An open Admin page looks for news by itself every minute." },
+    ],
+  },
+  {
     date: "2026-12-25",
     title: ["Jednostavnija stranica objekta", "A simpler shop page"],
     items: [

@@ -4,7 +4,7 @@ Start here when you continue this project, as a person or as an AI agent. It say
 
 **Last update: 25 December 2026.** Phases 2 (digital menu), 3 (reservations), 4 (table orders), 5 (pickup), 6 (delivery) and 7 (Klopa billing) are built. Phase 8 (growth) is built too: reviews and complaints, promo codes, loyalty, reports, messages to customers, and marketing. With it all planned phases are built. We have not heard yet how the owners found phases 3 to 7.
 
-**Change suggestions:** since 24 December 2026 a light bulb on every page collects what the owners want to change. The list is in Admin under "Prijedlozi" (Change Suggestions). When they paste a plan from there, the line "Za programiranje" names the element in the code. A suggestion marked as done keeps its version and shows on the page "Promjene".
+**Change suggestions:** since 24 December 2026 a light bulb on every page collects what the owners want to change. The list is in Admin under "Prijedlozi" (Change Suggestions). When they paste a plan from there, the line "Za programiranje" names the element in the code. A suggestion marked as done keeps its version and shows on the page "Promjene". Admins talk about a suggestion in its comments: unread ones are marked for each Admin (`suggestion_seen`), and the bell tells about new suggestions, comments and statuses of others (`readNews` in `src/server/overview.ts`). An open Admin page asks `/api/v1/news` once a minute.
 
 **Customer shop page:** the delivery/pickup choice is in the cart; the shop page shows its published delivery zones directly on the map instead of behind a button. This follows change suggestions #1 and #3.
 

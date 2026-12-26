@@ -16,7 +16,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host }), coo
 let admin: { id: string; name: string } | null = null, member: { roles: { role: string; branch_id: string | null; business_id: string }[] } | null = null;
 vi.mock("@/server/access", () => ({ getAdmin: async () => admin, getMember: async () => member, getCustomer: async () => null }));
 // Outside of a page React does not remember between calls.
-const s = await import("@/server/suggestions"), { switchSetting } = await import("@/server/settings"), { NotAllowed, Refused } = await import("@/server/accounts");
+const s = await import("@/server/suggestions"), { readNews } = await import("@/server/overview"), { switchSetting } = await import("@/server/settings"), { NotAllowed, Refused } = await import("@/server/accounts");
 
 const ROMA = "00000000-0000-4000-8000-000000000101", ROMA_FIRM = "00000000-0000-4000-8000-000000000001";
 let db: PGlite, empty: Blob, me: Record<string, string>;
@@ -142,6 +142,69 @@ describe("in Admin", () => {
     await expect(as("anon", `insert into suggestions (id, portal, target, place, author, type, priority, text) values (gen_random_uuid(), 'web', 'page', 'x', 'xx', 'look', 'low', 'xxx')`)).rejects.toThrow(/permission denied/);
     await expect(as("app_member", "update suggestion_events set after = 'x'")).rejects.toThrow(/permission denied/);
     await expect(as("app_member", "update suggestions set author = 'xx'")).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("comments between Admins", () => {
+  const second = "00000000-0000-4000-8000-0000000b0001";
+  beforeEach(async () => { await db.exec(`insert into users (id, name, username, email, created_at) values ('${second}', 'Druga Test', 'druga.admin', 'druga.admin@example.com', now() - interval '1 day'); insert into platform_admins (user_id) values ('${second}'); delete from suggestions`); });
+  const say = (who: string, id: string, sgComment: string) => s.commentSuggestion(who, { id, sgComment }), read = (who: string, f: Partial<Parameters<typeof s.readSuggestions>[1]> = {}) => s.readSuggestions(who, { status: "open", q: "", ...f });
+  const last = async (id: string) => (await db.query<{ id: string }>("select id from suggestion_events where suggestion_id = $1 order by at desc limit 1", [id])).rows[0].id;
+  const bell = async (who: string) => (await readNews(who)).filter((n) => n.title.startsWith("feed.sg"));
+
+  test("a comment is new for the other one until it is read, and never for the writer", async () => {
+    await send();
+    const { id } = (await read(boss())).list[0];
+    await say(boss(), id, "Prvi"); await say(boss(), id, "Drugi");
+    expect((await read(boss())).list[0]).toMatchObject({ comments: 2, unread: 0 });
+    const other = await read(second, { status: "unread" });
+    expect(other).toMatchObject({ unread: 1, found: 1, list: [{ comments: 2, unread: 2, events: [{ fresh: true }, { fresh: true }] }] });
+    const seen = await last(id);
+    await say(boss(), id, "Treći"); // while the other one still reads
+    await s.markSuggestionSeen(second, seen);
+    expect((await read(second)).list[0]).toMatchObject({ comments: 3, unread: 1 });
+    await s.markSuggestionSeen(second, await last(id));
+    await s.markSuggestionSeen(second, seen); // an older window is closed later
+    expect(await read(second, { status: "unread" })).toMatchObject({ unread: 0, found: 0 });
+  });
+  test("somebody new does not begin with old comments", async () => {
+    await send();
+    const { id } = (await read(boss())).list[0];
+    await say(boss(), id, "Staro");
+    await db.exec(`update users set created_at = now() + interval '1 second' where id = '${second}'`);
+    expect((await read(second)).list[0].unread).toBe(0);
+  });
+  test("the last activity comes first, or the newest suggestion", async () => {
+    for (let i = 0; i < 3; i++) await send();
+    const [newest, , oldest] = (await read(boss(), { newest: true })).list;
+    await say(second, oldest.id, "Hajde ovo");
+    expect((await read(boss())).list[0].id).toBe(oldest.id);
+    expect((await read(boss(), { newest: true })).list[0].id).toBe(newest.id);
+  });
+  test("the bell tells about new suggestions, comments and the status, but not about the own work", async () => {
+    await send();
+    const { id, number } = (await read(boss())).list[0];
+    await say(boss(), id, "x".repeat(500));
+    await save(id, { sgStatus: "done", sgPriority: "low" });
+    expect((await bell(boss())).map((n) => n.title)).toEqual(["feed.sgNew"]);
+    const [status, comment, idea] = await bell(second);
+    expect([status, comment, idea]).toMatchObject([{ title: "feed.sgStatus", status: "done", n: number, fresh: true }, { title: "feed.sgComment", n: number, fresh: true, href: `/suggestions?status=all&q=%23${number}&open=talk` }, { title: "feed.sgNew" }]);
+    expect(comment.text.length).toBeLessThan(200);
+    await s.markSuggestionSeen(second, await last(id));
+    expect((await bell(second)).map((n) => n.fresh)).toEqual([true, false, true]); // the comment was read in the list
+  });
+  test("a mark belongs to one Admin, and a shop has none", async () => {
+    await send();
+    const { id } = (await read(boss())).list[0];
+    await say(boss(), id, "Test");
+    await s.markSuggestionSeen(second, await last(id));
+    await s.markSuggestionSeen(me["roma.vlasnik"], await last(id)); // sees no comment, so nothing is saved
+    expect((await db.query("select 1 from suggestion_seen")).rows).toHaveLength(1);
+    const as = (role: string, who: string, query: string) => db.transaction(async (tx) => { await tx.query("select set_config('app.user_id', $1, true)", [who]); await tx.exec(`set local role ${role}`); return (await tx.query(query)).rows; });
+    expect(await as("app_member", boss(), "select * from suggestion_seen")).toEqual([]);
+    expect(await as("app_member", second, "select * from suggestion_seen")).toHaveLength(1);
+    await expect(as("app_member", boss(), `insert into suggestion_seen (user_id, suggestion_id) values ('${second}', '${id}')`)).rejects.toThrow(/row-level security/);
+    await expect(as("anon", second, "select * from suggestion_seen")).rejects.toThrow(/permission denied/);
   });
 });
 

@@ -40,10 +40,25 @@
 .sg-table th:last-child, .sg-table tbody tr:hover td:last-child { background: var(--tint-2); }
 .sg-switch { margin-top: 28px; }
 .sg-switch .toggle-line { padding: 0; }
-.sg-talk { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-.sg-talk form { margin-top: 12px; }
+.sg-chat button { display: grid; gap: 2px; min-width: 104px; min-height: 40px; padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.sg-chat button:hover { background: var(--accent-soft); }
+.sg-chat button > span { display: flex; align-items: center; gap: 6px; }
+.sg-chat .icon { width: 19px; height: 19px; flex: none; }
+.sg-chat em { padding: 1px 8px; border-radius: 99px; background: var(--accent); color: #fff; font-size: var(--fs-xs); font-style: normal; font-weight: 650; white-space: nowrap; }
+.sg-chat .new, .sg-chat .new b { color: var(--accent-dark); }
+.sg-info:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.sg-text p { margin: 0; max-height: 9lh; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; font-weight: 550; }
+.sg-talk ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sg-talk li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; }
+.sg-talk li > div { padding: 10px 14px; border: 1px solid var(--line); border-radius: 4px 14px 14px; background: var(--tint-2); overflow-wrap: anywhere; }
+.sg-talk li > .new { background: #fdf6f2; border-color: var(--accent); }
+.sg-talk li p { margin: 0 0 4px; }
+.sg-talk li small { color: var(--muted); }
+/* The field for a new comment stays in sight while the conversation moves above it. */
+.sg-talk form { position: sticky; bottom: -20px; margin-top: 16px; padding: 12px 0; background: var(--paper); border-top: 1px solid var(--line); }
+.sg-talk .field textarea[name="sgComment"] { min-height: 2.6lh; max-height: 30vh; }
 .sg-said { white-space: pre-line; }
-.sg-talk .list-line { overflow-wrap: anywhere; }
+.sg-past .list-line { overflow-wrap: anywhere; }
 .field textarea[name^="sg"] { field-sizing: content; min-height: 5lh; max-height: 50vh; }
 .log-done { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .log-done h3 { margin: 0 0 8px; font-size: var(--fs-sm); }

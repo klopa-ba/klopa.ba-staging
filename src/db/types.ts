@@ -1040,6 +1040,12 @@ export interface SuggestionEvents {
   after: Generated<string>;
 }
 
+export interface SuggestionSeen {
+  user_id: string;
+  suggestion_id: string;
+  seen_at: GeneratedTimestamp;
+}
+
 export interface Suggestions {
   id: string;
   number: Generated<number>;
@@ -1191,6 +1197,7 @@ export interface Database {
   shop_tables: ShopTables;
   subscription_lines: SubscriptionLines;
   suggestion_events: SuggestionEvents;
+  suggestion_seen: SuggestionSeen;
   suggestions: Suggestions;
   two_factors: TwoFactors;
   users: Users;

@@ -134,6 +134,7 @@ All from 21 December 2026.
 | The light bulb for change suggestions is open to everybody on staging, without a sign-in | The owners want to write quickly from every side. Only Admin reads the list, and a switch hides the light bulb |
 | Admin chooses the version when a suggestion is marked as done | The change log is written in the code and cannot know which suggestion it answers. The newest version is chosen already |
 | Change suggestions keep no pictures | Automatic ones are often wrong and fill the free database. The place, the address and the element are saved |
+| Comments on suggestions are only for Admins, and a comment counts as read when the window with it is closed | The owners talk there about the work. Nobody hears about the own comments, so each owner needs an own Admin account |
 | The page "Kasa" (Cash) is called "Stanje" (Balance). Only the name changed; the address `/cash` and the calculation stay | The owners compare it with the main till of the shop, so it must not look like that till |
 | The network report counts exactly like the report of one shop | Admin and the owner must never see two different numbers for the same days. A test compares them |
 | In the network report, dishes with the same name in two shops stay two dishes | Klopa does not know whether they are the same food. The shop is written beside each one |

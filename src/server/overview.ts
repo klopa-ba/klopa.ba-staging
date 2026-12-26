@@ -1,6 +1,7 @@
 import "server-only";
 import { sql, type RawBuilder } from "kysely";
 import { gotOf } from "./messages";
+import type { SuggestionStatus } from "@/core/suggestions";
 import type { TextKey } from "@/i18n/texts";
 import { asMember } from "@/db";
 import { formatMoney } from "@/core/menu";
@@ -10,7 +11,9 @@ import type { Tone } from "@/ui/kit";
 export const NEWS_DAYS = 14;
 const TODAY = sql`(now() at time zone 'Europe/Sarajevo')::date`;
 
-export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; /** For {n} in the title. */ n?: number | string; text: string; /** Added to the text: how many. */ many?: { n: number; of: "messages" | "customers" }; href: string };
+export type News = { id: string; at: Date; icon: IconName; tone: Tone; title: TextKey; /** For {n} in the title. */ n?: number | string; text: string; /** Added to the text: how many. */ many?: { n: number; of: "messages" | "customers" }; href: string; /** The new status of a suggestion. */ status?: SuggestionStatus };
+/** A comment can be very long. */
+const short = (x: string) => (x.length > 160 ? `${x.slice(0, 160)}…` : x);
 
 /** What happened in the last 14 days. It is read from the records themselves, so nothing is stored twice. Only "last seen" is saved. */
 export const readNews = (me: string) =>
@@ -29,6 +32,11 @@ export const readNews = (me: string) =>
     const sent = await db.selectFrom("messages as m").innerJoin("branches as b", "b.id", "m.branch_id").select(["m.id", "m.at", "m.title", "b.name"]).where("m.at", ">", since).execute(), got = await gotOf(db, sent.map((m) => m.id));
     const wanted = await db.selectFrom("ad_campaigns as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "a.asked_at", "a.price", "b.name"]).where("a.status", "=", "pending").where("a.asked_at", ">", since).execute();
     const tries = await db.selectFrom("ad_attempts as a").innerJoin("branches as b", "b.id", "a.branch_id").select(["a.id", "a.at", "a.text", "b.name"]).where("a.at", ">", since).execute();
+    // Suggestions, and what the other Admins did with them. Nobody hears about the own work.
+    const ideas = await db.selectFrom("suggestions").select(["id", "number", "at", "author", "text"]).where("at", ">", since).where((e) => e.or([e("author_id", "is", null), e("author_id", "<>", me)])).orderBy("at", "desc").limit(200).execute();
+    const talk = await db.selectFrom("suggestion_events as e").innerJoin("suggestions as s", "s.id", "e.suggestion_id").innerJoin("users as u", "u.id", "e.user_id").leftJoin("suggestion_seen as m", (j) => j.onRef("m.suggestion_id", "=", "s.id").on("m.user_id", "=", me))
+      .select(["e.id", "e.at", "e.what", "e.after", "s.number", "s.text", "u.name as who", "m.seen_at"]).where("e.what", "in", ["comment", "status"]).where("e.user_id", "<>", me).where("e.at", ">", since).orderBy("e.at", "desc").limit(200).execute();
+    const read = new Set(talk.filter((e) => e.what === "comment" && e.seen_at && e.seen_at >= e.at).map((e) => e.id)), page = (n: number, tab: string) => `/suggestions?status=all&q=%23${n}&open=${tab}`;
     const seen = (await db.selectFrom("admin_seen").select("seen_at").where("user_id", "=", me).executeTakeFirst())?.seen_at ?? new Date(0);
     const news: News[] = [
       ...applied.map((a): News => ({ id: a.id, at: a.created_at, icon: "flag", tone: "amber", title: "feed.application", text: `${a.name}, ${a.city}`, href: "/applications" })),
@@ -42,9 +50,12 @@ export const readNews = (me: string) =>
       ...sent.map((m): News => ({ id: m.id, at: m.at, icon: "send", tone: "blue", title: "feed.sentBy", n: m.name, text: m.title, many: { n: got.get(m.id) ?? 0, of: "customers" }, href: "/messages" })),
       ...wanted.map((a): News => ({ id: a.id, at: a.asked_at, icon: "megaphone", tone: "amber", title: "feed.adAsk", text: `${a.name}, ${formatMoney(a.price)}`, href: "/marketing?tab=requests" })),
       ...tries.map((a): News => ({ id: a.id, at: a.at, icon: "flag", tone: "red", title: "feed.abuse", text: `${a.name}: „${a.text}“`, href: "/marketing?tab=rules" })),
+      ...ideas.map((s): News => ({ id: s.id, at: s.at, icon: "bulb", tone: "amber", title: "feed.sgNew", n: s.number, text: `${s.author}: ${short(s.text)}`, href: page(s.number, "info") })),
+      ...talk.map((e): News => (e.what === "comment" ? { id: e.id, at: e.at, icon: "chat", tone: "blue", title: "feed.sgComment", n: e.number, text: `${e.who}: ${short(e.after)}`, href: page(e.number, "talk") }
+        : { id: e.id, at: e.at, icon: "bulb", tone: e.after === "rejected" ? "red" : "green", title: "feed.sgStatus", n: e.number, status: e.after as SuggestionStatus, text: `${e.who}. ${short(e.text)}`, href: page(e.number, "info") })),
       ...reminders.map((s): News => ({ id: `${s.id}m`, at: s.at, icon: "bell", tone: "amber", title: "crm.remind", text: `${s.name}: ${s.remind_text}`, href: `/shop/${s.slug}/crm` })),
     ];
-    return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen }));
+    return news.sort((a, b) => b.at.getTime() - a.at.getTime()).map((n) => ({ ...n, fresh: n.at > seen && !read.has(n.id) }));
   });
 
 export const markSeen = (me: string) =>

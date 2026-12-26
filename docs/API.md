@@ -10,6 +10,7 @@ All addresses start with `/api/v1`, except the one for Google. The pages use the
 | `GET /api/v1/table?shop={slug}` | For the guest at a table: table, and the answer to the last request. `null` without a visit |
 | `GET /api/auth/callback/google` | Google sends customers back here. Only on the guest website. No other address of the sign-in library is open |
 | `GET /api/v1/me` | For open pages of a customer: a version that changes with every step of the own orders, and the number of new notifications |
+| `GET /api/v1/news` | For open pages of Admin: the number of new notifications and when the newest one came |
 | `GET /api/v1/orders/{branch id}` | For open pages of a shop: new orders, calls and reservations, and a version that changes with every change. 403 when not signed in, and empty for people who do not work with orders |
 | `POST /api/v1/language` | Saves the language in a cookie and goes back to the same page |
 

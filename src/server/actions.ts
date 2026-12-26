@@ -62,7 +62,7 @@ import { countVisit, replyToReview, saveGoogle, sendFeedback, writeReview } from
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { markShopSeen } from "./shop-news";
 import { saveRules, switchFilter, switchSetting } from "./settings";
-import { addSuggestion, changeSuggestion, commentSuggestion, deleteSuggestion, sendSuggestion } from "./suggestions";
+import { addSuggestion, changeSuggestion, commentSuggestion, deleteSuggestion, markSuggestionSeen, sendSuggestion } from "./suggestions";
 import { addTables, changeTable, deleteTable, newCode } from "./tables";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
@@ -478,6 +478,11 @@ export const suggestAction = async (_: ActionResult, data: FormData) => run({ id
 export const addSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), handSuggestion, data, addSuggestion);
 export const changeSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), changedSuggestion, data, changeSuggestion);
 export const commentSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), suggestionComment, data, commentSuggestion);
+/** When the window with the comments is closed. The page draws itself again after it. */
+export async function markSuggestionSeenAction(comment: unknown): Promise<void> {
+  const me = await getAdmin(), id = z.uuid().safeParse(comment);
+  if (me && id.success) await markSuggestionSeen(me.id, id.data);
+}
 export const deleteSuggestionAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), suggestionRef, data, deleteSuggestion);
 
 // Klopa

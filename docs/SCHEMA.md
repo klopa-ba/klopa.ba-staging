@@ -1537,6 +1537,16 @@ Who may do what: admin adds to the subscription (INSERT, app_member); admin chan
 
 Who may do what: admin adds to the history of suggestions (INSERT, app_member); admin reads the history of suggestions (SELECT, app_member).
 
+## suggestion_seen
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id, suggestion_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `suggestion_id` | uuid | no | PRIMARY KEY (user_id, suggestion_id); FOREIGN KEY (suggestion_id) REFERENCES suggestions(id) ON DELETE CASCADE |  |
+| `seen_at` | timestamp with time zone | no |  |  |
+
+Who may do what: admin moves the own mark (UPDATE, app_member); admin sets the own mark (INSERT, app_member); own mark (SELECT, app_member).
+
 ## suggestions
 
 | Column | Type | Can be empty | Rules and links | Note |

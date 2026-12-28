@@ -83,7 +83,7 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-RESERVE-7 | Cancel a reservation | 3 | Done | Done |  |
 | C-RESERVE-8 | Limits | 3 | Done | Done |  |
 | C-ACCOUNT-1 | Sign in with Google | 5 | Partly | Done | Built, but not yet tried with a real Google account. The button appears only when the key is in Vercel. |
-| C-ACCOUNT-2 | Sign in with an email code | 5 | Partly | Done | As in the prototype, the code is shown on the screen. Real emails come when we have our own domain and an email service. |
+| C-ACCOUNT-2 | Sign in with an email code | 5 | Partly | Done | The code arrives by email only in the shared test inbox. For other addresses it is on the screen until we have our own domain. |
 | C-ACCOUNT-3 | First sign-in | 5 | Done | Done |  |
 | C-ACCOUNT-4 | Sign out | 5 | Done | Done |  |
 | C-ACCOUNT-5 | Profile | 5 | Done | Done |  |

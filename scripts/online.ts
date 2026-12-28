@@ -2,6 +2,7 @@
    on their own computer. If something fails, nothing is changed and the old version of the site stays online. */
 import { pathToFileURL } from "node:url";
 import { Client } from "pg";
+import { emailLine } from "../src/config/email";
 import { googleLine } from "../src/config/google";
 import { isOpenToAll } from "../src/core/test-access";
 import { onlineConnection } from "../src/db/online";
@@ -27,6 +28,7 @@ async function main() {
   if (isOpenToAll(process.env.STAGING_PASSWORD)) console.log("The site is open to everybody, without the shared password.");
   for (const line of portalLines(process.env)) console.log(line);
   console.log(googleLine(process.env));
+  console.log(emailLine(process.env));
   if (!process.env.WEB_URL) console.log("WEB_URL is empty: links and QR codes are wrong until you set it.");
 }
 

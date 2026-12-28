@@ -6,7 +6,6 @@ import { emailOTP, twoFactor, username } from "better-auth/plugins";
 import { CamelCasePlugin } from "kysely";
 import { BRAND } from "@/config/brand";
 import { googleKey } from "@/config/google";
-import { CODE_ON_SCREEN } from "@/config/sign-in";
 import { isLocalDb, systemDb } from "@/db";
 import { isStaff } from "./account-kind";
 
@@ -52,8 +51,8 @@ function create() {
       twoFactor({ issuer: BRAND.name, twoFactorTable: "twoFactors" }),
       emailOTP({
         otpLength: 6, expiresIn: 10 * 60, allowedAttempts: 5, storeOTP: "hashed",
-        // Here the email goes out once a service is connected. Until then the page shows the code.
-        sendVerificationOTP: async () => { if (!CODE_ON_SCREEN) throw new Error("No email service is connected."); },
+        // Not used: customer.ts asks only for the code, and then sends it (mail.ts) or shows it.
+        sendVerificationOTP: async () => { throw new Error("Codes are sent by customer.ts."); },
       }),
       nextCookies(), // must be the last one
     ],

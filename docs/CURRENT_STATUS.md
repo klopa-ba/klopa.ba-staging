@@ -45,7 +45,7 @@ Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md
 
 Delivery works as soon as the shop has the service **and** at least one zone under "Zone dostave" is drawn, published and switched on. Distance and driving time are estimates from a straight line, not from real roads.
 
-**The sign-in code of customers is shown on the screen**, because we send no emails (`src/config/sign-in.ts`). So anybody who knows a test email address can open that test account. Use only invented data. An account that has used Google is protected: it no longer opens with the code.
+**The sign-in code of customers is shown on the screen**, except for the shared test inbox, which gets it by email (`src/config/email.ts`, off without its two settings). So anybody who knows a test email address can open that test account. Use only invented data. An account that has used Google is protected: it no longer opens with the code.
 
 Klopa only sends a table order to the staff. Guests pay at the cash register of the shop, and nothing here is a fiscal receipt.
 
@@ -73,7 +73,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | The certificate of the online database is not checked | Somebody in between could pretend to be the database. See [SECURITY.md](SECURITY.md) | Before real guests |
 | Photos are in the database | The free plan has 500 MB, about 500 photos | Before about 500 photos |
 | Changes of categories, sold-out dishes and closed days are not in the activity | An owner cannot see who did it | With the worker PINs |
-| **Customers see their sign-in code on the screen** | It proves nothing about the email. Set `CODE_ON_SCREEN` to false only after an email service is connected in `src/server/auth.ts` | Before real customers. Needs our own domain |
+| **Customers see their sign-in code on the screen** | It proves nothing about the email. Set `CODE_ON_SCREEN` to false only after `src/server/mail.ts` can send to everybody | Before real customers. Needs our own domain |
 | Sign-in with Google was not tried with a real Google account (C-ACCOUNT-1) | It is built and tested with an imitated Google. The button is hidden until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md) | Owners, after the next upload |
 | With Google, real names and emails of testers are in the database | Everything else in staging is invented. Only the owners and invited testers should use it | Before real customers: privacy text and legal advice |
 | Customers cannot delete their account or change their email themselves | The law asks for a way to do it | Before real customers |

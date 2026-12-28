@@ -7,6 +7,13 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-28",
+    title: ["Prvi pravi emailovi", "The first real emails"],
+    items: [
+      { area: "web", bs: "Ko se prijavi adresom zajedničkog test inboxa, kod dobije pravim emailom, a ne na ekranu. Za izmišljene adrese kod je i dalje na ekranu. Radi kad vlasnici povežu servis Resend.", en: "Whoever signs in with the address of the shared test inbox gets the code in a real email and not on the screen. For invented addresses the code stays on the screen. It works once the owners connect the service Resend." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: ["Narudžbe uživo na telefonu", "Live orders on a phone"],
     items: [
       { area: "business", bs: "Na telefonu su statusi jedan ispod drugog, a narudžbe svakog statusa se listaju lijevo i desno. Najnovija je prva lijevo. Kartica ima broj, sto (plavo), preuzimanje (žuto) ili dostavu (crveno), broj jela, koliko narudžba čeka i za koliko je gotova.", en: "On a phone the statuses are one below the other, and you swipe left and right through the orders of each one. The newest is the first on the left. A card has the number, the table (blue), pickup (yellow) or delivery (red), how many dishes, how long the order waits and in how many minutes it is ready." },

@@ -57,6 +57,7 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - The owner adds a category and a dish in it, changes both, moves the category, gives the dish a star and deletes everything again.
 - The printed page of a QR code has four cards.
 - Open a table under **Stolovi** and the link "Otvori meni kao gost" on a phone. Order a pizza with extra cheese and the note "Alergija". It appears on **Narudžbe uživo** within 8 seconds, in red. Accept it: the phone shows when it will be ready.
+- With the real key of Resend: sign in on the guest website with the shared test inbox, and once with `+ana` before the @. Both codes arrive by email, and none is on the screen. Nobody could try this automatically.
 - With the real key: sign in with Google as a test user, once as a new customer and once again. Press "Cancel" at Google once. Nobody could try this automatically.
 - On a phone, put a dish of Pizzeria Roma in the cart, sign in with an invented email and the code on the screen, and order for pickup. Accept it as `roma.konobar`: the page of the guest changes by itself. Finish it, confirm the payment, and see it as the owner under **Kasa**.
 - Under **Zone dostave** draw a zone, publish it, and see it on the page of the shop. Save an address inside and one outside: the cart shows the price for the first and refuses the second.

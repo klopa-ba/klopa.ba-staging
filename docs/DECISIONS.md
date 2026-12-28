@@ -14,6 +14,7 @@ All from 21 December 2026.
 |---|---|
 | **Staging has a fresher look than the prototype** (23 December 2026, first tried on the branch `experiment/redesign`, then joined with `main`). Same layout, colours, logo and functions, with the font of the device. Changes the rule "staging copies the look of the prototype" | The owners compared both and chose the new one. All of it is in `src/ui/design`, so it is easy to change or remove |
 | **Customers sign in with an email and a code, and the test site shows the code on the screen** | Same steps as in the prototype, and nothing to set up. Everybody who knows a test address can open it, so only invented data. Real emails before real customers |
+| **Emails go only to one shared test inbox** (Resend, without our own domain). Invented addresses keep the code on the screen | The owners can try real emails for free, and nothing is ever sent to an invented or unknown address |
 | **Customers can also sign in with Google**, for now only the owners and invited testers. Replaces "Google sign-in waits" | No new account to remember. Real emails and names come with it, so not everybody yet |
 | **Klopa only sends the order of a table to the staff.** No open table bill, no "paid" button. Guests pay at the cash register of the shop | Simpler, and the shop needs its fiscal cash register anyway |
 | Admin can set a new password for every owner and staff member, and there can be several Admins | Klopa must be able to help every shop. Before, only the owner could do it for the staff |

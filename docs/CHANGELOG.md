@@ -2,6 +2,10 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 48. The first real emails (2026-12-28)
+
+- **Guests:** Whoever signs in with the address of the shared test inbox gets the code in a real email and not on the screen. For invented addresses the code stays on the screen. It works once the owners connect the service Resend.
+
 ## 47. Live orders on a phone (2026-12-28)
 
 - **Business:** On a phone the statuses are one below the other, and you swipe left and right through the orders of each one. The newest is the first on the left. A card has the number, the table (blue), pickup (yellow) or delivery (red), how many dishes, how long the order waits and in how many minutes it is ready.

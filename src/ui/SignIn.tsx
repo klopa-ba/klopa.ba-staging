@@ -69,7 +69,7 @@ function useSteps({ lang, half, now }: Box & { /** Opens the last step at once. 
       }}>
         <p>{fill(t("login.codeText"), { n: step.email })}</p>
         <input type="hidden" name="email" value={step.email} />
-        <Field label={t("login.code")} name="code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus hint={step.code && fill(t("login.onScreen"), { n: step.code })} />
+        <Field label={t("login.code")} name="code" inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus hint={step.code ? fill(t("login.onScreen"), { n: step.code }) : t("login.sent")} />
       </Form>
     </Modal>
   ) : step.at === "last" ? (

@@ -24,7 +24,7 @@
 - Everybody can send the form for a new shop. It creates no account and no shop. One visitor can send 10 in 10 minutes, all together 60, and at most 200 can wait. A hidden field stops simple spam programs.
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
-- Customers sign in with an email and a code of 6 digits. It is valid for 10 minutes and 5 tries, works once, and is saved only as a hash. Accounts of staff and Admin cannot be opened with a code. **On the test site the code is shown on the screen**, so it does not prove who owns the email. This must end before real customers (`CODE_ON_SCREEN`).
+- Customers sign in with an email and a code of 6 digits. It is valid for 10 minutes and 5 tries, works once, and is saved only as a hash. Accounts of staff and Admin cannot be opened with a code. **On the test site the code is shown on the screen**, so it does not prove who owns the email. This must end before real customers (`CODE_ON_SCREEN`). Only the address of the shared test inbox gets the code by email (`src/server/mail.ts`), and then it is never on the screen, also when the email fails. At most 15 emails go out in 10 minutes. The log never shows the address, the text or the key.
 - Customers can also sign in with Google (`src/server/google.ts`). Google must confirm the email. The sign-in works once and only in the browser that started it, and returns only to our own pages. Accounts of staff and Admin, and accounts that are turned off, are refused.
 - **An account that has used Google cannot be opened with the code** while codes are on the screen. The first Google sign-in ends all other sessions of that account, because somebody else may have opened it with a code before. What was saved in the profile until then stays.
 - With Google, real names and emails come into the database. We save no picture and no Google tokens.
@@ -51,7 +51,7 @@
 
 ## Not done yet
 
-- **Emails.** Until they work, the sign-in of customers is only good for invented data.
+- **Emails to everybody.** They need our own domain. Until then, the sign-in of customers is only good for invented data.
 - **Deleting an own customer account.** Needed before real customers.
 - **The certificate of the online database.** The connection is encrypted, but we do not check yet that Supabase is on the other side. Needed before real guests.
 - **Worker PINs.** They can wait, as the owners decided. Until then the activity of a shared tablet shows only the account, not the person.

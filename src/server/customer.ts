@@ -1,38 +1,46 @@
 import "server-only";
 import { APIError } from "better-auth/api";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { sql } from "kysely";
 import type { z } from "zod";
+import { inboxOf } from "@/config/email";
 import { CODE_ON_SCREEN } from "@/config/sign-in";
 import { phoneKey } from "@/core/bookings";
 import type { checkCode, details, firstDetails, heart } from "@/core/customer";
 import { systemDb } from "@/db";
+import { fill, isLang, LANG_COOKIE, translator } from "@/i18n/texts";
 import { isStaff, usesGoogle } from "./account-kind";
 import { NotAllowed, Refused } from "./accounts";
 import { auth } from "./auth";
 import { allowed, visitorAddress } from "./limits";
 import { adoptCards } from "./loyalty";
+import { sendMail } from "./mail";
 import { markMessagesRead } from "./messages";
 
 /* Sign-in and profile of a customer. Customers have no rights in the database, so every function here works only with the id
    of the person who is signed in (getCustomer in access.ts). Staff and Admin accounts cannot be opened this way. */
 
-/** While codes are shown on the screen they prove nothing, so an account that uses Google opens only with Google. */
+/** A code on the screen proves nothing, so an account that uses Google opens only with Google. */
 async function mayUseCode(email: string) {
   if (await isStaff(email)) throw new Refused("login.staff");
-  if (CODE_ON_SCREEN && (await usesGoogle(email))) throw new Refused("login.useGoogle");
+  if (CODE_ON_SCREEN && !inboxOf(email) && (await usesGoogle(email))) throw new Refused("login.useGoogle");
 }
 const tooMany = async (what: string, email: string) => {
   const address = await visitorAddress();
   return !(await allowed(`${what}:${address}`, 30)) || !(await allowed(`${what}:${email}`, 8));
 };
 
-/** Makes a code for this address. It is valid for 10 minutes and 5 tries. Gives it back only while we send no emails. */
+/** Makes a code for this address. It is valid for 10 minutes and 5 tries. It goes to the shared test inbox, or comes back for the screen, but never both. */
 export async function askForCode(email: string): Promise<string | undefined> {
   if (await tooMany("mail", email)) throw new Refused("error.tooMany");
   await mayUseCode(email);
   const code = await auth().api.createVerificationOTP({ body: { email, type: "sign-in" } });
-  return CODE_ON_SCREEN ? code : undefined;
+  if (!inboxOf(email)) {
+    if (CODE_ON_SCREEN) return code;
+    throw new Refused("login.notSent"); // without our own domain only the shared inbox gets emails
+  }
+  const chosen = (await cookies()).get(LANG_COOKIE)?.value, t = translator(isLang(chosen) ? chosen : "bs");
+  if (!(await sendMail({ subject: fill(t("mail.codeSubject"), { n: code }), big: code, text: [fill(t("mail.codeFor"), { n: email }), t("mail.codeValid"), t("mail.codeIgnore")] }))) throw new Refused("login.notSent");
 }
 
 /** The right code signs in. Somebody new gets an account, and then fills in the name and phone. */

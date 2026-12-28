@@ -73,7 +73,7 @@ const LINES: Line[] = [
   ["C-RESERVE-7", 3, "Otkazivanje rezervacije", "Cancel a reservation", "done", "done"],
   ["C-RESERVE-8", 3, "Ograničenja", "Limits", "done", "done"],
   ["C-ACCOUNT-1", 5, "Prijava preko Googlea", "Sign in with Google", "part", "done", ["Napravljeno, ali još nije isprobano s pravim Google računom. Dugme se vidi tek kad se ključ upiše u Vercel.", "Built, but not yet tried with a real Google account. The button appears only when the key is in Vercel."]],
-  ["C-ACCOUNT-2", 5, "Prijava kodom iz emaila", "Sign in with an email code", "part", "done", ["Kao u prototipu, kod se vidi na ekranu. Pravi email dolazi kad imamo svoju domenu i servis za email.", "As in the prototype, the code is shown on the screen. Real emails come when we have our own domain and an email service."]],
+  ["C-ACCOUNT-2", 5, "Prijava kodom iz emaila", "Sign in with an email code", "part", "done", ["Kod stiže emailom samo u zajednički test inbox. Za ostale adrese se vidi na ekranu, dok nemamo svoju domenu.", "The code arrives by email only in the shared test inbox. For other addresses it is on the screen until we have our own domain."]],
   ["C-ACCOUNT-3", 5, "Prva prijava", "First sign-in", "done", "done"],
   ["C-ACCOUNT-4", 5, "Odjava", "Sign out", "done", "done"],
   ["C-ACCOUNT-5", 5, "Profil", "Profile", "done", "done"],

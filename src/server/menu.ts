@@ -57,7 +57,7 @@ export const getCover = (me: string, branch: string) => asMember(me, (db) => rea
 export const getPublicShop = (slug: string, chosen?: string) =>
   asVisitor(async (db) => {
     const shop = await db.selectFrom("branches as b").innerJoin("cities as c", "c.id", "b.city_id")
-      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "b.languages", "b.accepting", "b.paused", "b.prep_minutes", "b.city_id", "c.name as city"])
+      .select(["b.id", "b.slug", "b.name", "b.description_bs", "b.description_en", "b.address", "b.phone", "b.instagram", "b.facebook", "b.logo_text", "b.color", "b.cover_color", "b.art", "b.listed", "b.languages", "b.accepting", "b.paused", "b.prep_minutes", "b.city_id", "c.name as city"])
       .where("b.slug", "=", slug).executeTakeFirst();
     if (!shop) return null;
     const translated = (await sql<{ ok: boolean }>`select private.has_function(${shop.id}, 'languages') as ok`.execute(db)).rows[0].ok; // guests see the languages only while the shop has them

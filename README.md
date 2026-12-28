@@ -14,11 +14,11 @@ This is the **test version**. It works like a real product, with accounts and a 
 
 | Update | Date | What changed |
 |---|---|---|
+| 52 | 2026-12-28 | [New shop: Zlatna Kasika](docs/CHANGELOG.md#52-new-shop-zlatna-kasika-2026-12-28) |
 | 51 | 2026-12-28 | [Newsletter](docs/CHANGELOG.md#51-newsletter-2026-12-28) |
 | 50 | 2026-12-28 | [Forgotten password](docs/CHANGELOG.md#50-forgotten-password-2026-12-28) |
 | 49 | 2026-12-28 | [Emails about orders and reservations](docs/CHANGELOG.md#49-emails-about-orders-and-reservations-2026-12-28) |
 | 48 | 2026-12-28 | [The first real emails](docs/CHANGELOG.md#48-the-first-real-emails-2026-12-28) |
-| 47 | 2026-12-28 | [Live orders on a phone](docs/CHANGELOG.md#47-live-orders-on-a-phone-2026-12-28) |
 
 All updates: [change log](docs/CHANGELOG.md).
 

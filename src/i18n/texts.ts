@@ -490,6 +490,7 @@ export const TEXTS = {
   "error.labels": ["Oznaka ne odgovara alergenima, npr. vegansko uz mlijeko.", "A label does not fit the allergens, such as vegan with milk."],
   "error.photo": ["Ovu sliku ne možemo otvoriti. Pokušajte s drugom, npr. JPG.", "We cannot open this picture. Try another one, such as JPG."],
   "error.address": ["Upišite adresu.", "Enter an address."],
+  "error.social": ["Upišite samo ime stranice ili zalijepite njen link.", "Enter only the name of the page or paste its link."],
   "error.phone": ["Upišite broj telefona, npr. 035 555 101.", "Enter a phone number, such as 035 555 101."],
   "error.hours": ["Svaki radni dan treba početak i kraj, i ne smiju biti isti.", "Every open day needs a start and an end, and they must differ."],
   "error.day": ["Izaberite datum.", "Choose a date."],

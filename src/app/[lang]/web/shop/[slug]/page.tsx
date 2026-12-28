@@ -71,6 +71,7 @@ async function Shop({ lang, params }: Props & { lang: Lang }) {
               {(takesOrders(shop) || reviews.rating.n > 0) && <Stars lang={lang} rating={reviews.rating} />}
               <span><Icon name="pin" />{shop.address}, {shop.city}</span>
               <span><Icon name="phone" /><a href={`tel:${phone}`}>{shop.phone}</a></span>
+              {([["Instagram", shop.instagram], ["Facebook", shop.facebook]] as const).map(([site, name]) => name && <span key={site}><Icon name="link" /><a href={`https://www.${site.toLowerCase()}.com/${name}`} target="_blank" rel="noopener nofollow">{site}</a></span>)}
               {shop.hours.length > 0 && <span><Icon name="clock" />{today ? `${t("venue.today")} ${today.opens}–${today.closes}` : t("venue.closedToday")}</span>}
             </div>
             {online && (

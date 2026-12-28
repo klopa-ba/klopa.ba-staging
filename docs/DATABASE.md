@@ -49,7 +49,7 @@ A dish has a name and description in Bosnian and English, a price, allergens and
 
 A photo has a small and a large version. A new photo gets a new id. It is deleted together with its dish or shop.
 
-One business can have several branches. Test data: "Test Roma d.o.o." owns Pizzeria Roma and Kafe Panonika.
+One business can have several branches. Test data: "Test Roma d.o.o." owns Pizzeria Roma, Kafe Panonika and Zlatna Kasika. The last one comes from `supabase/seed-zlatna-kasika.sql`, once, and is not in the tests that count the first 5 shops.
 
 | Shop status | Meaning |
 |---|---|

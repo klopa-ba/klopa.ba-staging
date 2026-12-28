@@ -46,7 +46,7 @@ export const saveCompany = (me: string, d: z.output<typeof companyData>) =>
     const { rows } = await sql<{ ok: boolean }>`select private.set_shop_look(${d.branch}, ${d.city}, ${d.logo}, ${d.color}, ${d.cover_color}) as ok`.execute(tx);
     if (!rows[0]?.ok) throw new NotAllowed();
     if (before && before.city_id !== d.city) await tx.deleteFrom("delivery_maps").where("branch_id", "=", d.branch).execute(); // the old zones are in another town
-    await tx.updateTable("branches").set({ name: d.name, address: d.address, phone: d.phone, description_bs: d.description_bs, description_en: d.description_en }).where("id", "=", d.branch).execute();
+    await tx.updateTable("branches").set({ name: d.name, address: d.address, phone: d.phone, description_bs: d.description_bs, description_en: d.description_en, instagram: d.instagram, facebook: d.facebook }).where("id", "=", d.branch).execute();
     await tx.deleteFrom("branch_types").where("branch_id", "=", d.branch).where("type_id", "not in", d.types).execute();
     await tx.insertInto("branch_types").values(d.types.map((type_id) => ({ branch_id: d.branch, type_id }))).onConflict((c) => c.doNothing()).execute();
     const contact = { person: d.person, email: d.email, company: d.firm, address: d.bill_address, jib: d.jib, vat_no: d.vat_no };

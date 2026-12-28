@@ -23,6 +23,7 @@ All from 21 December 2026.
 | Staging copies the functions **and the look** of the prototype. A difference must have a reason in the list of progress | The first staging pages looked different, and the prototype had already been agreed |
 | One list of progress for all functions, with function and look apart | Nothing of the prototype may be forgotten |
 | Vercel's free plan, on the personal account of one owner. The GitHub project stays public | Staging must cost nothing. An organisation's private project needs a paid plan |
+| Instagram and Facebook of a shop have their own fields. In descriptions and messages they are still not allowed | Guests find them beside the phone number, and texts stay free of advertising. Only the name of the page is saved, so the link cannot lead to another site |
 | Only invented people, names and phone numbers | The site is public and there is no legal advice yet |
 | Size of staging: 5 shops, 10 staff, 20 customers. Later 100 shops, 300 staff, 1000 customers | Small now, growing with migrations and without a rebuild |
 | A call for a waiter or the bill is finished when somebody takes it (the prototype has a second tap "Done") | The owners asked for it: one tap is enough. Only food goes through the steps |

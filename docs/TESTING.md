@@ -8,6 +8,7 @@ Each test file has one database open at a time. `tests/setup.ts` closes the one 
 |---|---|
 | `tests/access.test.ts` | The right portal opens for each address. The test password works. Every text has two languages |
 | `tests/password.test.ts` | Forgotten password of owners, staff and customers: only with a confirmed email, codes work once, nobody finds out which usernames exist, and Admin and Google accounts stay closed |
+| `tests/zlatna-kasika.test.ts` | The menu of Zlatna Kasika: number of dishes, sizes and their prices, flavours, sauces. Links to Instagram and Facebook cannot lead elsewhere |
 | `tests/newsletter.test.ts` | The newsletter: only for who agreed, once, not over the limit of a day, continues after a failure, and stops with the link. Only Admin sends it |
 | `tests/permissions.test.ts` | Real PostgreSQL refuses what visitors may not see or change |
 | `tests/shop-isolation.test.ts` | **Shop A cannot reach shop B.** Who sees which shops and accounts, and who may give roles |

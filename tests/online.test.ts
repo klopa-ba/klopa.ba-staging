@@ -33,7 +33,7 @@ describe("the online database", () => {
 
   test("the first time adds tables, shops, staff and Admin", async () => {
     await prepareOnline(db, ADMIN);
-    expect([await count("branches"), await count("users"), await count("platform_admins")]).toEqual([5, 11, 1]);
+    expect([await count("branches"), await count("users"), await count("platform_admins")]).toEqual([6, 11, 1]);
   });
 
   test("the public test password opens no account", async () => {

@@ -238,6 +238,8 @@ export interface Branches {
   prep_minutes: Generated<number>;
   paused: Generated<string[]>;
   accepting: Generated<boolean>;
+  instagram: Generated<string>;
+  facebook: Generated<string>;
 }
 
 export interface BusinessBilling {

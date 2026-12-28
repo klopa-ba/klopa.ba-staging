@@ -7,6 +7,16 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-28",
+    title: ["Novi objekat: Zlatna Kasika", "New shop: Zlatna Kasika"],
+    items: [
+      { area: "web", bs: "Restoran Zlatna Kasika u Tuzli je na početnoj stranici, s menijem od 25 kategorija i 277 artikala na bosanskom i engleskom. Pizza, ćevapi, voda i točeno pivo imaju veličine, a čaj, cappuccino i palačinci izbor okusa ili punjenja.", en: "The restaurant Zlatna Kasika in Tuzla is on the home page, with a menu of 25 categories and 277 items in Bosnian and English. Pizza, ćevapi, water and draught beer have sizes, and tea, cappuccino and pancakes a choice of flavour or filling." },
+      { area: "business", bs: "Zlatna Kasika pripada firmi Test Roma d.o.o., pa je vlasnik te firme odmah vidi među svojim objektima. Zasad ima samo digitalni meni, bez radnog vremena i alergena.", en: "Zlatna Kasika belongs to Test Roma d.o.o., so the owner of that company sees it at once among the shops. For now it has only the digital menu, without opening hours and allergens." },
+      { area: "business", bs: "U postavkama svaki objekat može upisati svoj Instagram i Facebook. Gost ih vidi pored telefona.", en: "In the settings every shop can enter its Instagram and Facebook. Guests see them beside the phone number." },
+      { area: "admin", bs: "Admin može promijeniti Instagram i Facebook objekta na stranici s podacima objekta.", en: "Admin can change the Instagram and Facebook of a shop on the page with the data of the shop." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: ["Newsletter", "Newsletter"],
     items: [
       { area: "admin", bs: "Marketing ima novu karticu „Newsletter”. Napišete nacrt na bosanskom, po želji i na engleskom, pošaljete probu u test inbox i onda ga pošaljete svima koji su pristali. Najviše 60 emailova za 24 sata, a ostatak nastavite sutra.", en: "Marketing has a new tab “Newsletter”. You write a draft in Bosnian, and in English if you like, send a test to the test inbox and then send it to everybody who agreed. At most 60 emails in 24 hours, and you continue the rest tomorrow." },

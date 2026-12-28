@@ -90,6 +90,12 @@ export const seedMarketing = async (db: Db) => {
   const missing = (await db.query("select 1 where exists (select 1 from branches where slug = 'pizzeria-roma' and id::text like '00000000-0000-4000-8000-%') and not exists (select 1 from ad_campaigns)")).rows.length;
   if (missing) await run(db, "seed-marketing.sql");
 };
+/** A shop that the owners sent on 28 December 2026. Not part of `seed`, because most tests count the first 5 shops. A shop is never deleted, so it does not come back. */
+export const seedKasika = async (db: Db) => {
+  const missing = (await db.query("select 1 where exists (select 1 from businesses where id = '00000000-0000-4000-8000-000000000001') and not exists (select 1 from branches where slug = 'zlatna-kasika')")).rows.length;
+  if (missing) await run(db, "seed-zlatna-kasika.sql");
+  return missing > 0;
+};
 export async function seed(db: Db) {
   await run(db, "seed.sql");
   await seedMenus(db);

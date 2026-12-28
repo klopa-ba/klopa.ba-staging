@@ -18,7 +18,7 @@ export function Select({ label, hint, children, ...input }: Common & ComponentPr
   return <div className="field"><label htmlFor={id}>{label}</label><select id={id} {...input}>{children}</select>{hint && <small>{hint}</small>}</div>;
 }
 
-type Details = { name: string; address: string; phone: string; description_bs: string; description_en: string };
+type Details = { name: string; address: string; phone: string; description_bs: string; description_en: string; instagram?: string; facebook?: string };
 
 /** What Admin fills in for a new shop, and the shop changes later. */
 export function DetailFields({ lang, shop }: { lang: Lang; shop?: Details }) {
@@ -30,6 +30,7 @@ export function DetailFields({ lang, shop }: { lang: Lang; shop?: Details }) {
         <Field label={t("shop.phone")} name="phone" type="tel" defaultValue={shop?.phone} maxLength={20} />
       </div>
       <Field label={t("shop.address")} name="address" defaultValue={shop?.address} minLength={4} maxLength={100} />
+      {shop?.instagram !== undefined && <div className="field-row"><Field label="Instagram" name="instagram" defaultValue={shop.instagram} maxLength={120} required={false} autoComplete="off" /><Field label="Facebook" name="facebook" defaultValue={shop.facebook} maxLength={120} required={false} autoComplete="off" /></div>}
       <TextField label={t("shop.description_bs")} name="description_bs" defaultValue={shop?.description_bs} maxLength={300} />
       <TextField label={t("shop.description_en")} name="description_en" defaultValue={shop?.description_en} maxLength={300} />
     </>

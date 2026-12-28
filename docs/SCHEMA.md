@@ -319,6 +319,8 @@ Who may do what: everybody reads types of active shops (SELECT, anon, authentica
 | `prep_minutes` | integer | no | CHECK (((prep_minutes >= 5) AND (prep_minutes <= 120))) | Usual preparation time. Counts only for shops that take orders. |
 | `paused` | text[] | no | CHECK ((paused <@ ARRAY['reservations'::text, 'tables'::text, 'pickup'::text, 'delivery'::text])) | Services that the shop stopped for now. They stay published. |
 | `accepting` | boolean | no |  | False: no new orders at all, for example because the kitchen closed early. Reservations go on. |
+| `instagram` | text | no | CHECK ((instagram ~ '^[A-Za-z0-9._-]{0,60}$'::text)) | Name of the page, without @ and without the address. Empty: not shown. |
+| `facebook` | text | no | CHECK ((facebook ~ '^[A-Za-z0-9._-]{0,60}$'::text)) | Name of the page, without the address. Empty: not shown. |
 
 Who may do what: admin adds shops (INSERT, app_member); everybody reads active shops (SELECT, anon, authenticated); manager changes shop details (UPDATE, app_member); members read their shops (SELECT, app_member).
 

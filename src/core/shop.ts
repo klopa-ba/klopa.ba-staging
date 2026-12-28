@@ -12,9 +12,11 @@ const details = {
   description_bs: text(0, 300),
   description_en: text(0, 300),
 };
+/** The name of a page on Instagram or Facebook. A copied link becomes the name. Empty: none. */
+const social = z.string().trim().transform((x) => x.replace(/^(https?:\/\/)?((www|m)\.)?(instagram|facebook)\.com\//i, "").replace(/[/?#].*$/, "").replace(/^@/, "")).pipe(z.string().regex(/^[A-Za-z0-9._-]{0,60}$/)).optional();
 const onOff = z.string().optional().transform(Boolean);
 
-export const shopDetails = z.object({ branch: z.uuid(), ...details, prep_minutes: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(5).max(120)).optional() });
+export const shopDetails = z.object({ branch: z.uuid(), ...details, instagram: social, facebook: social, prep_minutes: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().min(5).max(120)).optional() });
 const keys = z.array(z.string().regex(/^[a-z0-9_-]{1,40}$/));
 /** By these the guests find the shop on the home page. `foods` is only what is not on the menu. */
 export const shopKinds = z.object({ branch: z.uuid(), types: keys.min(1).max(5), foods: keys.max(60), cuisines: keys.max(30), halal: onOff });

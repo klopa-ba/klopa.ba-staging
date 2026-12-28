@@ -68,7 +68,7 @@ This also helps when the phone is lost. If there is another Admin, they set a ne
 
 ## 5. Owners and staff
 
-The 5 test shops and 10 staff accounts are there, but nobody knows their passwords.
+The 6 test shops and 10 staff accounts are there, but nobody knows their passwords.
 
 1. In the Admin portal open **Nalozi**, choose the person and set a password. Tell it by phone or in person.
 2. The owner signs in at the Business address and adds or changes the staff in **Nalozi**.

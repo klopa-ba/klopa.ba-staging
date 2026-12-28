@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { TEXTS, translator, type Lang, type TextKey } from "@/i18n/texts";
 import type { readLog } from "@/server/accounts";
 import { changePasswordAction, confirmCodeAction, signInAction } from "@/server/actions";
@@ -18,7 +19,7 @@ export function SignInPage({ lang, portal }: { lang: Lang; portal: "business" | 
           <Field label={t("sign.username")} name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} />
           <Field label={t("sign.password")} name="password" type="password" autoComplete="current-password" />
         </ActionForm>
-        {portal === "business" && <p className="sm muted">{t("sign.help")}</p>}
+        {portal === "business" && <p><Link className="link" href="/sign-in/forgot">{t("password.forgotAsk")}</Link></p>}
       </section>
     </SmallFrame>
   );

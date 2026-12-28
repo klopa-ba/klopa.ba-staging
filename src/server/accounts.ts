@@ -57,7 +57,12 @@ async function touch(tx: Tx, user: string, change: { disabled?: boolean } = {}) 
   return { username: row.username ?? "", business: row.business_id };
 }
 
-const signOutEverywhere = (tx: Tx, user: string) => tx.deleteFrom("sessions").where("user_id", "=", user).execute();
+export const signOutEverywhere = (tx: Tx, user: string) => tx.deleteFrom("sessions").where("user_id", "=", user).execute();
+/** Also ends waiting codes. Needs all rights. */
+export async function forgetPasswordEmail(tx: Tx, user: string) {
+  await tx.deleteFrom("password_emails").where("user_id", "=", user).execute();
+  await tx.deleteFrom("email_codes").where("user_id", "=", user).execute();
+}
 
 export async function createAccount(me: string, a: z.output<typeof newAccount>) {
   const id = randomUUID(), hash = await hashPassword(a.password);
@@ -76,6 +81,7 @@ export const changeAccess = (me: string, a: z.output<typeof changedAccess>) =>
     await writeLog(tx, me, business, "account_access", { username, role: a.role });
   });
 
+/** Also forgets the email for a forgotten password: the account may now belong to another person, and the one before must not get in. */
 export async function setPassword(me: string, a: z.output<typeof newPassword>) {
   const hash = await hashPassword(a.password);
   await asMember(me, async (tx) => {
@@ -83,6 +89,7 @@ export async function setPassword(me: string, a: z.output<typeof newPassword>) {
     await asSystem(tx, async () => {
       await tx.updateTable("credentials").set({ password: hash, updated_at: new Date() }).where("user_id", "=", a.user).where("provider_id", "=", "credential").execute();
       await signOutEverywhere(tx, a.user);
+      await forgetPasswordEmail(tx, a.user);
     });
     await writeLog(tx, me, business, "account_password", { username });
   });

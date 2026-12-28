@@ -94,7 +94,7 @@ If Google says `redirect_uri_mismatch`, the address in step 2 is not the same as
 
 ## 8. Emails to the shared test inbox
 
-Not required. Without these settings no email is sent. Guests get one email when an order is accepted (the receipt) or refused, and the answer to a reservation. Sign-in codes stay on the screen.
+Not required. Without these settings no email is sent. Guests get one email when an order is accepted (the receipt) or refused, and the answer to a reservation. Codes for a forgotten password also come by email. Sign-in codes stay on the screen.
 
 1. Make one Gmail address for testing that both owners can open. Use it for nothing else.
 2. On [resend.com](https://resend.com) create an account **with that Gmail address**. Without our own domain, Resend sends only to the address of the account.

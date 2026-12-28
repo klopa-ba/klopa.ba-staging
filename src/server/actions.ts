@@ -6,13 +6,13 @@ import { z } from "zod";
 import { portalFor } from "@/config/portals";
 import { contactNew, contactStep, contactTake } from "@/core/contacts";
 import { companyData, customerBlock, filterSwitch, listEntry, listItem, listMove, listSwitch, note, platformRules, platformSwitch, reminder, requestRefusal, servicesPublished, servicesRequest, applicationRefusal } from "@/core/admin-input";
-import { adminPassword, changedAccess, newAccount, newAdmin, newPassword, password, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
+import { adminPassword, changedAccess, emailCode, forgotName, newAccount, newAdmin, newPassword, password, passwordEmail, resetByName, switchedAccount, switchedAdmin, type ActionResult } from "@/core/accounts";
 import { approval, blockedTime, bookingRef, bookingRules, chosenTables, guestBooking, pause, phoneBlock, refusal, staffBooking, visit } from "@/core/bookings";
 import { agreedPrices, companyBilling, companyName, ownerName, freePeriod, functionSwitch, invoiceLine, invoiceLineOff, invoiceMonth, invoicePaid, invoiceRef, klopaCompany, planAnswer, planAsk, planChange, priceList, vatSwitch } from "@/core/billing-input";
 import { category, dailyDish, dish, optionGroup } from "@/core/menu-input";
 import { codeCheck, codePlace, codeRef, promoCode, shopNotice } from "@/core/code-input";
 import type { Deal } from "@/core/codes";
-import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers, myPhoto } from "@/core/customer";
+import { askCode, checkCode, details, firstDetails, googleStart, heart, myOffers, myPassword, myPhoto, resetByEmail, signInPassword } from "@/core/customer";
 import { accepting, cashClose, cashDay, changedTable, guestCall, guestOrder, lateLimit, myOrder, newTables, orderAccept, orderFail, orderFix, orderNote, orderRef, orderReject, orderStep, outcomeFix, onlineOrder, qrRules, screens, sound, staffOrder, tableRef, timedSwitch, unpaid, workflow } from "@/core/order-input";
 import { address, addressRef, driverName, failedDelivery, zoneMap, zonePrices, zoneSwitch } from "@/core/delivery-input";
 import { alertCheck, cardFix, cardSet, handStamp, lineUndo, loyaltyRules, myCardRef, newCard, workerPhone } from "@/core/loyalty-input";
@@ -64,6 +64,8 @@ import { markShopSeen } from "./shop-news";
 import { saveRules, switchFilter, switchSetting } from "./settings";
 import { addSuggestion, changeSuggestion, commentSuggestion, deleteSuggestion, markSuggestionSeen, sendSuggestion } from "./suggestions";
 import { addTables, changeTable, deleteTable, newCode } from "./tables";
+import { askCustomerCode, askPasswordEmail, askStaffCode, confirmPasswordEmail, removePasswordEmail, resetCustomerPassword, resetStaffPassword, saveMyPassword, signInWithPassword } from "./password";
+import { usesGoogle } from "./account-kind";
 import { changeOwnPassword, confirmCode, signIn, signOut, startProtection } from "./sign-in";
 
 /* Everything here can be called by anybody from the internet. So each action checks the person and the input itself. */
@@ -114,6 +116,26 @@ export async function changePasswordAction(_: ActionResult, data: FormData): Pro
   if (!next.success) return { error: "error.newPassword" };
   const result = await changeOwnPassword(me, "roles" in me ? me.roles[0].business_id : null, text(data, "current"), next.data);
   return "error" in result ? result : { done: true };
+}
+
+// Forgotten password of owners and staff. Only in the Business portal: an Admin gets a new password from another Admin.
+const atWork = async () => ((await portal()) === "business" ? getMember() : null);
+export const askPasswordEmailAction = async (_: ActionResult, data: FormData) => run(await atWork(), passwordEmail, data, askPasswordEmail);
+export async function confirmPasswordEmailAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await atWork();
+  return run(me, emailCode, data, (id, d) => confirmPasswordEmail(id, me!.roles[0].business_id, d));
+}
+export async function removePasswordEmailAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await atWork();
+  return run(me, z.object({}), data, (id) => removePasswordEmail(id, me!.roles[0].business_id));
+}
+export async function forgotPasswordAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  if ((await portal()) !== "business") return { error: "error.notAllowed" };
+  return run({ id: "" }, forgotName, data, (_me, d) => askStaffCode(d));
+}
+export async function resetPasswordAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  if ((await portal()) !== "business") return { error: "error.notAllowed" };
+  return run({ id: "" }, resetByName, data, (_me, d) => resetStaffPassword(d));
 }
 
 const FIELD_ERRORS: Record<string, TextKey> = {
@@ -279,11 +301,12 @@ export async function callFromTableAction(_: ActionResult, data: FormData): Prom
 }
 
 // Customers with an account. Only on the guest website: Business and Admin have their own sign-in.
-type Code = ActionResult & { code?: string };
+type Code = ActionResult & { code?: string; /** This account has a password, so there is no code. */ password?: boolean };
 export async function askCodeAction(_: ActionResult, data: FormData): Promise<Code> {
   if ((await portal()) !== "web") return { error: "error.notAllowed" };
   let more = {};
   const result = await run({ id: "" }, askCode, data, async (_me, d) => { more = { code: await askForCode(d.email) }; });
+  if (result.error === "login.usePassword") return { password: true };
   return { ...result, ...more };
 }
 type SignedIn = ActionResult & { person?: { id: string; name: string; ready: boolean } };
@@ -291,6 +314,22 @@ export async function checkCodeAction(_: ActionResult, data: FormData): Promise<
   if ((await portal()) !== "web") return { error: "error.notAllowed" };
   let more = {};
   const result = await run({ id: "" }, checkCode, data, async (_me, d) => { more = { person: await signInWithCode(d) }; });
+  return { ...result, ...more };
+}
+export async function passwordSignInAction(_: ActionResult, data: FormData): Promise<SignedIn> {
+  if ((await portal()) !== "web") return { error: "error.notAllowed" };
+  let more = {};
+  const result = await run({ id: "" }, signInPassword, data, async (_me, d) => { more = { person: await signInWithPassword(d) }; });
+  return { ...result, ...more };
+}
+export async function forgotMyPasswordAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  if ((await portal()) !== "web") return { error: "error.notAllowed" };
+  return run({ id: "" }, askCode, data, (_me, d) => askCustomerCode(d.email));
+}
+export async function resetMyPasswordAction(_: ActionResult, data: FormData): Promise<SignedIn> {
+  if ((await portal()) !== "web") return { error: "error.notAllowed" };
+  let more = {};
+  const result = await run({ id: "" }, resetByEmail, data, async (_me, d) => { more = { person: await resetCustomerPassword(d) }; });
   return { ...result, ...more };
 }
 /** The browser then goes to `url`, the sign-in page of Google. */
@@ -301,7 +340,17 @@ export async function startGoogleAction(_: ActionResult, data: FormData): Promis
   return { ...result, ...more };
 }
 const customer = getReadyCustomer;
-export const firstDetailsAction = async (_: ActionResult, data: FormData) => run(await getCustomer(), firstDetails, data, saveFirstDetails);
+export async function firstDetailsAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await getCustomer();
+  return run(me, firstDetails, data, async (id, { password: chosen, ...d }) => {
+    await saveFirstDetails(id, d);
+    if (chosen && !me!.ready && !(await usesGoogle(me!.email))) await saveMyPassword(me!, { current: "", password: chosen });
+  });
+}
+export async function saveMyPasswordAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  const me = await customer();
+  return run(me, myPassword, data, (_id, d) => saveMyPassword(me!, d));
+}
 export const saveMyDetailsAction = async (_: ActionResult, data: FormData) => run(await customer(), details, data, saveMyDetails);
 export const saveMyPhotoAction = async (_: ActionResult, data: FormData) => run(await customer(), myPhoto, data, saveMyPhoto);
 export const saveMyOffersAction = async (_: ActionResult, data: FormData) => run(await customer(), myOffers, data, saveMyOffers);

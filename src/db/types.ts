@@ -419,6 +419,15 @@ export interface Dishes {
   parts: Generated<unknown>;
 }
 
+export interface EmailCodes {
+  user_id: string;
+  use: string;
+  email: string;
+  hash: string;
+  tries: Generated<number>;
+  until: Timestamp;
+}
+
 export interface FavouriteAlertReceivers {
   alert_id: string;
   user_id: string;
@@ -802,6 +811,12 @@ export interface Packages {
   position: number;
 }
 
+export interface PasswordEmails {
+  user_id: string;
+  email: string;
+  confirmed_at: GeneratedTimestamp;
+}
+
 export interface PhoneBlocks {
   id: Generated<string>;
   branch_id: string | null;
@@ -1145,6 +1160,7 @@ export interface Database {
   delivery_zones: DeliveryZones;
   dish_prices: DishPrices;
   dishes: Dishes;
+  email_codes: EmailCodes;
   favourite_alert_receivers: FavouriteAlertReceivers;
   favourite_alerts: FavouriteAlerts;
   favourites: Favourites;
@@ -1178,6 +1194,7 @@ export interface Database {
   order_rules: OrderRules;
   orders: Orders;
   packages: Packages;
+  password_emails: PasswordEmails;
   phone_blocks: PhoneBlocks;
   photos: Photos;
   plan_requests: PlanRequests;

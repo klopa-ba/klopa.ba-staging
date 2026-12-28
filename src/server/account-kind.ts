@@ -8,6 +8,9 @@ export async function isStaff(email: string, id?: string) {
   return users.some((u) => u.disabled || u.member || u.admin);
 }
 
+const signsInWith = async (way: "google" | "credential", email: string) =>
+  Boolean(await systemDb().selectFrom("credentials as c").innerJoin("users as u", "u.id", "c.user_id").select("c.id").where("c.provider_id", "=", way).where("u.email", "=", email).executeTakeFirst());
 /** Has this person ever signed in with Google? */
-export const usesGoogle = async (email: string) =>
-  Boolean(await systemDb().selectFrom("credentials as c").innerJoin("users as u", "u.id", "c.user_id").select("c.id").where("c.provider_id", "=", "google").where("u.email", "=", email).executeTakeFirst());
+export const usesGoogle = (email: string) => signsInWith("google", email);
+/** Has this customer chosen a password? */
+export const usesPassword = (email: string) => signsInWith("credential", email);

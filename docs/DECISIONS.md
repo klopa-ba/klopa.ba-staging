@@ -58,7 +58,9 @@ All from 21 December 2026.
 | Kysely with plain SQL migrations, not the Supabase library | Not tied to Supabase, and the SQL is readable |
 | Permissions in the server **and** in PostgreSQL (row-level security) | One mistake in the code does not open another shop's data |
 | Better Auth in our own database. Its own web addresses stay closed | Free, and accounts move with us. Only our actions sign people in, with our limits |
-| Staff have a username, no email. The owner sets a new password | We send no email yet, and staff often share a device |
+| Staff have a username, and may add an email for a forgotten password. Several accounts may have the same one, also the one of a customer. The owner can still set a new password | Staff often share a device, and one person may have several accounts |
+| Customers may choose a password, but nobody must. Whoever has one no longer signs in with the code on the screen | Decision of the owners. Testing stays easy, and an account can be protected |
+| No forgotten password for Admin | An Admin reaches every shop. Another Admin sets the password, or Vercel |
 | Admin needs a second check (authenticator app) online | This account reaches every shop |
 | A new shop applies without an account. Admin calls, makes the shop and tells the owner the sign-in details | No email service yet, and no spam accounts |
 | Photos are in the database, made small on the phone | No extra service or key. Move them to file storage before about 500 photos (Supabase's free plan has 500 MB) |

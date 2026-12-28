@@ -565,6 +565,19 @@ Who may do what: staff read prices (SELECT, app_member).
 
 Who may do what: daily offer only when it is on (SELECT, anon, authenticated); everybody reads dishes of active shops (SELECT, anon, authenticated); manager adds dishes (INSERT, app_member); manager changes dishes (UPDATE, app_member); manager deletes dishes (DELETE, app_member); staff read dishes (SELECT, app_member).
 
+## email_codes
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id, use); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `use` | text | no | PRIMARY KEY (user_id, use); CHECK ((use = ANY (ARRAY['email'::text, 'password'::text]))) |  |
+| `email` | text | no | CHECK (((char_length(email) >= 3) AND (char_length(email) <= 120))) |  |
+| `hash` | text | no |  | Only a scrypt hash. Nobody can read the code from it. |
+| `tries` | integer | no |  |  |
+| `until` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
 ## favourite_alert_receivers
 
 | Column | Type | Can be empty | Rules and links | Note |
@@ -1190,6 +1203,16 @@ Who may do what: drivers move their deliveries (UPDATE, app_member); drivers rea
 | `position` | integer | no |  |  |
 
 Who may do what: admin changes packages (UPDATE, app_member); everybody reads packages (SELECT, anon, app_member, authenticated).
+
+## password_emails
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `user_id` | uuid | no | PRIMARY KEY (user_id); FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |  |
+| `email` | text | no | CHECK (((char_length(email) >= 3) AND (char_length(email) <= 120))) |  |
+| `confirmed_at` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
 
 ## phone_blocks
 

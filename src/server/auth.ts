@@ -13,7 +13,7 @@ import { isStaff } from "./account-kind";
  * Sign-in with the library Better Auth: passwords, sessions and codes from an authenticator app.
  * Its web addresses (/api/auth/…) are not opened on purpose, except the one where Google sends customers back (google.ts).
  * Only our own server actions call it, so nobody can register an account or change an email from outside.
- * Customers sign in with a code for their email address (customer.ts) or with Google. Shops and Admin use a username and password.
+ * Customers sign in with a code for their email address (customer.ts), a password that they chose (password.ts) or Google. Shops and Admin use a username and password.
  */
 function create() {
   const secret = process.env.AUTH_SECRET || (isLocalDb() ? "only-for-the-local-test-database-0123456789" : "");
@@ -40,7 +40,12 @@ function create() {
     databaseHooks: { account: { create: {
       before: async (account) => ({ data: { ...account, accessToken: null, refreshToken: null, idToken: null } }), // we only need to know who it is, so no key to the Google account is kept
       // Somebody else may have opened this account with a code from the screen before. Now only the owner of the Google account stays signed in.
-      after: async (account) => { if (account.providerId === "google") await systemDb().deleteFrom("sessions").where("user_id", "=", account.userId).execute(); },
+      // For the same reason a password from before ends: from now on only Google opens the account.
+      after: async (account) => {
+        if (account.providerId !== "google") return;
+        await systemDb().deleteFrom("credentials").where("user_id", "=", account.userId).where("provider_id", "=", "credential").execute();
+        await systemDb().deleteFrom("sessions").where("user_id", "=", account.userId).execute();
+      },
     } } },
     rateLimit: { enabled: false }, // we count tries ourselves (limits.ts)
     verification: { modelName: "verifications" },

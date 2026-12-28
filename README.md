@@ -14,11 +14,11 @@ This is the **test version**. It works like a real product, with accounts and a 
 
 | Update | Date | What changed |
 |---|---|---|
+| 50 | 2026-12-28 | [Forgotten password](docs/CHANGELOG.md#50-forgotten-password-2026-12-28) |
 | 49 | 2026-12-28 | [Emails about orders and reservations](docs/CHANGELOG.md#49-emails-about-orders-and-reservations-2026-12-28) |
 | 48 | 2026-12-28 | [The first real emails](docs/CHANGELOG.md#48-the-first-real-emails-2026-12-28) |
 | 47 | 2026-12-28 | [Live orders on a phone](docs/CHANGELOG.md#47-live-orders-on-a-phone-2026-12-28) |
 | 46 | 2026-12-26 | [Comments and notifications on suggestions](docs/CHANGELOG.md#46-comments-and-notifications-on-suggestions-2026-12-26) |
-| 45 | 2026-12-25 | [A simpler shop page](docs/CHANGELOG.md#45-a-simpler-shop-page-2026-12-25) |
 
 All updates: [change log](docs/CHANGELOG.md).
 
@@ -82,7 +82,7 @@ Admin shows the last two as well, under **Napredak** and **Promjene**.
 2. **As a guest** you need no account to look around, reserve or order at a table. For pickup and delivery, sign in with an **invented** email. The code appears on the screen.
 3. **For Business and Admin** you need your own account. An owner of a shop makes accounts for staff under **Nalozi**, and an Admin makes accounts for Admins. Please do not share one account: then nobody knows who did what, and notifications do not work.
 
-**Use only invented names, emails and phone numbers.** Anybody who knows a test email can open that account.
+**Use only invented names, emails and phone numbers.** Anybody who knows a test email can open that account, unless it has a password or uses Google.
 
 ## Suggest a change
 

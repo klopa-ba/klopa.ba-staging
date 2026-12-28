@@ -8,7 +8,7 @@ import { phoneKey } from "@/core/bookings";
 import type { checkCode, details, firstDetails, heart } from "@/core/customer";
 import { systemDb } from "@/db";
 import { fill, isLang, LANG_COOKIE, translator } from "@/i18n/texts";
-import { isStaff, usesGoogle } from "./account-kind";
+import { isStaff, usesGoogle, usesPassword } from "./account-kind";
 import { NotAllowed, Refused } from "./accounts";
 import { auth } from "./auth";
 import { allowed, visitorAddress } from "./limits";
@@ -19,10 +19,11 @@ import { markMessagesRead } from "./messages";
 /* Sign-in and profile of a customer. Customers have no rights in the database, so every function here works only with the id
    of the person who is signed in (getCustomer in access.ts). Staff and Admin accounts cannot be opened this way. */
 
-/** A code on the screen proves nothing, so an account that uses Google opens only with Google. */
+/** A code on the screen proves nothing, so an account that uses Google opens only with Google. Whoever chose a password signs in with it (password.ts). */
 async function mayUseCode(email: string) {
   if (await isStaff(email)) throw new Refused("login.staff");
   if (CODE_ON_SCREEN && (await usesGoogle(email))) throw new Refused("login.useGoogle");
+  if (await usesPassword(email)) throw new Refused("login.usePassword");
 }
 const tooMany = async (what: string, email: string) => {
   const address = await visitorAddress();
@@ -60,7 +61,7 @@ async function saving<T>(work: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
-export const saveFirstDetails = (me: string, d: z.output<typeof firstDetails>) =>
+export const saveFirstDetails = (me: string, d: Omit<z.output<typeof firstDetails>, "password">) =>
   saving(() => systemDb().transaction().execute(async (tx) => {
     const done = await tx.insertInto("customers").values({ user_id: me, phone: d.phone, phone_key: phoneKey(d.phone), offers: d.offers }).onConflict((c) => c.column("user_id").doNothing()).executeTakeFirst();
     if (done.numInsertedOrUpdatedRows) await adoptCards(tx, me, phoneKey(d.phone));

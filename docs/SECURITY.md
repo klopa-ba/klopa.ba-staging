@@ -24,7 +24,7 @@
 - Everybody can send the form for a new shop. It creates no account and no shop. One visitor can send 10 in 10 minutes, all together 60, and at most 200 can wait. A hidden field stops simple spam programs.
 - One account can work on several devices. A shared tablet gets its own account.
 - An account that is turned off, or gets a new password from the owner, is signed out everywhere at once. Rights are read again on every request.
-- Customers sign in with an email and a code of 6 digits. It is valid for 10 minutes and 5 tries, works once, and is saved only as a hash. Accounts of staff and Admin cannot be opened with a code. **On the test site the code is shown on the screen**, so it does not prove who owns the email. This must end before real customers (`CODE_ON_SCREEN`). No email is sent for it, also not to the shared test inbox. When the setting is off, the code goes only by email and never to the screen. At most 15 codes and 15 answers go out in 10 minutes. The log never shows the address, the text or the key.
+- Customers sign in with an email and a code of 6 digits. It is valid for 10 minutes and 5 tries, works once, and is saved only as a hash. Accounts of staff and Admin cannot be opened with a code. **On the test site the code is shown on the screen**, so it does not prove who owns the email. This must end before real customers (`CODE_ON_SCREEN`). Until then a password or Google protects an account. No email is sent for it, also not to the shared test inbox. When the setting is off, the code goes only by email and never to the screen. At most 15 codes (for passwords and emails) and 15 answers go out in 10 minutes. The log never shows the address, the text or the key.
 - Customers can also sign in with Google (`src/server/google.ts`). Google must confirm the email. The sign-in works once and only in the browser that started it, and returns only to our own pages. Accounts of staff and Admin, and accounts that are turned off, are refused.
 - The email that a guest writes in a reservation is only for the answer. PostgreSQL does not let the shop read it, and it is deleted 30 days after the visit, when the next reservation is made (`src/server/guest-mail.ts`).
 - **An account that has used Google cannot be opened with the code** while codes are on the screen. The first Google sign-in ends all other sessions of that account, because somebody else may have opened it with a code before. What was saved in the profile until then stays.
@@ -35,6 +35,9 @@
 - Staff and customers stay signed in for 30 days, Admin for 12 hours.
 - Admin also needs a code from an authenticator app. Online, nothing opens before that is set up. On our own computers it can be skipped.
 - After 8 tries for one username, or 60 for all, a device waits 10 minutes. The answer never says whether the username exists.
+- **Forgotten password of owners and staff** (`src/server/password.ts`): they first confirm an email on **Moja lozinka**, with their own password and a code. On the sign-in page the answer is always the same, so nobody finds out which usernames exist. A new password signs out every device and appears in the activity. The owner and Admin cannot read the email. When the owner or Admin sets a new password, the email is forgotten, because the account may now belong to somebody else. An Admin has no such way in, because an Admin reaches every shop.
+- **Customers may choose a password.** Then the code on the screen no longer opens the account. The first password signs out the other devices. The first Google sign-in deletes the password, because somebody else may have chosen it before.
+- A code for a new password or for confirming an email goes only by email, never to the screen. It works once, for 10 minutes and 5 tries, and is saved only as a hash. One account can ask 4 times in 10 minutes.
 - Passwords are stored only as a hash. Nobody can read them, not even Admin.
 
 ## First accounts online
@@ -48,7 +51,7 @@
 
 1. `src/server/access.ts` finds out who asks, on every page and every action.
 2. `asMember` in `src/db` gives that person to PostgreSQL, which shows and changes only what they may.
-3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `account-kind.ts`, `accounts.ts`, `sign-in.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts`, `customer-news.ts` and the addresses in `delivery.ts` for customers.
+3. Passwords and sessions are closed even for that. Only `src/server/auth.ts`, `account-kind.ts`, `accounts.ts`, `sign-in.ts`, `password.ts` and `limits.ts` reach them. `applications.ts`, `guest-bookings.ts` and `guest-orders.ts` also work with all rights, for people without an account, and `customer.ts`, `customer-orders.ts`, `customer-news.ts` and the addresses in `delivery.ts` for customers.
 
 ## Not done yet
 

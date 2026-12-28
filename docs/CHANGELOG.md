@@ -2,6 +2,13 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 50. Forgotten password (2026-12-28)
+
+- **Business:** On the page “My password” owners and staff can add their email and confirm it with a code. If they forget the password, they choose “Forgot your password?” on the sign-in page and get a code for a new one at that email.
+- **Business:** A new password with a code signs out all devices and appears in the activity. When the owner or Klopa sets a new password for somebody, that person confirms their email again.
+- **Guests:** A customer without Google can set a password, at the first sign-in or later in the profile. It is optional. A profile with a password no longer opens with the code on the screen, and the code for a forgotten password comes by email.
+- **Guests:** For now these emails arrive only in the shared test inbox. So a profile with an invented email cannot get a code for a new password.
+
 ## 49. Emails about orders and reservations (2026-12-28)
 
 - **Guests:** When the venue accepts a pickup or delivery order, the guest gets one email as a receipt: the dishes, the expected time and the amount to pay. If the venue declines it, the email gives the reason. Everything else is followed in the app, without more emails.

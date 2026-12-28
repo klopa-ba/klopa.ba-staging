@@ -7,6 +7,16 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-28",
+    title: ["Zaboravljena lozinka", "Forgotten password"],
+    items: [
+      { area: "business", bs: "Vlasnici i osoblje na stranici „Moja lozinka” mogu dodati svoj email i potvrditi ga kodom. Ako zaborave lozinku, na prijavi izaberu „Zaboravljena lozinka?” i na taj email dobiju kod za novu.", en: "On the page “My password” owners and staff can add their email and confirm it with a code. If they forget the password, they choose “Forgot your password?” on the sign-in page and get a code for a new one at that email." },
+      { area: "business", bs: "Nova lozinka preko koda odjavljuje sve uređaje i vidi se u aktivnostima. Kad vlasnik ili Klopa nekome postavi novu lozinku, ta osoba ponovo potvrđuje svoj email.", en: "A new password with a code signs out all devices and appears in the activity. When the owner or Klopa sets a new password for somebody, that person confirms their email again." },
+      { area: "web", bs: "Kupac bez Google računa može postaviti lozinku, pri prvoj prijavi ili kasnije u profilu. Nije obavezna. Profil s lozinkom više se ne otvara kodom s ekrana, a za zaboravljenu lozinku kod stiže emailom.", en: "A customer without Google can set a password, at the first sign-in or later in the profile. It is optional. A profile with a password no longer opens with the code on the screen, and the code for a forgotten password comes by email." },
+      { area: "web", bs: "Zasad ovi emailovi stižu samo u zajednički test inbox. Profil s izmišljenim emailom zato ne može dobiti kod za novu lozinku.", en: "For now these emails arrive only in the shared test inbox. So a profile with an invented email cannot get a code for a new password." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: ["Emailovi o narudžbama i rezervacijama", "Emails about orders and reservations"],
     items: [
       { area: "web", bs: "Kad objekat prihvati narudžbu za preuzimanje ili dostavu, gost dobije jedan email kao potvrdu: jela, očekivano vrijeme i iznos za platiti. Ako je objekat odbije, dobije email s razlogom. Sve ostalo prati u aplikaciji, bez novih emailova.", en: "When the venue accepts a pickup or delivery order, the guest gets one email as a receipt: the dishes, the expected time and the amount to pay. If the venue declines it, the email gives the reason. Everything else is followed in the app, without more emails." },

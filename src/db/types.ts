@@ -360,6 +360,8 @@ export interface Customers {
   seen_at: GeneratedTimestamp;
   created_at: GeneratedTimestamp;
   lang: Generated<string>;
+  news_at: Timestamp | null;
+  news_key: Generated<string>;
 }
 
 export interface DeliveryMaps {
@@ -676,6 +678,25 @@ export interface MutedShops {
   user_id: string;
   branch_id: string;
   at: GeneratedTimestamp;
+}
+
+export interface NewsletterReceivers {
+  newsletter_id: string;
+  user_id: string;
+  sent_at: Timestamp | null;
+  tries: Generated<number>;
+}
+
+export interface Newsletters {
+  id: string;
+  title_bs: string;
+  text_bs: string;
+  title_en: Generated<string>;
+  text_en: Generated<string>;
+  branch_id: string | null;
+  user_id: string;
+  created_at: GeneratedTimestamp;
+  started_at: Timestamp | null;
 }
 
 export interface OpeningHours {
@@ -1187,6 +1208,8 @@ export interface Database {
   message_stock: MessageStock;
   messages: Messages;
   muted_shops: MutedShops;
+  newsletter_receivers: NewsletterReceivers;
+  newsletters: Newsletters;
   opening_hours: OpeningHours;
   option_groups: OptionGroups;
   order_items: OrderItems;

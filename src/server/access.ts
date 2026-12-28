@@ -27,11 +27,11 @@ export const getCustomer = cache(async () => {
   const session = await currentSession();
   if (!session) return null;
   const row = await systemDb().selectFrom("users as u").leftJoin("customers as c", "c.user_id", "u.id")
-    .select(["u.id", "u.name", "u.email", "c.phone", "c.phone_key", "c.offers", "c.photo", "c.seen_at"]).where("u.id", "=", session.user.id).where("u.disabled", "=", false)
+    .select(["u.id", "u.name", "u.email", "c.phone", "c.phone_key", "c.offers", "c.photo", "c.seen_at", "c.news_at"]).where("u.id", "=", session.user.id).where("u.disabled", "=", false)
     .where((e) => e.not(e.exists(e.selectFrom("memberships as m").select("m.user_id").whereRef("m.user_id", "=", "u.id")))).where((e) => e.not(e.exists(e.selectFrom("platform_admins as a").select("a.user_id").whereRef("a.user_id", "=", "u.id")))).executeTakeFirst();
   if (!row) return null;
-  const { id, name, email, phone, phone_key, offers, photo, seen_at } = row;
-  return { id, name, email, ready: phone !== null, /** Only while the name and phone are missing, for the sign-in window. */ half: phone === null ? { email, name } : undefined, phone: phone ?? "", phoneKey: phone_key ?? "", offers: offers ?? false, photo, seenAt: seen_at ?? new Date(0) };
+  const { id, name, email, phone, phone_key, offers, photo, seen_at, news_at } = row;
+  return { id, name, email, ready: phone !== null, /** Only while the name and phone are missing, for the sign-in window. */ half: phone === null ? { email, name } : undefined, phone: phone ?? "", phoneKey: phone_key ?? "", offers: offers ?? false, news: news_at !== null, photo, seenAt: seen_at ?? new Date(0) };
 });
 export type Me = NonNullable<Awaited<ReturnType<typeof getCustomer>>>;
 /** Only with a name and phone. */

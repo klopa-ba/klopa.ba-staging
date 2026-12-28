@@ -61,7 +61,7 @@ async function saving<T>(work: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
-export const saveFirstDetails = (me: string, d: Omit<z.output<typeof firstDetails>, "password">) =>
+export const saveFirstDetails = (me: string, d: Omit<z.output<typeof firstDetails>, "password" | "news">) =>
   saving(() => systemDb().transaction().execute(async (tx) => {
     const done = await tx.insertInto("customers").values({ user_id: me, phone: d.phone, phone_key: phoneKey(d.phone), offers: d.offers }).onConflict((c) => c.column("user_id").doNothing()).executeTakeFirst();
     if (done.numInsertedOrUpdatedRows) await adoptCards(tx, me, phoneKey(d.phone));

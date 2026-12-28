@@ -42,7 +42,7 @@ const paidMessages = (m: Marketing, from: string, to: string, branch?: string) =
 /** Marketing in tabs: results, requests, who stands where, every campaign, protection and prices. */
 export default async function MarketingPage({ params, searchParams }: Props) {
   const me = await requireAdmin(), { lang } = await params, t = translator(lang), query = await searchParams, text = (k: keyof Query) => { const x = query[k]; return typeof x === "string" ? x.trim().slice(0, 80) : ""; };
-  const tab: MarketingTab = MARKETING_TABS.find(([k]) => k === query.tab && k !== "messages")?.[0] ?? "home", days = DAYS.find((d) => d === Number(query.days)) ?? 30, m = await readMarketing(me.id, days), today = rules.dayOf(m.now);
+  const tab: MarketingTab = MARKETING_TABS.find(([k]) => k === query.tab && k !== "messages" && k !== "newsletter")?.[0] ?? "home", days = DAYS.find((d) => d === Number(query.days)) ?? 30, m = await readMarketing(me.id, days), today = rules.dayOf(m.now);
   const town = m.towns.find((x) => x.id === query.town)?.id ?? m.towns[0]?.id ?? "", day = /^\d{4}-\d{2}-\d{2}$/.test(text("day")) && text("day") > today && text("day") <= dayPlus(today, 2 * rules.MOST_DAYS) ? text("day") : today;
   const waiting = { asks: m.campaigns.filter((c) => c.status === "pending").length, tries: m.attempts.filter((a) => a.status === "open").length };
   return (

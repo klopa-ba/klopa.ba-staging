@@ -2,6 +2,12 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 51. Newsletter (2026-12-28)
+
+- **Admin:** Marketing has a new tab “Newsletter”. You write a draft in Bosnian, and in English if you like, send a test to the test inbox and then send it to everybody who agreed. At most 60 emails in 24 hours, and you continue the rest tomorrow.
+- **Guests:** A customer can switch on the Klopa newsletter at the first sign-in or in the profile. Nobody is switched on in advance. It is separate from the offers of shops inside the app.
+- **Guests:** Every newsletter has a link to unsubscribe, which works without signing in. For now it arrives only in the shared test inbox.
+
 ## 50. Forgotten password (2026-12-28)
 
 - **Business:** On the page “My password” owners and staff can add their email and confirm it with a code. If they forget the password, they choose “Forgot your password?” on the sign-in page and get a code for a new one at that email.

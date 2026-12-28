@@ -24,7 +24,7 @@ const phone = z.string().trim().regex(PHONE).refine((x) => phoneKey(x).length >=
 const START = "data:image/jpeg;base64,";
 const photo = z.string().max(60_000).refine((x) => x.startsWith(START) && /^[A-Za-z0-9+/]+={0,2}$/.test(x.slice(START.length)) && isCleanJpeg(Uint8Array.from(atob(x.slice(START.length)), (c) => c.charCodeAt(0)), PROFILE_PHOTO.bytes));
 export const details = z.object({ name: z.string().trim().min(2).max(60), phone });
-export const firstDetails = details.extend({ offers: z.string().optional().transform(Boolean), /** Only who wants one. */ password: z.string().max(128).refine((x) => !x || password.safeParse(x).success).optional() });
+export const firstDetails = details.extend({ offers: z.string().optional().transform(Boolean), /** The newsletter of Klopa by email. */ news: z.string().optional().transform(Boolean), /** Only who wants one. */ password: z.string().max(128).refine((x) => !x || password.safeParse(x).success).optional() });
 export const myPhoto = z.object({ photo: z.union([z.literal("").transform(() => null), photo]) });
 export const myOffers = z.object({ on: z.enum(["true", "false"]).transform((x) => x === "true") });
 export const heart = z.object({ slug: z.string().max(60), on: z.enum(["true", "false"]).transform((x) => x === "true") });

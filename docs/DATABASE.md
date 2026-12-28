@@ -120,6 +120,7 @@ Guests have no rights on orders. The server works for them in `src/server/guest-
 |---|---|---|
 | `customers` | Phone, consent and picture of a person who signs in with a code. The name and email are in `users` | Admin, without the picture |
 | `password_emails`, `email_codes` | The confirmed email of owners and staff for a forgotten password, and the last code as a hash | Nobody, only the server |
+| `newsletters`, `newsletter_receivers` | What Klopa wrote, and who gets it or still waits. The consent and the secret of the link are in `customers` (`news_at`, `news_key`) | Nobody, only the server for Admin, as numbers |
 | `favourites` | Shops with a heart | Only the customer |
 | `orders` | A pickup order has `channel = 'pickup'`, a name and phone, perhaps `scheduled_at` and `change_from`, and `customer_id` when the customer has an account | As above |
 | `cash_days` | The counted money of a closed day | Everybody who works with orders reads, owner and manager close and reopen |

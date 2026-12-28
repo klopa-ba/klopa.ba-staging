@@ -119,6 +119,7 @@ function useSteps({ lang, half, now }: Box & { /** Opens the last step at once. 
         <div className="field-row"><Field label={t("book.name")} name="name" defaultValue={step.name} maxLength={60} autoComplete="name" /><Field label={t("shop.phone")} name="phone" type="tel" maxLength={20} autoComplete="tel" placeholder="061 555 110" /></div>
         {!step.name && <Field label={t("login.passwordMaybe")} hint={t("login.passwordHint")} name="password" type="password" required={false} maxLength={128} autoComplete="new-password" />}
         <label className="check"><input type="checkbox" name="offers" />{t("msg.optIn")}</label>
+        <label className="check"><input type="checkbox" name="news" />{t("nl.optIn")}</label>
       </Form>
     </Modal>
   ) : null;

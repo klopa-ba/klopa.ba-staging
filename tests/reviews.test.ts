@@ -42,7 +42,7 @@ const refused = (key: TextKey) => new Refused(key), admin = () => me["klopa.admi
 const review = (n: number, stars = "5", comment = "", who = ana) => reviews.writeReview(who, form.newReview.parse({ id: order(n), stars, comment }));
 const setLink = (link = LINK, remind = "on") => reviews.saveGoogle(me.vlasnik, form.googleSetup.parse({ branch: ROMA, link, ...(remind && { remind }) }));
 const write = (change = {}) => reviews.sendFeedback(form.newFeedback.parse({ slug: "pizzeria-roma", message: "Sve je bilo dobro.", ...change }));
-const myNews = async () => (await readMyNews({ ...ana, email: "", ready: true, half: undefined, phone: "061 555 001", phoneKey: "061555001", offers: false, photo: null, seenAt: new Date(0) })).map((n) => n.title);
+const myNews = async () => (await readMyNews({ ...ana, email: "", ready: true, half: undefined, phone: "061 555 001", phoneKey: "061555001", offers: false, news: false, photo: null, seenAt: new Date(0) })).map((n) => n.title);
 /** One query as this person or as a visitor, undone afterwards. The code of an error when PostgreSQL refuses. */
 async function as(who: string, query: string, values: unknown[] = []) {
   let answer: unknown;

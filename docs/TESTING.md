@@ -8,6 +8,7 @@ Each test file has one database open at a time. `tests/setup.ts` closes the one 
 |---|---|
 | `tests/access.test.ts` | The right portal opens for each address. The test password works. Every text has two languages |
 | `tests/password.test.ts` | Forgotten password of owners, staff and customers: only with a confirmed email, codes work once, nobody finds out which usernames exist, and Admin and Google accounts stay closed |
+| `tests/newsletter.test.ts` | The newsletter: only for who agreed, once, not over the limit of a day, continues after a failure, and stops with the link. Only Admin sends it |
 | `tests/permissions.test.ts` | Real PostgreSQL refuses what visitors may not see or change |
 | `tests/shop-isolation.test.ts` | **Shop A cannot reach shop B.** Who sees which shops and accounts, and who may give roles |
 | `tests/accounts.test.ts` | Sign-in, too many tries, the second check of Admin, accounts made by the owner, signing out all devices, all accounts and other Admins for Admin |
@@ -61,6 +62,7 @@ Not tested automatically yet: clicking through pages. So after a change, try the
 - With the real key of Resend: sign in on the guest website with the shared test inbox, with Google or with the code on the screen. No email arrives for the sign-in.
 - With the shared test inbox: order for pickup and accept it as `roma.konobar`, refuse a second order, and reserve a table with that email and confirm it. Three emails arrive within a minute, and their links open the right page. Finish the first order: no more emails. Nobody could try a real inbox automatically.
 - Forgotten password with the shared test inbox: as `roma.vlasnik` open **Moja lozinka**, add the email and confirm it with the code. Sign out, choose **Zaboravljena lozinka?** and set a new password with the code from the email. Then as a guest with the same inbox: set a password in the profile, sign out, and do the same.
+- Newsletter with the shared test inbox: as a guest with that email switch it on in the profile. In Admin open **Marketing → Newsletter**, write one, send a test and then send it. Two emails arrive. In the second one use the link to unsubscribe, and see in the profile that it is off. Look whether Gmail shows its own button "Unsubscribe".
 - With the real key: sign in with Google as a test user, once as a new customer and once again. Press "Cancel" at Google once. Nobody could try this automatically.
 - On a phone, put a dish of Pizzeria Roma in the cart, sign in with an invented email and the code on the screen, and order for pickup. Accept it as `roma.konobar`: the page of the guest changes by itself. Finish it, confirm the payment, and see it as the owner under **Kasa**.
 - Under **Zone dostave** draw a zone, publish it, and see it on the page of the shop. Save an address inside and one outside: the cart shows the price for the first and refuses the second.

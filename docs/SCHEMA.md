@@ -489,6 +489,8 @@ Who may do what: admin sees towns of customers (SELECT, app_member).
 | `seen_at` | timestamp with time zone | no |  | When the customer last opened the notifications. |
 | `created_at` | timestamp with time zone | no |  |  |
 | `lang` | text | no | CHECK ((lang = ANY (ARRAY['bs'::text, 'en'::text]))) | The language of the last order, for emails. |
+| `news_at` | timestamp with time zone | yes |  | When this person agreed to the newsletter. Empty: no newsletter. Apart from "offers", which are only messages of shops inside the app. |
+| `news_key` | uuid | no | UNIQUE (news_key) | The secret part of the link that stops the newsletter without signing in. |
 
 Who may do what: admin reads customers (SELECT, app_member).
 
@@ -1004,6 +1006,33 @@ Who may do what: admin hides messages (UPDATE, app_member); manager reads sent m
 | `user_id` | uuid | no | PRIMARY KEY (user_id, branch_id); FOREIGN KEY (user_id) REFERENCES customers(user_id) ON DELETE CASCADE |  |
 | `branch_id` | uuid | no | PRIMARY KEY (user_id, branch_id); FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE |  |
 | `at` | timestamp with time zone | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## newsletter_receivers
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `newsletter_id` | uuid | no | PRIMARY KEY (newsletter_id, user_id); FOREIGN KEY (newsletter_id) REFERENCES newsletters(id) ON DELETE CASCADE |  |
+| `user_id` | uuid | no | PRIMARY KEY (newsletter_id, user_id); FOREIGN KEY (user_id) REFERENCES customers(user_id) ON DELETE CASCADE |  |
+| `sent_at` | timestamp with time zone | yes |  |  |
+| `tries` | integer | no |  |  |
+
+Who may do what: closed for everybody except the server.
+
+## newsletters
+
+| Column | Type | Can be empty | Rules and links | Note |
+|---|---|---|---|---|
+| `id` | uuid | no | PRIMARY KEY (id) |  |
+| `title_bs` | text | no | CHECK (((length(TRIM(BOTH FROM title_bs)) >= 3) AND (length(TRIM(BOTH FROM title_bs)) <= 80))) |  |
+| `text_bs` | text | no | CHECK (((length(TRIM(BOTH FROM text_bs)) >= 10) AND (length(TRIM(BOTH FROM text_bs)) <= 3000))) |  |
+| `title_en` | text | no | CHECK (((title_en = ''::text) = (text_en = ''::text))); CHECK ((length(title_en) <= 80)) |  |
+| `text_en` | text | no | CHECK (((title_en = ''::text) = (text_en = ''::text))); CHECK ((length(text_en) <= 3000)) |  |
+| `branch_id` | uuid | yes | FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE SET NULL | The button opens this shop. Empty: the home page. |
+| `user_id` | uuid | no | FOREIGN KEY (user_id) REFERENCES users(id) |  |
+| `created_at` | timestamp with time zone | no |  |  |
+| `started_at` | timestamp with time zone | yes |  |  |
 
 Who may do what: closed for everybody except the server.
 

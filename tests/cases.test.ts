@@ -40,7 +40,7 @@ const act = (who: string, id: string, step: string, caseText = "") => api.stepCa
 const tell = (who = manager(), topic = "orders", branch = ROMA) => api.sendShopCase(who, rules.shopCase.parse({ branch, topic, problem: "Ne stiže zvuk za narudžbu." }));
 const list = async (who = owner(), branch = ROMA) => (await api.readComplaints(who, branch)).list;
 const cases = async (only = {}) => (await api.readCases(admin(), only)).list;
-const myNews = async () => (await readMyNews({ id: ANA, name: "Ana Test", email: "", ready: true, half: undefined, phone: "061 555 001", phoneKey: "061555001", offers: false, photo: null, seenAt: new Date(0) })).filter((n) => n.title.startsWith("feed.complaint")).map((n) => [n.title, n.shop, n.href, n.text]);
+const myNews = async () => (await readMyNews({ id: ANA, name: "Ana Test", email: "", ready: true, half: undefined, phone: "061 555 001", phoneKey: "061555001", offers: false, news: false, photo: null, seenAt: new Date(0) })).filter((n) => n.title.startsWith("feed.complaint")).map((n) => [n.title, n.shop, n.href, n.text]);
 /** One query as this person, undone afterwards. The code of an error when PostgreSQL refuses. */
 async function as(who: string, query: string) {
   let out: unknown;

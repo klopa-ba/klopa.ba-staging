@@ -7,6 +7,15 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-28",
+    title: ["Newsletter", "Newsletter"],
+    items: [
+      { area: "admin", bs: "Marketing ima novu karticu „Newsletter”. Napišete nacrt na bosanskom, po želji i na engleskom, pošaljete probu u test inbox i onda ga pošaljete svima koji su pristali. Najviše 60 emailova za 24 sata, a ostatak nastavite sutra.", en: "Marketing has a new tab “Newsletter”. You write a draft in Bosnian, and in English if you like, send a test to the test inbox and then send it to everybody who agreed. At most 60 emails in 24 hours, and you continue the rest tomorrow." },
+      { area: "web", bs: "Kupac može uključiti Klopin newsletter pri prvoj prijavi ili u profilu. Niko nije uključen unaprijed. To je odvojeno od ponuda objekata u aplikaciji.", en: "A customer can switch on the Klopa newsletter at the first sign-in or in the profile. Nobody is switched on in advance. It is separate from the offers of shops inside the app." },
+      { area: "web", bs: "Svaki newsletter ima link za odjavu, koji radi bez prijave. Zasad stiže samo u zajednički test inbox.", en: "Every newsletter has a link to unsubscribe, which works without signing in. For now it arrives only in the shared test inbox." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: ["Zaboravljena lozinka", "Forgotten password"],
     items: [
       { area: "business", bs: "Vlasnici i osoblje na stranici „Moja lozinka” mogu dodati svoj email i potvrditi ga kodom. Ako zaborave lozinku, na prijavi izaberu „Zaboravljena lozinka?” i na taj email dobiju kod za novu.", en: "On the page “My password” owners and staff can add their email and confirm it with a code. If they forget the password, they choose “Forgot your password?” on the sign-in page and get a code for a new one at that email." },

@@ -1,6 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { portalFor } from "@/config/portals";
@@ -24,7 +24,7 @@ import { googleSetup, newFeedback, newReview, reviewReply, shopVisit } from "@/c
 import { changedSuggestion, handSuggestion, newSuggestion, suggestionComment, suggestionRef } from "@/core/suggestions";
 import { languageOnly, languageSwitch, translationForm } from "@/core/languages";
 import { application, closedDay, newShop, openingHours, shopDetails, shopKinds, shopStatus } from "@/core/shop";
-import { isLang, type TextKey } from "@/i18n/texts";
+import { isLang, LANG_COOKIE, type TextKey } from "@/i18n/texts";
 import { rulesLine } from "@/ui/loyalty-text";
 import { getAdmin, getAdminPassword, getCustomer, getMember, getReadyCustomer } from "./access";
 import { changeAccess, createAccount, createAdmin, NotAllowed, Refused, setAdminPassword, setPassword, switchAccount, switchAdmin } from "./accounts";
@@ -58,6 +58,8 @@ import { buyMessages, hideMessage, muteShop, saveMessagePrices, sendMessage, set
 import { readLatest, type LatestNews } from "./latest-news";
 import { markSeen } from "./overview";
 import { sendCase, sendComplaint, sendShopCase, stepCase, stepComplaint } from "./cases";
+import { myNews, newsKey, newsletter, newsletterRef } from "@/core/newsletter";
+import { continueNewsletter, deleteNewsletter, saveMyNews, saveNewsletter, startNewsletter, stopNews, testNewsletter, type Step } from "./newsletter";
 import { countVisit, replyToReview, saveGoogle, sendFeedback, writeReview } from "./reviews";
 import { deletePhoto, dishPhoto, newPhoto, photoPlace, savePhoto } from "./photos";
 import { markShopSeen } from "./shop-news";
@@ -151,6 +153,7 @@ const FIELD_ERRORS: Record<string, TextKey> = {
   prices: "error.price", free: "error.day", amount: "error.price", lineShop: "error.choose", lineText: "error.lineText", due_days: "error.dueDays", free_months: "error.freeMonths", account: "error.tooLong", bank: "error.tooLong",
   promo: "error.promo", value: "error.promoValues", most: "error.promoValues", limit: "error.promoValues", min: "error.promoMin", lastDay: "error.day", notice: "error.tooLong", notice_en: "error.tooLong", cut: "cart.newTotal",
   stars: "error.stars", comment: "error.tooLong", subject: "error.choose", problem: "error.complaint", message: "rate.tooShort", sender: "error.tooLong", reply: "error.reply", link: "error.googleLink", topic: "error.choose", caseText: "error.answer",
+  nlTitle: "nl.needTitle", nlText: "nl.needText", nlTitleEn: "error.tooLong", nlTextEn: "error.tooLong", nlEnglish: "nl.needEnglish", nlShop: "error.choose",
   goal: "error.loyalty", reward: "error.reward", freeDish: "error.reward", dayLimit: "error.dayLimit", cardNo: "loy.no.number", bill: "error.tooLong", spent: "loy.no.spent", guestCode: "loy.no.code", stamps: "error.stamps", why: "error.reason", workerPhone: "error.phone", rewardCut: "cart.newTotal",
   howMany: "msg.badCount", msgTitle: "msg.needTitle", msgText: "msg.needText", msgCode: "promo.bad", balance: "error.balance", giveTo: "camp.needVenue", messageList: "error.priceList",
   adPos: "camp.needPos", start: "error.day", adDays: "camp.needDays", adPrice: "error.price", adNote: "error.tooLong", length: "camp.needDays", banTitle: "error.bannerTitle", banTitleEn: "error.bannerTitle", banText: "error.bannerText", banTextEn: "error.bannerText", banPhoto: "error.adPhoto",
@@ -340,10 +343,12 @@ export async function startGoogleAction(_: ActionResult, data: FormData): Promis
   return { ...result, ...more };
 }
 const customer = getReadyCustomer;
+const guestLang = async () => { const x = (await cookies()).get(LANG_COOKIE)?.value; return isLang(x) ? x : "bs"; };
 export async function firstDetailsAction(_: ActionResult, data: FormData): Promise<ActionResult> {
   const me = await getCustomer();
-  return run(me, firstDetails, data, async (id, { password: chosen, ...d }) => {
+  return run(me, firstDetails, data, async (id, { password: chosen, news, ...d }) => {
     await saveFirstDetails(id, d);
+    if (news && !me!.ready) await saveMyNews(id, true, await guestLang());
     if (chosen && !me!.ready && !(await usesGoogle(me!.email))) await saveMyPassword(me!, { current: "", password: chosen });
   });
 }
@@ -354,6 +359,7 @@ export async function saveMyPasswordAction(_: ActionResult, data: FormData): Pro
 export const saveMyDetailsAction = async (_: ActionResult, data: FormData) => run(await customer(), details, data, saveMyDetails);
 export const saveMyPhotoAction = async (_: ActionResult, data: FormData) => run(await customer(), myPhoto, data, saveMyPhoto);
 export const saveMyOffersAction = async (_: ActionResult, data: FormData) => run(await customer(), myOffers, data, saveMyOffers);
+export const saveMyNewsAction = async (_: ActionResult, data: FormData) => run(await customer(), myNews, data, async (me, d) => saveMyNews(me, d.on, await guestLang()));
 export const muteShopAction = async (_: ActionResult, data: FormData) => run(await customer(), messageMute, data, muteShop);
 export const heartAction = async (_: ActionResult, data: FormData) => run(await customer(), heart, data, setHeart);
 export const saveAddressAction = async (_: ActionResult, data: FormData) => run(await customer(), address, data, saveAddress);
@@ -584,6 +590,25 @@ export const saveKlopaAction = async (_: ActionResult, data: FormData) => run(aw
 export const switchVatAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), vatSwitch, data, switchVat);
 export const prepareInvoicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceMonth, data, prepareInvoices);
 export const sendInvoicesAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceMonth, data, sendInvoices);
+// The newsletter of Klopa
+export const saveNewsletterAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newsletter, data, saveNewsletter);
+export const deleteNewsletterAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newsletterRef, data, deleteNewsletter);
+export const testNewsletterAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newsletterRef, data, testNewsletter);
+export const startNewsletterAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), newsletterRef, data, startNewsletter);
+export async function continueNewsletterAction(_: ActionResult, data: FormData): Promise<ActionResult & { step?: Step }> {
+  let step: Step | undefined;
+  const result = await run(await getAdmin(), newsletterRef, data, async (me, d) => { step = await continueNewsletter(me, d); });
+  return { ...result, step };
+}
+/** Everybody with the link from the email. No sign-in, so stopping is always easy. */
+export async function stopNewsAction(_: ActionResult, data: FormData): Promise<ActionResult> {
+  if (!(await allowed(`news-stop:${await visitorAddress()}`, 300))) return { error: "error.tooMany" };
+  const input = newsKey.safeParse(Object.fromEntries(data));
+  if (!input.success) return { error: "nl.badLink" };
+  await stopNews(input.data.key); // without refresh(), so the page keeps its answer
+  return { done: true };
+}
+
 export const sendInvoiceAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceRef, data, sendInvoice);
 export const addInvoiceLineAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceLine, data, addInvoiceLine);
 export const removeInvoiceLineAction = async (_: ActionResult, data: FormData) => run(await getAdmin(), invoiceLineOff, data, removeInvoiceLine);

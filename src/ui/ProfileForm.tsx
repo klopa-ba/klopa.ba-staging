@@ -2,7 +2,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { fill, translator, type Lang } from "@/i18n/texts";
-import { saveMyDetailsAction, saveMyOffersAction, saveMyPhotoAction } from "@/server/actions";
+import { saveMyDetailsAction, saveMyNewsAction, saveMyOffersAction, saveMyPhotoAction } from "@/server/actions";
 import { useAction } from "./ActionButton";
 import { ActionForm } from "./ActionForm";
 import { Avatar } from "./Avatar";
@@ -12,7 +12,7 @@ import { smallPicture } from "./shrink";
 import { Toggle } from "./Toggle";
 import { toast } from "./toast";
 
-type Me = { id: string; name: string; email: string; phone: string; photo: string | null; offers: boolean; google: boolean };
+type Me = { id: string; name: string; email: string; phone: string; photo: string | null; offers: boolean; news: boolean; google: boolean };
 
 /** My details: picture, name, phone and whether offers may come. */
 export function ProfileForm({ lang, me }: { lang: Lang; me: Me }) {
@@ -34,6 +34,7 @@ export function ProfileForm({ lang, me }: { lang: Lang; me: Me }) {
       </ActionForm>
       <p className="sm muted">{fill(t(me.google ? "login.as.google" : "login.as.email"), { n: me.email })}</p>
       <div><Toggle lang={lang} action={saveMyOffersAction} fields={{}} on={me.offers} name={t("msg.optIn")} yes="msg.optIn" no="msg.optIn" said={["msg.offersOn", "msg.offersOff"]} /><p className="sm muted">{t("msg.optInHint")}</p></div>
+      <div><Toggle lang={lang} action={saveMyNewsAction} fields={{}} on={me.news} name={t("nl.optIn")} yes="nl.optIn" no="nl.optIn" said={["nl.on", "nl.offNow"]} /><p className="sm muted">{t("nl.optInHint")}</p></div>
       <div><button type="button" className="btn light" disabled={leaving} onClick={leave}>{t("guest.signOut")}</button></div>
     </section>
   );

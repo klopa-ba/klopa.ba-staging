@@ -6,6 +6,18 @@ export const versionAt = (index: number) => CHANGES.length - index;
 /** What colleagues can see or use after each update. The newest one goes first. Write for people who do not read code. */
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
+    date: "2026-12-28",
+    title: ["Narudžbe uživo na telefonu", "Live orders on a phone"],
+    items: [
+      { area: "business", bs: "Na telefonu su statusi jedan ispod drugog, a narudžbe svakog statusa se listaju lijevo i desno. Najnovija je prva lijevo. Kartica ima broj, sto (plavo), preuzimanje (žuto) ili dostavu (crveno), broj jela, koliko narudžba čeka i za koliko je gotova.", en: "On a phone the statuses are one below the other, and you swipe left and right through the orders of each one. The newest is the first on the left. A card has the number, the table (blue), pickup (yellow) or delivery (red), how many dishes, how long the order waits and in how many minutes it is ready." },
+      { area: "business", bs: "Statusi na telefonu imaju boju i sliku: novo je crveno, u toku žuto, završeno zeleno. Završeno pokazuje posljednjih 10 preuzimanja i dostava, a neplaćene imaju dugme za potvrdu naplate na kartici.", en: "On a phone the statuses have a colour and a picture: new is red, in progress yellow, completed green. Completed shows the last 10 pickups and deliveries, and the unpaid ones have a button on the card to confirm the payment." },
+      { area: "business", bs: "Poziv konobaru i zahtjev za račun su završeni čim ih neko preuzme. Više nema drugog dodira na „Gotovo”.", en: "A call for a waiter and a request for the bill are finished as soon as somebody takes them. There is no second tap on “Done” any more." },
+      { area: "business", bs: "Dodir otvara cijelu narudžbu. Osoblje je prvo provjeri, izabere vrijeme i tada je prihvati ili odbije. Isti prozor vodi narudžbu na sljedeći korak.", en: "A tap opens the whole order. The staff checks it first, chooses the time and then accepts or declines it. The same window moves the order to the next step." },
+      { area: "business", bs: "Nova stranica „Nedavne narudžbe” pokazuje narudžbe od danas i jučer sa zbirom završenih. Otvara se s telefona, na stranici „Narudžbe uživo”.", en: "The new page “Recent orders” shows the orders of today and yesterday with the total of the completed ones. Open it on a phone, from “Live orders”." },
+      { area: "business", bs: "Zvukovi i način rada su na telefonu iza prvog dugmeta lijevo, sa zupčanikom. I filteri sada imaju slike. Na računaru i tabletu kolone ostaju iste.", en: "On a phone the sounds and the way of working are behind the first button on the left, with a cog wheel. The filters have pictures now, too. On a computer and a tablet the columns stay the same." },
+    ],
+  },
+  {
     date: "2026-12-26",
     title: ["Komentari i obavještenja na prijedlozima", "Comments and notifications on suggestions"],
     items: [

@@ -23,6 +23,7 @@ import NewOrder from "@/app/[lang]/business/(inside)/shop/[slug]/new/page";
 import Notifications from "@/app/[lang]/business/(inside)/shop/[slug]/notifications/page";
 import Orders from "@/app/[lang]/business/(inside)/shop/[slug]/orders/page";
 import Promotions from "@/app/[lang]/business/(inside)/shop/[slug]/promotions/page";
+import Recent from "@/app/[lang]/business/(inside)/shop/[slug]/recent/page";
 import Reservations from "@/app/[lang]/business/(inside)/shop/[slug]/reservations/page";
 import Reviews from "@/app/[lang]/business/(inside)/shop/[slug]/reviews/page";
 import Services from "@/app/[lang]/business/(inside)/shop/[slug]/services/page";
@@ -32,7 +33,7 @@ import Waiter from "@/app/[lang]/business/(inside)/shop/[slug]/waiter/page";
 
 export const instant = false; // private page: read fresh for each person
 
-const PAGES = { "": Home, billing: Billing, cash: Cash, complaints: Complaints, daily: Daily, delivery: Delivery, driver: Driver, google: Google, help: Help, history: History, kitchen: Kitchen, languages: Languages, loyalty: Loyalty, marketing: Marketing, menu: Menu, messages: Messages, new: NewOrder, notifications: Notifications, orders: Orders, promotions: Promotions, reports: Reports, reservations: Reservations, reviews: Reviews, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
+const PAGES = { "": Home, billing: Billing, cash: Cash, complaints: Complaints, daily: Daily, delivery: Delivery, driver: Driver, google: Google, help: Help, history: History, kitchen: Kitchen, languages: Languages, loyalty: Loyalty, marketing: Marketing, menu: Menu, messages: Messages, new: NewOrder, notifications: Notifications, orders: Orders, promotions: Promotions, recent: Recent, reports: Reports, reservations: Reservations, reviews: Reviews, services: Services, settings: Settings, tables: Tables, waiter: Waiter };
 
 export default async function AsShopPage({ params, searchParams }: { params: Promise<{ lang: Lang; slug: string; page?: string[] }>; searchParams: Promise<Record<string, string | string[]>> }) {
   await requireAdmin();

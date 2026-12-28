@@ -2,6 +2,15 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 47. Live orders on a phone (2026-12-28)
+
+- **Business:** On a phone the statuses are one below the other, and you swipe left and right through the orders of each one. The newest is the first on the left. A card has the number, the table (blue), pickup (yellow) or delivery (red), how many dishes, how long the order waits and in how many minutes it is ready.
+- **Business:** On a phone the statuses have a colour and a picture: new is red, in progress yellow, completed green. Completed shows the last 10 pickups and deliveries, and the unpaid ones have a button on the card to confirm the payment.
+- **Business:** A call for a waiter and a request for the bill are finished as soon as somebody takes them. There is no second tap on “Done” any more.
+- **Business:** A tap opens the whole order. The staff checks it first, chooses the time and then accepts or declines it. The same window moves the order to the next step.
+- **Business:** The new page “Recent orders” shows the orders of today and yesterday with the total of the completed ones. Open it on a phone, from “Live orders”.
+- **Business:** On a phone the sounds and the way of working are behind the first button on the left, with a cog wheel. The filters have pictures now, too. On a computer and a tablet the columns stay the same.
+
 ## 46. Comments and notifications on suggestions (2026-12-26)
 
 - **Admin:** The table “Suggestions” has a column “Comments”: how many there are, who wrote last and when. Red “new: 2” means that you have not read them yet. A click opens the conversation.

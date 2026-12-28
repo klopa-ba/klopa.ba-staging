@@ -23,6 +23,7 @@ All from 21 December 2026.
 | Vercel's free plan, on the personal account of one owner. The GitHub project stays public | Staging must cost nothing. An organisation's private project needs a paid plan |
 | Only invented people, names and phone numbers | The site is public and there is no legal advice yet |
 | Size of staging: 5 shops, 10 staff, 20 customers. Later 100 shops, 300 staff, 1000 customers | Small now, growing with migrations and without a rebuild |
+| A call for a waiter or the bill is finished when somebody takes it (the prototype has a second tap "Done") | The owners asked for it: one tap is enough. Only food goes through the steps |
 | Order of the services: menu, reservations, table orders, pickup, delivery | From simple to difficult, each useful alone |
 | Reservations without an account, with name and phone number | Fewer steps for guests |
 | A phone number is blocked per shop. Shops can report it, and Admin decides on a block for all shops | One shop's quarrel must not close all others |

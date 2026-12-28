@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { MIN } from "@/core/hours";
 import { formatMoney } from "@/core/menu";
 import { canFail, cashDue } from "@/core/pickup";
-import { canReject, CHANNELS, isOpen, nextStep, SOUND_NAMES, unanswered, waiting, type Channel, type Status } from "@/core/orders";
-import { fill, translator, type Lang, type TextKey } from "@/i18n/texts";
+import { canReject, CHANNELS, isOpen, SOUND_NAMES, unanswered, waiting, type Channel, type Status } from "@/core/orders";
+import { fill, translator, type Lang } from "@/i18n/texts";
 import { timeLabel } from "@/i18n/when";
 import { acceptOrderAction, moreTimeAction, soundAction, stepOrderAction, timedAction, workflowAction } from "@/server/actions";
 import type { BoardData, OrderView } from "@/server/orders";
@@ -13,21 +14,22 @@ import { Icon } from "./Icon";
 import { Empty, WorkTitle } from "./kit";
 import { Modal } from "./Modal";
 import { AtTable, endText, Items, OrderNote, Print, Slip } from "./OrderParts";
-import { orderTitle } from "./order-text";
+import { orderTitle, stepOf } from "./order-text";
 import { Dispatch, DropPlace } from "./Dispatch";
 import { AcceptWindow, CashButton, FailWindow, FixWindow, OrderWindow, RejectWindow } from "./OrderWindows";
+import { forPhone, OrderSheet, Row, STEP_ICON, Tile, WAY_ICON } from "./PhoneOrders";
 import { Choice } from "./Segment";
 import { play, setSound, useSound } from "./sounds";
 import { useNow } from "./useNow";
 
-type Props = { lang: Lang; shop: { id: string; name: string }; data: BoardData; manages: boolean };
-type Open = { what: "accept" | "reject" | "fail" | "fix" | "show"; id: string };
+type Props = { lang: Lang; shop: { id: string; name: string }; data: BoardData; manages: boolean; /** The page with the orders of today and yesterday. */ recent: string };
+type Open = { what: "accept" | "reject" | "fail" | "fix" | "show" | "sheet"; id: string };
 const COLUMNS = { full: ["new", "accepted", "preparing", "ready", "delivering", "completed"], simple: ["new", "inprogress", "completed"] } as const;
 /** Finished orders on the board. The rest is in the history. */
 const DONE = 8;
 
 /** What everybody who works with orders needs: the windows, the time and one tap to the next step. */
-function useOrders({ lang, shop, data }: Omit<Props, "manages">) {
+function useOrders({ lang, shop, data }: Omit<Props, "manages" | "recent">) {
   const [open, setOpen] = useState<Open>(), [print, setPrint] = useState<OrderView>(), [run, busy] = useAction(lang), now = useNow(data.now), order = open && data.orders.find((o) => o.id === open.id), close = () => setOpen(undefined);
   const common = order && { lang, branch: shop.id, order, onClose: close };
   const windows = (
@@ -37,6 +39,7 @@ function useOrders({ lang, shop, data }: Omit<Props, "manages">) {
       {common && open.what === "fail" && canFail(order) && <FailWindow {...common} off={data.off} workflow={data.rules.workflow} />}
       {common && open.what === "fix" && (order.status === "completed" || order.status === "unfulfilled") && <FixWindow {...common} />}
       {common && open.what === "show" && <OrderWindow {...common} shop={shop.name} off={data.off} workflow={data.rules.workflow} place={data.place} drivers={data.rules.screens.includes("driver")} />}
+      {common && open.what === "sheet" && <OrderSheet key={order.id} {...common} shop={shop.name} data={data} onGo={(what) => setOpen({ what, id: order.id })} onPrint={() => setPrint(order)} />}
       {print && <Print onDone={() => setPrint(undefined)}><Slip lang={lang} order={print} /></Print>}
     </>
   );
@@ -51,9 +54,8 @@ export const Remaining = ({ lang, due, now }: { lang: Lang; due: number; now: nu
 
 /** The button for the next step, with the text of the prototype. */
 function StepButton({ lang, branch, data, order: o, tools }: TicketProps) {
-  const t = translator(lang), step = o.kind === "order" ? nextStep(o, data.rules.workflow) : "completed";
-  const text: TextKey = o.kind !== "order" ? "board.done" : o.channel !== "tables" && data.rules.workflow === "simple" ? "board.finish" : o.status === "delivering" ? "board.delivered" : o.channel === "delivery" && o.status === "ready" ? "board.out" : o.channel === "pickup" && o.status === "ready" ? "board.picked" : data.rules.workflow === "simple" || o.status === "ready" ? "board.served" : o.status === "accepted" ? "board.start" : "board.ready";
-  return step && !o.failed && <button type="button" className={`btn ${step === "completed" ? "green" : step === "delivering" ? "ink" : ""}`} disabled={tools.busy} onClick={() => tools.run(stepOrderAction, { branch, id: o.id, status: o.status })}>{t(text)}</button>;
+  const step = stepOf(o, data.rules.workflow);
+  return step && <button type="button" className={`btn ${step.look}`} disabled={tools.busy} onClick={() => tools.run(stepOrderAction, { branch, id: o.id, status: o.status })}>{translator(lang)(step.text)}</button>;
 }
 
 function Ticket(props: TicketProps) {
@@ -95,33 +97,47 @@ function Ticket(props: TicketProps) {
 }
 
 /** Live orders: a column for every step, with orders and the calls of the tables. */
-export function Board({ lang, shop, data, manages }: Props) {
-  const t = translator(lang), tools = useOrders({ lang, shop, data }), sound = useSound(), [sounds, setSounds] = useState(false), flow = data.rules.workflow === "full" ? "full" : "simple", tickets = { lang, branch: shop.id, data, tools };
+export function Board({ lang, shop, data, manages, recent }: Props) {
+  const t = translator(lang), tools = useOrders({ lang, shop, data }), sound = useSound(), [sounds, setSounds] = useState(false), [setup, setSetup] = useState(false), flow = data.rules.workflow === "full" ? "full" : "simple", tickets = { lang, branch: shop.id, data, tools };
   const [only, setOnly] = useState<"" | Channel>(""), channels = CHANNELS.filter((c) => data.services.includes(c) || data.orders.some((o) => o.channel === c)), live = (c: "" | Channel) => data.orders.filter((o) => isOpen(o.status) && (!c || o.channel === c)).length, seen = data.orders.filter((o) => !only || o.channel === only), stopped = data.paused.filter((s) => s !== "reservations"), rides = data.services.includes("delivery") || data.orders.some((o) => o.status === "delivering");
   const inColumn = (c: string, s: Status) => (c === "new" || c === "ready" || c === "delivering" ? s === c : c === "completed" ? !isOpen(s) : flow === "simple" || c === "preparing" ? s === "preparing" || (flow === "simple" && (s === "accepted" || s === "ready" || s === "delivering")) : s === c);
+  const ways = <><p className="sm muted">{t(`flow.hint.${flow}`)}</p><div className="row wrap"><span className="sm muted">{t("flow.title")}</span><Choice label={t("flow.title")} chosen={flow} busy={tools.busy} options={[{ id: "simple", text: t("flow.simple") }, { id: "full", text: t("flow.full") }]} onPick={(id) => { if (id !== flow) tools.run(workflowAction, { branch: shop.id, workflow: id }); }} />{flow === "simple" && (data.services.includes("pickup") || data.services.includes("delivery")) && <><span className="sm muted">{t("mix.timedMode")}</span><Choice label={t("mix.timedMode")} chosen={String(data.rules.timed)} busy={tools.busy} options={[{ id: "false", text: t("mix.timedOff") }, { id: "true", text: t("mix.timedOn") }]} onPick={(id) => { if (id !== String(data.rules.timed)) tools.run(timedAction, { branch: shop.id, on: id }); }} /></>}</div></>;
   const calls = seen.filter((o) => o.kind !== "order" && !isOpen(o.status)).slice(0, 20);
   return (
     <>
       <WorkTitle title={t("board.title")} sub={t("board.sub")}>
+        <button type="button" className="icon-btn phone-only" aria-label={t("board.setup")} title={t("board.setup")} onClick={() => setSetup(true)}><Icon name="gear" /></button>
         <button type="button" className={`icon-btn ${sound ? "on" : ""}`} aria-pressed={sound} aria-label={t(sound ? "board.soundOff" : "board.soundOn")} title={t(sound ? "board.soundOff" : "board.soundOn")} onClick={() => { setSound(!sound); if (!sound) play(data.rules.sound_table, 0, true); }}><Icon name={sound ? "sound" : "mute"} /></button>
-        <button type="button" className="btn light" onClick={() => setSounds(true)}>{t("sound.title")}</button>
+        <button type="button" className="btn light desk-only" onClick={() => setSounds(true)}>{t("sound.title")}</button>
+        <Link className="btn light phone-only" href={recent}><Icon name="history" />{t("recent.title")}</Link>
       </WorkTitle>
       {(!data.accepting || stopped.length > 0) && <p className="notice amber spaced">{data.accepting ? fill(t("board.pausedN"), { n: stopped.map((s) => t(`service.${s as "tables"}`)).join(", ") }) : t("biz.paused")}</p>}
-      {manages && <div className="board-tools"><p className="sm muted">{t(`flow.hint.${flow}`)}</p><div className="row wrap"><span className="sm muted">{t("flow.title")}</span><Choice label={t("flow.title")} chosen={flow} busy={tools.busy} options={[{ id: "simple", text: t("flow.simple") }, { id: "full", text: t("flow.full") }]} onPick={(id) => { if (id !== flow) tools.run(workflowAction, { branch: shop.id, workflow: id }); }} />{flow === "simple" && (data.services.includes("pickup") || data.services.includes("delivery")) && <><span className="sm muted">{t("mix.timedMode")}</span><Choice label={t("mix.timedMode")} chosen={String(data.rules.timed)} busy={tools.busy} options={[{ id: "false", text: t("mix.timedOff") }, { id: "true", text: t("mix.timedOn") }]} onPick={(id) => { if (id !== String(data.rules.timed)) tools.run(timedAction, { branch: shop.id, on: id }); }} /></>}</div></div>}
-      {channels.length > 1 && <div className="chips spaced" role="group" aria-label={t("order.type")}>{(["", ...channels] as const).map((c) => <button key={c} type="button" className={`chip ${only === c ? "active" : ""}`} aria-pressed={only === c} onClick={() => setOnly(c)}>{t(c === "" ? "board.all" : c === "tables" ? "type.dinein" : `type.${c}`)} ({live(c)})</button>)}</div>}
+      {manages && <div className="board-tools desk-only">{ways}</div>}
+      {channels.length > 1 && <div className="chips spaced one-line" role="group" aria-label={t("order.type")}>{(["", ...channels] as const).map((c) => <button key={c} type="button" className={`chip way-${c || "all"} ${only === c ? "active" : ""}`} aria-pressed={only === c} onClick={() => setOnly(c)}>{c && <Icon name={WAY_ICON[c]} />}{t(c === "" ? "board.all" : c === "tables" ? "type.dinein" : `type.${c}`)} ({live(c)})</button>)}</div>}
       <div className={`board ${flow} ${rides ? "rides" : ""}`} tabIndex={0} role="region" aria-label={t("board.title")}>
         {COLUMNS[flow].filter((c) => c !== "delivering" || rides).map((c) => {
-          const here = seen.filter((o) => inColumn(c, o.status)), unpaid = here.filter(cashDue), shown = c === "completed" ? [...unpaid, ...here.filter((o) => !unpaid.includes(o)).slice(0, DONE)] : here; // nobody forgets the money
+          const here = seen.filter((o) => inColumn(c, o.status)), unpaid = here.filter(cashDue), shown = c === "completed" ? [...unpaid, ...here.filter((o) => !unpaid.includes(o)).slice(0, DONE)] : here, cards = forPhone(here); // nobody forgets the money
           return (
             <section key={c} className={`column col-${c}`}>
-              <header><span>{t(`col.${c}`)}</span><span className="num">{here.length}</span></header>
+              <header><span className="step-icon phone-only"><Icon name={STEP_ICON[c]} /></span><span>{t(`col.${c}`)}</span><span className="num">{here.length}</span></header>
+              <Row first={cards[0]?.id} isNew={c === "new"}>
+                {cards.map((o) => <Tile key={o.id} lang={lang} branch={shop.id} data={data} order={o} now={tools.now} busy={tools.busy} onOpen={() => tools.open("sheet", o)} onCall={() => (o.status === "new" ? tools.run(acceptOrderAction, { branch: shop.id, id: o.id }) : tools.run(stepOrderAction, { branch: shop.id, id: o.id, status: o.status }))} />)}
+                {c === "completed" && <Link className="tile more" href={recent}><Icon name="history" />{t("recent.title")}</Link>}
+              </Row>
               {shown.map((o) => <Ticket key={o.id} {...tickets} order={o} />)}
-              {!shown.length && <p className="sm muted" style={{ textAlign: "center", padding: "20px 0" }}>{t("board.empty")}</p>}
+              {!shown.length && <p className="sm muted none">{t("board.empty")}</p>}
             </section>
           );
         })}
       </div>
       {calls.length > 0 && <details className="panel" style={{ marginTop: 16 }}><summary>{t("board.requests")}</summary>{calls.map((o) => <p key={o.id}><span className="num">{timeLabel(o.createdAt)}</span> · {orderTitle(lang, o)} · {t(o.status === "rejected" ? "col.rejected" : o.byTimer && !o.takenAt ? "board.missed" : "board.done")}{o.takenName && ` · ${o.takenName}`}</p>)}</details>}
+      {setup && (
+        <Modal lang={lang} title={t("board.setup")} onClose={() => setSetup(false)}>
+          {manages && <div className="stack">{ways}</div>}
+          <button type="button" className="btn light block" onClick={() => { setSetup(false); setSounds(true); }}><Icon name="sound" />{t("sound.title")}</button>
+          <p className="sm muted">{t("board.sub")}</p>
+        </Modal>
+      )}
       {sounds && <Sounds lang={lang} branch={shop.id} data={data} manages={manages} onClose={() => setSounds(false)} />}
       {tools.windows}
     </>
@@ -146,7 +162,7 @@ function Sounds({ lang, branch, data, manages, onClose }: { lang: Lang; branch: 
 }
 
 /** The screen of the kitchen (what to prepare, no prices) or of the waiter (calls, new orders and food that is ready). */
-export function StaffScreen({ lang, shop, data, screen }: Omit<Props, "manages"> & { screen: "waiter" | "kitchen" }) {
+export function StaffScreen({ lang, shop, data, screen }: Omit<Props, "manages" | "recent"> & { screen: "waiter" | "kitchen" }) {
   const t = translator(lang), tools = useOrders({ lang, shop, data }), common = { lang, branch: shop.id, data, tools };
   const list = data.orders.filter((o) => isOpen(o.status) && (screen === "kitchen" ? o.kind === "order" && (o.status === "accepted" || o.status === "preparing") : o.kind !== "order" || o.status === "new" || (o.status === "ready" && o.channel !== "delivery") || data.rules.workflow === "simple"));
   return (

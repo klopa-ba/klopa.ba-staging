@@ -63,7 +63,10 @@ export const readBoard = (me: string, branch: string) =>
     if (!(await serves(tx, branch))) return null; // drivers
     await closeByTime(tx, branch);
     const open = await tx.selectFrom("orders").select(COLUMNS).where("branch_id", "=", branch).where("status", "not in", CLOSED).orderBy("created_at").execute();
-    const closed = await tx.selectFrom("orders").select(COLUMNS).where("branch_id", "=", branch).where("status", "in", CLOSED).where("closed_at", ">=", todayStart()).orderBy("closed_at", "desc").limit(40).execute();
+    // Each on its own, so many calls or tables never push out what was picked up or delivered.
+    const ended = tx.selectFrom("orders").select(COLUMNS).where("branch_id", "=", branch).where("status", "in", CLOSED).where("closed_at", ">=", todayStart()).orderBy("closed_at", "desc").limit(30);
+    const online = await ended.where("channel", "<>", "tables").execute(), tables = await ended.where("channel", "=", "tables").where("kind", "=", "order").execute(), calls = await ended.where("kind", "<>", "order").execute();
+    const closed = [...online, ...tables, ...calls].sort((a, b) => b.closed_at!.getTime() - a.closed_at!.getTime());
     // Picked up on another day, but nobody confirmed the money.
     const due = await tx.selectFrom("orders").select(COLUMNS).where("branch_id", "=", branch).where("channel", "<>", "tables").where("status", "=", "completed").where("paid_at", "is", null).where("closed_at", ">=", new Date(moment(dayPlus(localTime(new Date()).day, -CASH_DAYS), 0))).orderBy("closed_at", "desc").limit(60).execute();
     const shop = await tx.selectFrom("branches").select(["accepting", "paused", "prep_minutes"]).where("id", "=", branch).executeTakeFirstOrThrow();
@@ -180,11 +183,11 @@ async function change(tx: Tx, who: Me, o: Row, values: Change, note?: { what: "s
   if (values.status || values.paid_at !== undefined) await asSystem(tx, () => followOrder(tx, o.id)); // stamps and rewards of the customer
 }
 
-/** Says yes: to an order with the time that it needs, to a call without. */
+/** Says yes: to an order with the time that it needs. A call has no steps, so it is finished when somebody takes it. */
 export const acceptOrder = (me: string, a: z.output<typeof orderAccept>) =>
   work(me, a.branch, async (tx, who) => {
     const o = await find(tx, a, (x) => x.status === "new"), taken = { taken_at: new Date(), taken_by: who.id, taken_name: who.name };
-    if (o.kind !== "order") return change(tx, who, o, { ...taken, status: "preparing" }, { what: "status" });
+    if (o.kind !== "order") return change(tx, who, o, { ...taken, status: "completed", closed_at: taken.taken_at }, { what: "status" });
     if (!a.minutes) throw new Refused("error.numbers");
     const { workflow } = await readOrderRules(tx, a.branch);
     await change(tx, who, o, { ...taken, status: workflow === "simple" ? "preparing" : "accepted", prep: a.minutes, due_at: new Date(Math.max(Date.now() + a.minutes * MIN, (o.scheduled_at?.getTime() ?? 0) - o.zone_minutes * MIN)) }, { what: "status", text: `${a.minutes} min` });

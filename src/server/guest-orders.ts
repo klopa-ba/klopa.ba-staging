@@ -57,6 +57,8 @@ async function stopped(tx: Tx, v: Visit): Promise<TextKey | null> {
 }
 
 const SHOW_ANSWER = 15 * MIN;
+/** A call is finished when the staff takes it. The guest still reads for a while that somebody is coming. */
+const SHOW_COMING = 5 * MIN;
 /** What the blue bar on the page of the shop shows. Everybody at the table sees the same answer, but never what others ordered. */
 export async function tableState(slug?: string) {
   if (!readVisit((await cookies()).get(TABLE_COOKIE)?.value)) return null; // most visitors are not at a table
@@ -64,11 +66,11 @@ export async function tableState(slug?: string) {
     const v = await visit(tx);
     if (!v || (slug && v.slug !== slug)) return null;
     await closeByTime(tx, v.branch);
-    const last = await tx.selectFrom("orders").select(["kind", "status", "due_at", "closed_at", "created_at"]).where("branch_id", "=", v.branch).where("table_id", "=", v.id).where("source", "=", "guest").where("created_at", ">=", new Date(v.at - MIN))
+    const last = await tx.selectFrom("orders").select(["kind", "status", "due_at", "closed_at", "taken_at", "created_at"]).where("branch_id", "=", v.branch).where("table_id", "=", v.id).where("source", "=", "guest").where("created_at", ">=", new Date(v.at - MIN))
       .orderBy("created_at", "desc").limit(10).execute();
     // A refusal stays until the guest sends something after it. A call sent meanwhile must not hide it.
     const refused = last.find((o) => (o.status === "rejected" || o.status === "unfulfilled") && Date.now() - o.closed_at!.getTime() < SHOW_ANSWER && last[0].created_at <= o.closed_at!);
-    const open = last.filter((o) => isOpen(o.status)), shown = refused ?? open.find((o) => o.kind === "order") ?? open[0];
+    const open = last.filter((o) => isOpen(o.status)), shown = refused ?? open.find((o) => o.kind === "order") ?? open[0] ?? last.find((o) => o.kind !== "order" && o.status === "completed" && o.taken_at && Date.now() - o.taken_at.getTime() < SHOW_COMING);
     const answer = !shown ? null : shown === refused ? shown.status : shown.status === "new" ? "sent" : shown.kind === "order" ? "accepted" : "coming";
     return { slug: v.slug, shop: v.shop, table: v.name, stopped: await stopped(tx, v), answer: answer as "rejected" | "unfulfilled" | "sent" | "accepted" | "coming" | null, ready: answer === "accepted" ? (shown!.due_at?.getTime() ?? null) : null };
   });

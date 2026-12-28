@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { Kysely, PGliteDialect } from "kysely";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { localTime, moment } from "@/core/hours";
+import { dayPlus, localTime, moment } from "@/core/hours";
 import * as input from "@/core/order-input";
 import { TABLE_COOKIE, type Line } from "@/core/orders";
 import type { TextKey } from "@/i18n/texts";
@@ -95,6 +95,19 @@ describe("a guest at a table", () => {
     await guest.startVisit(codes.t1);
     await call(); await call(); later(1); await call("bill");
     expect((await board()).orders.map((o) => [o.kind, o.number])).toEqual([["waiter", null], ["bill", null]]);
+  });
+  test("a call is finished when somebody takes it, and the guest reads for a while that a waiter is coming", async () => {
+    await guest.startVisit(codes.t1);
+    await call();
+    expect((await guest.tableState())?.answer).toBe("sent");
+    later(1);
+    await shop.acceptOrder(me.konobar, ref(await last()) as never);
+    expect(await last()).toMatchObject({ kind: "waiter", status: "completed", byTimer: false, closedAt: Date.now(), takenAt: Date.now() });
+    expect((await guest.tableState())?.answer).toBe("coming");
+    later(4);
+    expect((await guest.tableState())?.answer).toBe("coming");
+    later(2);
+    expect((await guest.tableState())?.answer).toBeNull();
   });
   test("not when closed, paused or stopped", async () => {
     await guest.startVisit(codes.t1);
@@ -274,6 +287,15 @@ describe("the staff", () => {
     await byStaff();
     const find = async (q: string, more = {}) => (await shop.searchOrders(me.konobar, branch, input.orderSearch.parse({ q, ...more }), q.toLowerCase()))!.orders.map((o) => o.number);
     expect([await find("K-1002"), await find("sejla causevic"), await find("margarita"), await find("nothing"), await find("", { status: "completed" })]).toEqual([[1002], [1001], [1002, 1001], [], []]);
+  });
+  test("recent orders: one day only, and the total counts only completed orders", async () => {
+    await byStaff();
+    const first = await last();
+    later(1); await byStaff();
+    await db.query("update orders set created_at = created_at - interval '1 day', status = 'completed', closed_at = now() where id = $1", [first.id]);
+    const today = localTime(new Date()).day, byDay = async (day: string) => { const f = (await shop.searchOrders(me.konobar, branch, input.orderSearch.parse({ from: day, to: day }), ""))!; return [f.orders.map((o) => o.id), f.value]; };
+    expect(await byDay(dayPlus(today, -1))).toEqual([[first.id], first.total]);
+    expect(await byDay(today)).toEqual([[(await board()).orders[0].id], 0]);
   });
   test("notes stay inside, and the bell rings until it is opened", async () => {
     await order();

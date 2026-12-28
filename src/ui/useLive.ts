@@ -11,7 +11,7 @@ import { toast } from "./toast";
 
 const FAST = 8_000, SLOW = 30_000;
 /** Pages that show orders. Only these are drawn again when something changed, so nobody loses what they are typing elsewhere. */
-const DRAWS = ["", "orders", "waiter", "kitchen", "driver", "notifications"];
+const DRAWS = ["", "orders", "recent", "waiter", "kitchen", "driver", "notifications"];
 
 /** Asks the server for news, rings and draws the page again. Gives back how many orders and calls wait now; null = not known yet. */
 export function useLive(lang: Lang, branch: string | undefined, page: string) {

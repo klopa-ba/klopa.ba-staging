@@ -5,11 +5,12 @@ import type { z } from "zod";
 import { BOOKINGS_COOKIE, savedSecrets, withSecret } from "@/core/booking-links";
 import { endOf, freeTables, isAhead, phoneKey, pickTable, problem, shownStatus, suggestTables, tablesFit, type guestBooking } from "@/core/bookings";
 import { localTime } from "@/core/hours";
-import { translator, type Lang } from "@/i18n/texts";
+import { isLang, LANG_COOKIE, translator, type Lang } from "@/i18n/texts";
 import { systemDb } from "@/db";
 import { Refused } from "./accounts";
 import { hasAlready, loadShop, oneAtATime, readBookings, setTables, type Tx } from "./bookings";
 import { readPlan } from "./floor";
+import { forgetOldEmails, tellBooking } from "./guest-mail";
 
 /* Guests have no account and no rights in the database, so the server does this for them after all checks.
    A guest has a private link for each reservation. This device remembers the links in a cookie that scripts cannot read. */
@@ -21,8 +22,9 @@ const openShop = (tx: Tx, slug: string) => tx.selectFrom("branches").select(["id
 
 /** My reservation, if this device knows its private link. */
 async function mine(tx: Tx, branch: string, id: string, hashes: string[]) {
-  const row = hashes.length ? await tx.selectFrom("bookings").select("at").where("id", "=", id).where("branch_id", "=", branch).where("secret_hash", "in", hashes).executeTakeFirst() : undefined;
-  return row && (await readBookings(tx, branch, row.at.getTime(), row.at.getTime() + 1)).find((b) => b.id === id);
+  const row = hashes.length ? await tx.selectFrom("bookings").select(["at", "email"]).where("id", "=", id).where("branch_id", "=", branch).where("secret_hash", "in", hashes).executeTakeFirst() : undefined;
+  const found = row && (await readBookings(tx, branch, row.at.getTime(), row.at.getTime() + 1)).find((b) => b.id === id);
+  return found && { ...found, email: row.email };
 }
 
 /** What the form needs. The guest learns only which tables are taken, never by whom. */
@@ -36,7 +38,7 @@ export async function readForGuest(slug: string, lang: Lang, edit?: string) {
     return {
       now, phone: shop.phone, floors: (await readPlan(tx, shop.id, translator(lang)("floor.default"))).floors,
       shop: { ...l.shop, busy: l.shop.busy.filter((b) => !edit || b.id !== edit).map(({ start, end, guests, tableIds }) => ({ start, end, guests, tableIds })) },
-      old: old && { id: old.id, at: old.at, day: localTime(new Date(old.at)).day, duration: old.duration, guests: old.guests, name: old.name, phone: old.phone, note: old.note, area: old.area, tableIds: old.tableIds },
+      old: old && { id: old.id, at: old.at, day: localTime(new Date(old.at)).day, duration: old.duration, guests: old.guests, name: old.name, phone: old.phone, email: old.email, note: old.note, area: old.area, tableIds: old.tableIds },
     };
   });
 }
@@ -46,7 +48,8 @@ export type GuestBookingData = NonNullable<Awaited<ReturnType<typeof readForGues
 export async function reserve(d: z.output<typeof guestBooking>): Promise<{ status: "pending" | "confirmed"; at: number }> {
   if (d.website) return { status: "pending", at: d.at }; // a program: it gets an answer, but nothing is saved
   const secret = randomBytes(24).toString("base64url"), hashes = (await mySecrets()).map(hash);
-  const status = await work(async (tx) => {
+  const chosen = (await cookies()).get(LANG_COOKIE)?.value, lang = isLang(chosen) ? chosen : "bs";
+  const { status, id } = await work(async (tx) => {
     const shop = await openShop(tx, d.slug);
     if (!shop) throw new Refused("book.off");
     await oneAtATime(tx, shop.id);
@@ -68,13 +71,15 @@ export async function reserve(d: z.output<typeof guestBooking>): Promise<{ statu
     const same = old?.status === "confirmed" && old.at === d.at && old.guests === d.guests && old.area === d.area && tables.length === old.tableIds.length && tables.every((t) => old.tableIds.includes(t));
     const asked = d.tables.length > 0 || d.area !== "", answer = same || (l.shop.rules.auto && tables.length === 1 && !asked) ? ("confirmed" as const) : ("pending" as const);
 
-    const values = { at: new Date(d.at), duration: a.duration, guests: d.guests, name: d.name, phone: d.phone, phone_key: key, note: d.note, area: d.area, status: answer, answered_at: answer === "confirmed" ? new Date(now) : null };
+    const values = { at: new Date(d.at), duration: a.duration, guests: d.guests, name: d.name, phone: d.phone, phone_key: key, note: d.note, area: d.area, email: d.email, lang, status: answer, answered_at: answer === "confirmed" ? new Date(now) : null };
     const id = old?.id ?? randomUUID();
     if (old) await tx.updateTable("bookings").set(values).where("id", "=", id).execute();
     else await tx.insertInto("bookings").values({ id, branch_id: shop.id, ...values, source: "guest", secret_hash: hash(secret) }).execute();
     await setTables(tx, shop.id, id, tables, !old);
-    return answer;
+    return { status: answer, id };
   });
+  await tellBooking(id, status);
+  await forgetOldEmails();
   if (!d.id) await remember(secret);
   return { status, at: d.at };
 }

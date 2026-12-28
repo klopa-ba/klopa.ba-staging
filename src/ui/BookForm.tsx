@@ -34,7 +34,7 @@ export function SeatPicker({ lang, tables, chosen, onChange }: { lang: Lang; tab
 
 type Props = { lang: Lang; name: string; now: number; shop: BookShop; onClose: () => void; onRefused?: () => void } & (
   | { staff: true; branch: string }
-  | { staff?: false; slug: string; phone: string; floors: Floor[]; old?: GuestBookingData["old"]; /** The profile of a customer who is signed in. */ me?: { name: string; phone: string } });
+  | { staff?: false; slug: string; phone: string; floors: Floor[]; old?: GuestBookingData["old"]; /** The profile of a customer who is signed in. */ me?: { name: string; phone: string; email: string } });
 
 /** The window for a reservation: a guest on the page of the shop, or staff when somebody calls. */
 export function BookForm(props: Props) {
@@ -99,6 +99,7 @@ export function BookForm(props: Props) {
             <Field label={t("book.name")} name="name" defaultValue={old?.name ?? me?.name} minLength={2} maxLength={60} autoComplete={staff ? "off" : "name"} />
             <Field label={t("shop.phone")} name="phone" type="tel" defaultValue={old?.phone ?? me?.phone} maxLength={20} autoComplete={staff ? "off" : "tel"} />
           </div>
+          {!staff && <Field label={t("book.email")} name="email" type="email" defaultValue={old?.email ?? me?.email} maxLength={120} autoComplete="email" hint={t("book.emailHint")} required={false} />}
           <Field label={t("book.note")} name="note" defaultValue={old?.note} maxLength={120} placeholder={t("book.notePh")} required={false} />
           {!staff && <div className="trap" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>}
           {large && <p className="notice" aria-live="polite">{t("book.group")}</p>}

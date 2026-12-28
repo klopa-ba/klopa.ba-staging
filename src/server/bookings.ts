@@ -12,6 +12,7 @@ import type { TextKey } from "@/i18n/texts";
 import { asMember } from "@/db";
 import type { Database } from "@/db/types";
 import { NotAllowed, Refused } from "./accounts";
+import { tellBooking } from "./guest-mail";
 import { logForShop } from "./menu";
 
 export type Tx = Transaction<Database>;
@@ -107,6 +108,7 @@ type Change = { at?: number; duration?: number; guests?: number; name?: string; 
 async function change(tx: Tx, id: string, { at, phone, ...v }: Change) {
   const done = await tx.updateTable("bookings").set({ ...v, ...(at === undefined ? {} : { at: new Date(at) }), ...(phone === undefined ? {} : { phone, phone_key: phoneKey(phone) }) }).where("id", "=", id).executeTakeFirst();
   if (!done.numUpdatedRows) throw new NotAllowed();
+  if (v.status) await tellBooking(id, v.status);
 }
 
 type New = { at: number; duration: number; guests: number; name: string; phone: string; note: string };

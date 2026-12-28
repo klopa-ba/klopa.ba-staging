@@ -18,6 +18,7 @@ import { asMember, asSystem } from "@/db";
 import { NotAllowed, Refused } from "./accounts";
 import { takeCode } from "./codes";
 import { readArea } from "./delivery";
+import { tellOrder } from "./guest-mail";
 import { followOrder, type Reward } from "./loyalty";
 import { logForShop, readGroups, type Tx } from "./menu";
 
@@ -180,6 +181,7 @@ type Change = { status?: Status; reason?: string | null; reason_text?: string; i
 async function change(tx: Tx, who: Me, o: Row, values: Change, note?: { what: "status" | "time" | "fixed" | "note" | "paid" | "unpaid" | "driver" | "failed" | "retry"; text?: string }) {
   await tx.updateTable("orders").set(values).where("id", "=", o.id).execute();
   if (note) await tx.insertInto("order_log").values({ order_id: o.id, branch_id: o.branch_id, at: new Date(), user_id: who.id, who: who.name, what: note.what, status: values.status ?? null, text: note.text ?? "" }).execute();
+  if (values.status && note?.what === "status") await tellOrder(o, values.status);
   if (values.status || values.paid_at !== undefined) await asSystem(tx, () => followOrder(tx, o.id)); // stamps and rewards of the customer
 }
 

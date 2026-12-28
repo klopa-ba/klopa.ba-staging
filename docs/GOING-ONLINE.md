@@ -94,18 +94,18 @@ If Google says `redirect_uri_mismatch`, the address in step 2 is not the same as
 
 ## 8. Emails to the shared test inbox
 
-Not required. Without these settings no email is sent and every code is on the screen.
+Not required. Without these settings no email is sent. Guests get one email when an order is accepted (the receipt) or refused, and the answer to a reservation. Sign-in codes stay on the screen.
 
 1. Make one Gmail address for testing that both owners can open. Use it for nothing else.
 2. On [resend.com](https://resend.com) create an account **with that Gmail address**. Without our own domain, Resend sends only to the address of the account.
 3. In Resend open **API Keys**, then **Create API Key**. Permission: **Sending access**. Copy the key at once, it is shown only one time.
 4. In Vercel add `RESEND_API_KEY` (the key) and `EMAIL_TEST_INBOX` (the Gmail address) for Production. Never write either of them into the code, the documents or a chat.
 5. **Redeploy**. The log says "Emails are on".
-6. On the guest website sign in with the Gmail address. The code arrives in the inbox and not on the screen. Look in the spam folder too.
+6. On the guest website sign in with the Gmail address, best with **Google** (part 7), and order for pickup. Accept the order in the Business portal. The receipt arrives in the inbox. Look in the spam folder too.
 
-One inbox can be many test guests: `name+ana@gmail.com` and `name+edin@gmail.com` are two profiles, and both codes arrive in the same inbox. The free plan has 100 emails a day. On your own computer the same two settings go into `.env.local`. To switch emails off, delete both in Vercel and redeploy.
+One inbox can be many test guests: `name+ana@gmail.com` and `name+edin@gmail.com` are two profiles, and their emails arrive in the same inbox. The free plan has 100 emails a day. On your own computer the same two settings go into `.env.local`. To switch emails off, delete both in Vercel and redeploy.
 
-If the page says that the email was not sent, the log of Vercel shows the answer of Resend: 401 is a wrong key, 403 is an inbox that is not the address of the Resend account, 429 is too many emails.
+If no email arrives, the log of Vercel shows the answer of Resend: 401 is a wrong key, 403 is an inbox that is not the address of the Resend account, 429 is too many emails.
 
 ## Check
 

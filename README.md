@@ -14,11 +14,11 @@ This is the **test version**. It works like a real product, with accounts and a 
 
 | Update | Date | What changed |
 |---|---|---|
+| 49 | 2026-12-28 | [Emails about orders and reservations](docs/CHANGELOG.md#49-emails-about-orders-and-reservations-2026-12-28) |
 | 48 | 2026-12-28 | [The first real emails](docs/CHANGELOG.md#48-the-first-real-emails-2026-12-28) |
 | 47 | 2026-12-28 | [Live orders on a phone](docs/CHANGELOG.md#47-live-orders-on-a-phone-2026-12-28) |
 | 46 | 2026-12-26 | [Comments and notifications on suggestions](docs/CHANGELOG.md#46-comments-and-notifications-on-suggestions-2026-12-26) |
 | 45 | 2026-12-25 | [A simpler shop page](docs/CHANGELOG.md#45-a-simpler-shop-page-2026-12-25) |
-| 44 | 2026-12-25 | [The bell opens a small window](docs/CHANGELOG.md#44-the-bell-opens-a-small-window-2026-12-25) |
 
 All updates: [change log](docs/CHANGELOG.md).
 
@@ -56,7 +56,7 @@ One example from start to end: a guest orders for pickup → the order appears i
 ### What it does not do
 
 - No card payment, and no fiscal receipts. Klopa only sends the order. Guests pay in cash or at the cash register of the shop.
-- No SMS, and emails go only to one shared test inbox. Everybody else sees the sign-in code of a guest on the screen.
+- No SMS. Emails (receipts and answers) go only to one shared test inbox. Sign-in codes of guests are on the screen.
 - The invoices are only a test.
 - No drivers from Klopa and no commission per order.
 

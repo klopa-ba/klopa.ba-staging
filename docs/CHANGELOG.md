@@ -2,6 +2,12 @@
 
 Do not edit this page. It is written from `src/i18n/changes.ts` with `npm run progress`. The same list is in the Admin portal under "Promjene".
 
+## 49. Emails about orders and reservations (2026-12-28)
+
+- **Guests:** When the venue accepts a pickup or delivery order, the guest gets one email as a receipt: the dishes, the expected time and the amount to pay. If the venue declines it, the email gives the reason. Everything else is followed in the app, without more emails.
+- **Guests:** The sign-in code is on the screen again for everybody and is no longer sent by email. For now emails arrive only in the shared test inbox.
+- **Guests:** In the reservation form a guest can enter an email and gets the answer of the venue there: confirmed or not possible, with the reason. The venue does not see the address, and it is deleted 30 days after the visit.
+
 ## 48. The first real emails (2026-12-28)
 
 - **Guests:** Whoever signs in with the address of the shared test inbox gets the code in a real email and not on the screen. For invented addresses the code stays on the screen. It works once the owners connect the service Resend.

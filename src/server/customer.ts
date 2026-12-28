@@ -3,7 +3,6 @@ import { APIError } from "better-auth/api";
 import { cookies, headers } from "next/headers";
 import { sql } from "kysely";
 import type { z } from "zod";
-import { inboxOf } from "@/config/email";
 import { CODE_ON_SCREEN } from "@/config/sign-in";
 import { phoneKey } from "@/core/bookings";
 import type { checkCode, details, firstDetails, heart } from "@/core/customer";
@@ -23,24 +22,21 @@ import { markMessagesRead } from "./messages";
 /** A code on the screen proves nothing, so an account that uses Google opens only with Google. */
 async function mayUseCode(email: string) {
   if (await isStaff(email)) throw new Refused("login.staff");
-  if (CODE_ON_SCREEN && !inboxOf(email) && (await usesGoogle(email))) throw new Refused("login.useGoogle");
+  if (CODE_ON_SCREEN && (await usesGoogle(email))) throw new Refused("login.useGoogle");
 }
 const tooMany = async (what: string, email: string) => {
   const address = await visitorAddress();
   return !(await allowed(`${what}:${address}`, 30)) || !(await allowed(`${what}:${email}`, 8));
 };
 
-/** Makes a code for this address. It is valid for 10 minutes and 5 tries. It goes to the shared test inbox, or comes back for the screen, but never both. */
+/** Makes a code for this address. It is valid for 10 minutes and 5 tries. While CODE_ON_SCREEN is on, it comes back for the screen and no email is sent. Otherwise it goes only by email. */
 export async function askForCode(email: string): Promise<string | undefined> {
   if (await tooMany("mail", email)) throw new Refused("error.tooMany");
   await mayUseCode(email);
   const code = await auth().api.createVerificationOTP({ body: { email, type: "sign-in" } });
-  if (!inboxOf(email)) {
-    if (CODE_ON_SCREEN) return code;
-    throw new Refused("login.notSent"); // without our own domain only the shared inbox gets emails
-  }
+  if (CODE_ON_SCREEN) return code;
   const chosen = (await cookies()).get(LANG_COOKIE)?.value, t = translator(isLang(chosen) ? chosen : "bs");
-  if (!(await sendMail({ subject: fill(t("mail.codeSubject"), { n: code }), big: code, text: [fill(t("mail.codeFor"), { n: email }), t("mail.codeValid"), t("mail.codeIgnore")] }))) throw new Refused("login.notSent");
+  if (!(await sendMail({ use: "codes", to: email, subject: fill(t("mail.codeSubject"), { n: code }), big: code, text: [fill(t("mail.codeFor"), { n: email }), t("mail.codeValid"), t("mail.codeIgnore")] }))) throw new Refused("login.notSent");
 }
 
 /** The right code signs in. Somebody new gets an account, and then fills in the name and phone. */

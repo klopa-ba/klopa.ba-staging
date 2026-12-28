@@ -252,6 +252,8 @@ Who may do what: hosts choose tables (INSERT, app_member); hosts free tables (DE
 | `created_at` | timestamp with time zone | no |  |  |
 | `answered_at` | timestamp with time zone | yes |  |  |
 | `secret_hash` | text | yes | UNIQUE (secret_hash) | The private link of the guest. Only a hash, so nobody can read the link from here. |
+| `email` | text | no | CHECK ((length(email) <= 120)) | Only if the guest wants the answer by email. The shop cannot read it, and it is deleted 30 days after the visit. |
+| `lang` | text | no | CHECK ((lang = ANY (ARRAY['bs'::text, 'en'::text]))) | The language of the guest, for the email. |
 
 Who may do what: hosts add reservations (INSERT, app_member); hosts change reservations (UPDATE, app_member); hosts read reservations (SELECT, app_member).
 
@@ -486,6 +488,7 @@ Who may do what: admin sees towns of customers (SELECT, app_member).
 | `photo` | text | yes | CHECK (((photo ~~ 'data:image/jpeg;base64,%'::text) AND (length(photo) <= 60000))) | A small picture. Only the customer sees it. |
 | `seen_at` | timestamp with time zone | no |  | When the customer last opened the notifications. |
 | `created_at` | timestamp with time zone | no |  |  |
+| `lang` | text | no | CHECK ((lang = ANY (ARRAY['bs'::text, 'en'::text]))) | The language of the last order, for emails. |
 
 Who may do what: admin reads customers (SELECT, app_member).
 

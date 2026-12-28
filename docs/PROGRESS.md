@@ -78,12 +78,12 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | C-RESERVE-2 | Reserve without an account | 3 | Done | Done |  |
 | C-RESERVE-3 | Choose an area or a table | 3 | Done | Done |  |
 | C-RESERVE-4 | Large group | 3 | Done | Done |  |
-| C-RESERVE-5 | My reservations | 3 | Partly | Done | The guest sees the answer on this page, and a customer with a profile also under the bell. No email or SMS yet (phase 8). |
+| C-RESERVE-5 | My reservations | 3 | Partly | Done | The guest sees the answer on this page, and a customer with a profile also under the bell. For now an email arrives only in the shared test inbox, and there is no SMS. |
 | C-RESERVE-6 | Change a reservation | 3 | Done | Done |  |
 | C-RESERVE-7 | Cancel a reservation | 3 | Done | Done |  |
 | C-RESERVE-8 | Limits | 3 | Done | Done |  |
 | C-ACCOUNT-1 | Sign in with Google | 5 | Partly | Done | Built, but not yet tried with a real Google account. The button appears only when the key is in Vercel. |
-| C-ACCOUNT-2 | Sign in with an email code | 5 | Partly | Done | The code arrives by email only in the shared test inbox. For other addresses it is on the screen until we have our own domain. |
+| C-ACCOUNT-2 | Sign in with an email code | 5 | Partly | Done | The code is on the screen until we have our own domain. Sending it by email is built and switched off. |
 | C-ACCOUNT-3 | First sign-in | 5 | Done | Done |  |
 | C-ACCOUNT-4 | Sign out | 5 | Done | Done |  |
 | C-ACCOUNT-5 | Profile | 5 | Done | Done |  |
@@ -160,12 +160,12 @@ Do not edit this page. It is written from `src/config/progress.ts` with `npm run
 | B-HISTORY-3 | Internal note | 4 | Done | Done |  |
 | B-HISTORY-4 | Print a receipt | 4 | Done | Done |  |
 | B-RESERVATIONS-1 | Reservations page | 3 | Done | Done |  |
-| B-RESERVATIONS-2 | Confirm or decline | 3 | Partly | Done | The guest sees the reason under “My reservations”, and a customer with a profile also under the bell. No email or SMS yet (phase 8). |
+| B-RESERVATIONS-2 | Confirm or decline | 3 | Partly | Done | The guest sees the reason under “My reservations”, and a customer with a profile also under the bell. For now an email arrives only in the shared test inbox, and there is no SMS. |
 | B-RESERVATIONS-3 | Choose tables | 3 | Done | Done |  |
 | B-RESERVATIONS-4 | New reservation by staff | 3 | Done | Done |  |
 | B-RESERVATIONS-5 | Guest arrived, finished, did not come | 3 | Done | Done |  |
 | B-RESERVATIONS-6 | Manual or automatic confirmation | 3 | Done | Done |  |
-| B-RESERVATIONS-7 | Rules | 3 | Partly | Done | No switches for email and SMS, because we do not send messages yet. |
+| B-RESERVATIONS-7 | Rules | 3 | Partly | Done | No switches for email and SMS. Emails are only a test, and there is no SMS. |
 | B-RESERVATIONS-8 | Block a time | 3 | Done | Done |  |
 | B-RESERVATIONS-9 | Open the table editor | 3 | Done | Done |  |
 | B-FLOOR-1 | Edit the plan | 3 | Done | Done |  |

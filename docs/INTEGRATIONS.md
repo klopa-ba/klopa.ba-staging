@@ -7,7 +7,7 @@ Connected: GitHub, Supabase and Vercel. The others wait for their phase.
 | **GitHub** | Code and automatic checks | Works | We continue on our computers |
 | **Supabase**, Frankfurt, free plan | Database, with the photos in it | Works | The site shows an error. A free project pauses after a week without use: open it on supabase.com and start it again |
 | **Vercel**, free plan | Online address. Every push to `main` publishes | Works | The site is offline, data is safe |
-| Email (Resend), free plan, 100 emails a day | The sign-in code, only to one shared test inbox. Everybody else needs our own domain | Built, waits for the key from [GOING-ONLINE.md](GOING-ONLINE.md) | The page says that the email was not sent. Invented addresses still see the code on the screen |
+| Email (Resend), free plan, 100 emails a day | One receipt or refusal for each order, and the answer to a reservation, only to one shared test inbox. Everybody else needs our own domain. No sign-in codes yet | Works with the key from [GOING-ONLINE.md](GOING-ONLINE.md) | Nothing stops: the answers are in the app anyway |
 | Push notifications | New order on a locked screen | 4 | Sound while the page is open |
 | Google sign-in | Customers. Free. Needs the key from [GOING-ONLINE.md](GOING-ONLINE.md) | Built, waits for the key | New customers use the email code. Those who used Google wait |
 | **OpenStreetMap** | Pictures of the street map, for zones and addresses. Free, without a key | Works | The map stays grey. Orders to saved addresses still work |

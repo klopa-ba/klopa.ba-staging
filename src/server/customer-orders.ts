@@ -1,5 +1,6 @@
 import "server-only";
 import { sql } from "kysely";
+import { cookies } from "next/headers";
 import type { z } from "zod";
 import { cutOf, feeWith } from "@/core/codes";
 import type { CaseStatus, Subject } from "@/core/cases";
@@ -9,6 +10,7 @@ import type { onlineOrder } from "@/core/order-input";
 import { CLOSED, type Channel, type Line, type Named, type Status } from "@/core/orders";
 import { pickupTimes } from "@/core/pickup";
 import { systemDb } from "@/db";
+import { isLang, LANG_COOKIE } from "@/i18n/texts";
 import type { Me } from "./access";
 import { Refused } from "./accounts";
 import { takeCode } from "./codes";
@@ -58,7 +60,8 @@ export async function orderOnline(me: Pick<Me, "id" | "name" | "phone" | "phoneK
     const cut = cutOf(deal, d.total), reward = await takeReward(tx, shop.id, me.id, d.type, d.reward, d.total - cut, list.map((x) => ({ dish: x.dish.id, unit: x.priced.unit })), d.rewardCut);
     if (d.change !== null && d.change < d.total + (drop?.fee ?? 0) - cut - (reward?.cut ?? 0)) throw new Refused("error.change");
     const number = await insertOrder(tx, shop.id, { kind: "order", source: "guest", customer: me.id, drop, deal, reward, via: await reallyVia(tx, shop.id, d.via), name: me.name, phone: me.phone, note: d.note, status: "new", once: d.once, scheduled_at: d.at ? new Date(d.at) : undefined, change_from: d.change ?? undefined }, list);
-    const { id } = await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirstOrThrow();
+    const { id } = await tx.selectFrom("orders").select("id").where("once", "=", d.once).executeTakeFirstOrThrow(), lang = (await cookies()).get(LANG_COOKIE)?.value;
+    if (isLang(lang)) await tx.updateTable("customers").set({ lang }).where("user_id", "=", me.id).execute(); // for the emails about this order
     if (reward) await payReward(tx, shop.id, reward, { id, number });
     return id;
   });

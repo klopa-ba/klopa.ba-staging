@@ -191,6 +191,8 @@ export interface Bookings {
   created_at: GeneratedTimestamp;
   answered_at: Timestamp | null;
   secret_hash: string | null;
+  email: Generated<string>;
+  lang: Generated<string>;
 }
 
 export interface BranchCuisines {
@@ -357,6 +359,7 @@ export interface Customers {
   photo: string | null;
   seen_at: GeneratedTimestamp;
   created_at: GeneratedTimestamp;
+  lang: Generated<string>;
 }
 
 export interface DeliveryMaps {

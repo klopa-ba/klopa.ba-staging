@@ -9,7 +9,7 @@ type Props = { lang: Lang; slug: string; name: string; label: TextKey; look?: st
 
 /** Loads the free times of the shop only when a guest wants to reserve, so they are always fresh. */
 export function BookButton({ lang, slug, name, label, look = "", edit }: Props) {
-  const t = translator(lang), [data, setData] = useState<(GuestBookingData & { me?: { name: string; phone: string } }) | null>(null), [busy, setBusy] = useState(false);
+  const t = translator(lang), [data, setData] = useState<(GuestBookingData & { me?: { name: string; phone: string; email: string } }) | null>(null), [busy, setBusy] = useState(false);
   async function load() {
     setBusy(true);
     try {

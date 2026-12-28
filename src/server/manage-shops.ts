@@ -2,7 +2,6 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { sql } from "kysely";
-import { headers } from "next/headers";
 import type { z } from "zod";
 import { foodsOf } from "@/core/find";
 import { slugFor } from "@/core/menu";
@@ -11,6 +10,7 @@ import { asMember, asSystem } from "@/db";
 import { insertUser, NotAllowed, Refused, writeLog } from "./accounts";
 import { firstPlan, planForStatus, readBillingSettings, readPrices } from "./billing";
 import { checkTexts } from "./guard";
+import { website } from "./links";
 import { logForShop } from "./menu";
 
 /** Colours of the logo and the cover of a new shop, as in the prototype. */
@@ -20,11 +20,7 @@ const COLORS = [["#1f6673", "#a8d5d3"], ["#7c1f1f", "#e8b48a"], ["#35603d", "#c5
 
 /** Address of a shop for guests. It is printed in QR codes. Online, WEB_URL must be set. */
 export const guestLink = async (slug: string) => `${await website()}/shop/${slug}`;
-/** Where the pages of guests are. */
-export async function website() {
-  const host = (await headers()).get("host") ?? "";
-  return process.env.WEB_URL?.replace(/\/$/, "") || `http://${host.replace(/^(business|admin)\./, "")}`;
-}
+export { website };
 
 // ---------- By the owner or manager ----------
 export async function saveDetails(me: string, d: z.output<typeof shopDetails>) {

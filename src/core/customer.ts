@@ -1,10 +1,9 @@
 import { z } from "zod";
-import { PHONE, phoneKey } from "./bookings";
+import { email, PHONE, phoneKey } from "./bookings";
 import { isCleanJpeg, PROFILE_PHOTO } from "./photo";
 
 /* What a customer types when signing in and in the profile. */
 
-export const email = z.string().trim().toLowerCase().max(120).regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/).refine((x) => !x.endsWith(".invalid")); // ".invalid" belongs to the accounts of shops
 export const askCode = z.object({ email });
 /** The page where the person was before Google. Only a page of this website, never "//other-site". */
 export const googleStart = z.object({ back: z.string().max(300).transform((x) => {

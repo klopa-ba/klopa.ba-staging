@@ -45,7 +45,7 @@ Every function of the prototype, with its state, is in [PROGRESS.md](PROGRESS.md
 
 Delivery works as soon as the shop has the service **and** at least one zone under "Zone dostave" is drawn, published and switched on. Distance and driving time are estimates from a straight line, not from real roads.
 
-**The sign-in code of customers is shown on the screen**, except for the shared test inbox, which gets it by email (`src/config/email.ts`, off without its two settings). So anybody who knows a test email address can open that test account. Use only invented data. An account that has used Google is protected: it no longer opens with the code.
+**The sign-in code of customers is shown on the screen**, for every address (`src/config/sign-in.ts`). So anybody who knows a test email address can open that test account. Use only invented data. An account that has used Google is protected: it does not open with the code. Emails are only receipts and answers, see `src/server/guest-mail.ts`.
 
 Klopa only sends a table order to the staff. Guests pay at the cash register of the shop, and nothing here is a fiscal receipt.
 
@@ -77,7 +77,7 @@ Klopa only sends a table order to the staff. Guests pay at the cash register of 
 | Sign-in with Google was not tried with a real Google account (C-ACCOUNT-1) | It is built and tested with an imitated Google. The button is hidden until `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are in Vercel, see [GOING-ONLINE.md](GOING-ONLINE.md) | Owners, after the next upload |
 | With Google, real names and emails of testers are in the database | Everything else in staging is invented. Only the owners and invited testers should use it | Before real customers: privacy text and legal advice |
 | Customers cannot delete their account or change their email themselves | The law asks for a way to do it | Before real customers |
-| Guests get no email or SMS about a reservation or order | The answer is only in the app, so staff should call the guest about a refusal | With emails |
+| Guests get the answer to an order or reservation by email only in the shared test inbox. No SMS, no reminder before a reservation, and no email when the shop moves one | Others see the answer only in the app, so staff should call the guest about a refusal | Needs our own domain |
 | Sound works only while a page of the shop is open, and after one tap on it | Browsers do not allow more. A sleeping tablet hears nothing. The order board asks for news every 8 seconds, other pages every 30 | An app or push messages, if shops need it |
 | Nobody tried many shops with open boards on the free plan | Each open board asks about 450 times an hour. Enough for 5 shops, but watch the limits of Vercel | Before more shops |
 | Anybody can reserve with an invented phone number | We cannot check numbers without SMS. Limits, manual confirmation and the block list help | If it becomes a problem |

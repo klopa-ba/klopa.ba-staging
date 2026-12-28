@@ -115,12 +115,13 @@ export function hasNumber(phone: string, text: string): boolean {
 
 // ---------- What the forms send ----------
 export const PHONE = /^\+?[0-9][0-9 /-]{5,18}$/;
+export const email = z.string().trim().toLowerCase().max(120).regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/).refine((x) => !x.endsWith(".invalid")); // ".invalid" belongs to the accounts of shops
 const phone = z.string().trim().regex(PHONE), number = (list: readonly number[]) => z.coerce.number().refine((x) => list.includes(x));
 const contact = { name: z.string().trim().min(2).max(60), note: z.string().trim().max(120).default("") };
 const when = { at: z.coerce.number().int().positive().max(8e12), guests: z.coerce.number().int().min(1).max(STAFF_MOST) };
 const tables = z.array(z.string().min(1).max(80)).max(20).transform((x) => [...new Set(x)]);
 
-export const guestBooking = z.object({ slug: z.string().max(80), id: z.uuid().optional(), ...when, ...contact, phone, area: z.string().max(80).default(""), tables, website: z.string().optional() });
+export const guestBooking = z.object({ slug: z.string().max(80), id: z.uuid().optional(), ...when, ...contact, phone, email: z.union([z.string().trim().length(0), email]).default(""), area: z.string().max(80).default(""), tables, website: z.string().optional() });
 export const staffBooking = z.object({ branch: z.uuid(), ...when, ...contact, phone, tables });
 export const bookingRef = z.object({ branch: z.uuid(), id: z.uuid() });
 export const chosenTables = bookingRef.extend({ tables, confirm: z.string().optional().transform(Boolean) });

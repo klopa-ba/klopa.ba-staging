@@ -7,6 +7,15 @@ export const versionAt = (index: number) => CHANGES.length - index;
 export const CHANGES: { date: string; title: [string, string]; items: Change[] }[] = [
   {
     date: "2026-12-28",
+    title: ["Emailovi o narudžbama i rezervacijama", "Emails about orders and reservations"],
+    items: [
+      { area: "web", bs: "Kad objekat prihvati narudžbu za preuzimanje ili dostavu, gost dobije jedan email kao potvrdu: jela, očekivano vrijeme i iznos za platiti. Ako je objekat odbije, dobije email s razlogom. Sve ostalo prati u aplikaciji, bez novih emailova.", en: "When the venue accepts a pickup or delivery order, the guest gets one email as a receipt: the dishes, the expected time and the amount to pay. If the venue declines it, the email gives the reason. Everything else is followed in the app, without more emails." },
+      { area: "web", bs: "Kod za prijavu je opet kod svih na ekranu i više se ne šalje emailom. Zasad emailovi stižu samo u zajednički test inbox.", en: "The sign-in code is on the screen again for everybody and is no longer sent by email. For now emails arrive only in the shared test inbox." },
+      { area: "web", bs: "U formi za rezervaciju gost može upisati email. Na njega dobije odgovor objekta: potvrđeno ili nije moguće, s razlogom. Objekat tu adresu ne vidi, a briše se 30 dana poslije posjete.", en: "In the reservation form a guest can enter an email and gets the answer of the venue there: confirmed or not possible, with the reason. The venue does not see the address, and it is deleted 30 days after the visit." },
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: ["Prvi pravi emailovi", "The first real emails"],
     items: [
       { area: "web", bs: "Ko se prijavi adresom zajedničkog test inboxa, kod dobije pravim emailom, a ne na ekranu. Za izmišljene adrese kod je i dalje na ekranu. Radi kad vlasnici povežu servis Resend.", en: "Whoever signs in with the address of the shared test inbox gets the code in a real email and not on the screen. For invented addresses the code stays on the screen. It works once the owners connect the service Resend." },
